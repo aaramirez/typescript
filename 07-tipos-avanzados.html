@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tipos avanzados · TypeScript · TypeScript</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Por qué JavaScript necesitó tipos, cómo funciona el sistema de tipos de TypeScript y cómo ganó en el frontend y en el backend, con laboratorios donde el compilador responde mientras escribes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="tipos-avanzados">
+<header class="topbar"><a class="brand" href="index.html">Type<b>Script</b></a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 07 DE 12</span><h1>Tipos avanzados</h1><p class="lede">Hasta aquí cada tipo de la lista de tareas se escribía a mano: la tarea, la tarea nueva, los cambios de una tarea, el conteo por filtro. Este capítulo enseña a escribir uno solo, Tarea, y a calcular los demás a partir de él con keyof, tipos indexados, tipos mapeados, condicionales, plantillas de texto y los tipos de utilidad que trae TypeScript, para que un cambio en la fuente llegue solo a todos sus derivados.</p></header>
+<section><h2><code>keyof</code> y <code>typeof</code> en el mundo de los tipos</h2><div class="prose"><p>Mira estos cuatro tipos de la lista de tareas, escritos a mano como se escribirían sin este capítulo:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">interface Tarea { id: number; titulo: string; hecha: boolean }</span>
+<span class="ln">interface NuevaTarea { titulo: string }                       // para crear: el id lo pone la lista</span>
+<span class="ln">interface CambiosTarea { titulo?: string; hecha?: boolean }   // para cambiar: cualquier campo, menos el id</span>
+<span class="ln">type Filtro = "todas" | "pendientes" | "hechas";              // las claves del objeto FILTROS</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Funcionan, pero repiten la misma información tres veces. Si mañana <code>titulo</code> pasa a llamarse <code>nombre</code>, o si <code>Tarea</code> gana un campo <code>vence</code>, hay que acordarse de cambiar <code>NuevaTarea</code> y <code>CambiosTarea</code>; y nadie te avisa si te olvidas, porque para el compilador son tipos independientes que solo se parecen. Es el mismo problema que resuelve una función en el código de todos los días: en lugar de copiar y pegar un cálculo, se escribe una vez y se llama.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en una hoja de cálculo. Puedes escribir a mano el total de cada columna, o puedes escribir <code>=SUMA(B2:B20)</code>. El número que se ve es el mismo, pero el segundo se actualiza solo cuando cambias una celda, y el primero queda mal sin avisar. Los tipos de este capítulo son las fórmulas: en lugar de copiar los campos de <code>Tarea</code>, calculas los tipos que dependen de ella.</p></div><div class="prose"><p>TypeScript tiene, en efecto, un pequeño lenguaje para calcular tipos a partir de otros tipos. Corre dentro del compilador, mientras revisa el programa, y desaparece al ejecutar, como todos los tipos. Su primera pieza es el operador <b><code>keyof</code></b> (<i>key of</i>, «las claves de»): toma un tipo de objeto y devuelve la unión de los nombres de sus propiedades, cada uno como un tipo literal de texto.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">type ClaveTarea = keyof Tarea;   // "hecha" | "id" | "titulo"</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>ClaveTarea</code> acepta exactamente tres textos y ningún otro. Una función que ordena la lista por una columna puede pedir <code>campo: keyof Tarea</code>, y <code>ordenar(tareas, "titlo")</code> deja de compilar. Si agregas <code>vence</code> a <code>Tarea</code>, <code>keyof Tarea</code> lo incluye sin que toques nada.</p><p>Un detalle que verás en todo el capítulo: <code>tsc</code> 7 muestra los miembros de una unión en un <b>orden estable</b> (<i>stable type ordering</i>), que para los textos literales es el alfabético. Por eso escribe <code>"hecha" | "id" | "titulo"</code> y no en el orden de la interfaz. Las versiones 5.x mostraban a veces el orden de declaración, a veces otro, según lo que el compilador hubiera visto antes; la 6.0 agregó la opción <code>stableTypeOrdering</code> para preparar el cambio y la 7 la deja siempre encendida. Una unión no tiene orden: es el mismo tipo.</p><p>La segunda pieza es <b><code>typeof</code> en posición de tipo</b>. JavaScript ya tiene un <code>typeof</code> que se ejecuta y devuelve un texto (<code>typeof 3 === "number"</code>). TypeScript reutiliza la palabra en otro lugar: donde va un tipo, <code>typeof x</code> significa «el tipo que el compilador infirió para el valor <code>x</code>». Es el puente entre los dos mundos del programa: el de los valores, que existe al ejecutar, y el de los tipos, que existe solo mientras compilas.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const FILTROS = {</span>
+<span class="ln">  todas: (_t: Tarea) =&gt; true,</span>
+<span class="ln">  pendientes: (t: Tarea) =&gt; !t.hecha,</span>
+<span class="ln">  hechas: (t: Tarea) =&gt; t.hecha,</span>
+<span class="ln">};</span>
+<span class="ln">type Filtro = keyof typeof FILTROS;   // "hechas" | "pendientes" | "todas"</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Aquí la fuente de verdad es un valor: el objeto con las tres funciones de filtrado. <code>typeof FILTROS</code> lee su tipo (un objeto con tres propiedades que son funciones) y <code>keyof</code> toma sus nombres. Si agregas un filtro <code>vencidas</code> al objeto, el tipo <code>Filtro</code> lo incluye solo, y la interfaz que muestra los botones de filtro, si pide un <code>Filtro</code>, acepta el nuevo de inmediato.</p></div><figure class="fig fig-esquema" id="07-diagrama-2"><div class="lienzo"><svg viewBox="0 0 760 370" style="min-width:680px" role="img" aria-label="Dos mundos y tres puentes. Arriba, el mundo de los valores, que existe al ejecutar: el objeto FILTROS con sus tres funciones y una tarea concreta. Abajo, el mundo de los tipos, que existe solo al compilar. Las flechas verdes typeof bajan de cada valor a su tipo: typeof FILTROS y typeof t, que es como Tarea. Dentro del mundo de los tipos, keyof, en azul, convierte typeof FILTROS en Filtro y Tarea en la unión de sus tres claves; el acceso indexado T de K, en morado, va de la clave titulo a su tipo, string. No hay ninguna flecha que suba: ningún tipo se convierte en valor">
+<defs>
+<marker id="c7d2-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker>
+<marker id="c7d2-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker>
+<marker id="c7d2-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker>
+</defs>
+<rect x="10" y="10" width="740" height="140" rx="12" class="caja" style="stroke-dasharray:6 4"/>
+<text x="24" y="30" class="t t-xs t-b t-m">MUNDO DE LOS VALORES · EXISTE AL EJECUTAR</text>
+<rect x="40" y="44" width="280" height="88" rx="8" class="caja"/>
+<g class="t t-s t-mono">
+<text x="54" y="68">const FILTROS = {</text>
+<text x="70" y="88">todas: …, pendientes: …,</text>
+<text x="70" y="108">hechas: …</text>
+<text x="54" y="126">};</text>
+</g>
+<rect x="420" y="44" width="310" height="88" rx="8" class="caja"/>
+<g class="t t-s t-mono">
+<text x="434" y="68">const t = {</text>
+<text x="450" y="88">id: 1, titulo: "Comprar pan",</text>
+<text x="450" y="108">hecha: false</text>
+<text x="434" y="126">};</text>
+</g>
+<rect x="10" y="190" width="740" height="170" rx="12" class="caja"/>
+<text x="24" y="352" class="t t-xs t-b t-m">MUNDO DE LOS TIPOS · EXISTE SOLO AL COMPILAR</text>
+<path d="M150 134L130 222" class="ln s-enl" style="stroke-width:2" marker-end="url(#c7d2-g)"/>
+<text x="150" y="176" class="t t-s t-b t-mono k-enl">typeof</text>
+<path d="M600 134L640 222" class="ln s-enl" style="stroke-width:2" marker-end="url(#c7d2-g)"/>
+<text x="628" y="176" class="t t-s t-b t-mono k-enl">typeof</text>
+<rect x="40" y="226" width="170" height="44" rx="8" class="caja"/>
+<text x="125" y="253" class="t t-s t-mono" text-anchor="middle">typeof FILTROS</text>
+<path d="M212 248L262 248" class="ln s-red" style="stroke-width:2" marker-end="url(#c7d2-b)"/>
+<text x="237" y="240" class="t t-xs t-b t-mono k-red" text-anchor="middle">keyof</text>
+<rect x="266" y="226" width="250" height="44" rx="8" class="c-red"/>
+<text x="278" y="244" class="t t-xs t-b t-mono k-red">Filtro</text>
+<text x="278" y="261" class="t t-xs t-mono">"hechas" | "pendientes" | "todas"</text>
+<rect x="560" y="226" width="170" height="44" rx="8" class="c-enl"/>
+<text x="645" y="253" class="t t-s t-b t-mono k-enl" text-anchor="middle">Tarea</text>
+<path d="M600 272L512 300" class="ln s-red" style="stroke-width:2" marker-end="url(#c7d2-b)"/>
+<text x="566" y="300" class="t t-xs t-b t-mono k-red">keyof</text>
+<rect x="266" y="292" width="250" height="44" rx="8" class="c-red"/>
+<text x="278" y="310" class="t t-xs t-b t-mono k-red">keyof Tarea</text>
+<text x="278" y="327" class="t t-xs t-mono">"hecha" | "id" | "titulo"</text>
+<path d="M266 314L216 314" class="ln s-tra" style="stroke-width:2" marker-end="url(#c7d2-p)"/>
+<text x="241" y="306" class="t t-xs t-b t-mono k-tra" text-anchor="middle">T[K]</text>
+<rect x="40" y="292" width="170" height="44" rx="8" class="c-tra"/>
+<text x="52" y="310" class="t t-xs t-mono k-tra">Tarea["titulo"]</text>
+<text x="52" y="327" class="t t-xs t-b t-mono">= string</text>
+<text x="745" y="352" class="t t-xs t-m" text-anchor="end">ninguna flecha sube: al ejecutar, los tipos ya no existen</text>
+</svg></div><figcaption><b>Dos mundos y tres puentes.</b> Arriba, el mundo de los valores, que existe al ejecutar: el objeto <code>FILTROS</code> con sus tres funciones y una tarea concreta. Abajo, el mundo de los tipos, que existe solo mientras compilas: <code>Tarea</code>, <code>Filtro</code>, <code>"titulo"</code>. Las flechas que cruzan hacia abajo (verde) son <code>typeof</code>: leen el tipo de un valor. Dentro del mundo de los tipos, <code>keyof</code> (azul) convierte un objeto en la unión de sus claves y el acceso indexado <code>T[K]</code> (morado) va de una clave al tipo de su propiedad. No hay ninguna flecha que suba: ningún tipo se convierte en valor, porque al ejecutar ya no existen.</figcaption></figure><div class="prose"><p>No hay un camino de vuelta, y es importante entender por qué. No puedes escribir algo como <code>const claves = keyof Tarea</code> para obtener un arreglo con <code>["id", "titulo", "hecha"]</code> al ejecutar: el compilador borra los tipos antes, así que ese arreglo no tiene de dónde salir. Si necesitas la lista de claves como valor, la escribes como valor (<code>const CLAVES = ["id", "titulo", "hecha"] as const</code>) y derivas el tipo de ella, no al revés. La regla práctica es: <b>la fuente de verdad vive donde más se usa</b>. Si es un tipo que solo describe datos, es una <code>interface</code>; si es un objeto o un arreglo que el programa recorre, es el valor, y los tipos salen con <code>typeof</code>.</p></div></section>
+<section><h2>Tipos indexados</h2><div class="prose"><p>Ya tienes las claves; falta ir de una clave al tipo de su propiedad. Eso hace el <b>tipo de acceso indexado</b> (<i>indexed access type</i>), que se escribe igual que leer una propiedad con corchetes en JavaScript, pero con tipos:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">type Titulo = Tarea["titulo"];               // string</span>
+<span class="ln">type IdOTitulo = Tarea["id" | "titulo"];     // string | number</span>
+<span class="ln">type CualquierValor = Tarea[keyof Tarea];    // string | number | boolean</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Si el índice es una unión, el resultado es la unión de los tipos de cada propiedad. Con <code>keyof Tarea</code> como índice obtienes «el tipo de cualquier valor de una tarea». Y si la clave no existe, el compilador lo dice con el mismo error que da cuando lees una propiedad inexistente de un objeto: <code>TS2339: Property 'prioridad' does not exist on type 'Tarea'</code>.</p><p>Los corchetes también sirven para los arreglos y las tuplas, con un índice especial, <code>number</code>, que significa «cualquier posición»:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const TITULOS_INICIALES = ["Comprar pan", "Pagar la luz", "Llamar a la abuela"] as const;</span>
+<span class="ln">type TituloInicial = (typeof TITULOS_INICIALES)[number];</span>
+<span class="ln">// "Comprar pan" | "Llamar a la abuela" | "Pagar la luz"</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Esta combinación, <code>as const</code> más <code>typeof</code> más <code>[number]</code>, es la forma idiomática de tener a la vez una lista que se recorre al ejecutar y un tipo con sus valores exactos. El <code>as const</code> es lo que la hace funcionar: sin él, TypeScript infiere el arreglo como <code>string[]</code> (porque podrías agregarle cualquier texto) y <code>[number]</code> daría solo <code>string</code>. Con él, el arreglo queda de solo lectura y cada elemento conserva su tipo literal.</p><p>¿Para qué sirve esto en la lista de tareas? Para escribir funciones que reciben una clave y devuelven el tipo correcto de esa clave. Esta lee un campo de una tarea:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">function leer&lt;K extends keyof Tarea&gt;(tarea: Tarea, campo: K): Tarea[K] {</span>
+<span class="ln">  return tarea[campo];</span>
+<span class="ln">}</span>
+<span class="ln">const t = leer(tarea, "hecha");   // t: boolean</span>
+<span class="ln">const n = leer(tarea, "id");      // n: number</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Es el genérico del capítulo 6 con una restricción (<code>K extends keyof Tarea</code>) y un tipo indexado en el retorno. El compilador infiere <code>K</code> del argumento (<code>"hecha"</code>) y calcula <code>Tarea["hecha"]</code>, es decir, <code>boolean</code>. Una sola función, con el tipo exacto en cada uso.</p></div></section>
+<section><h2>Tipos mapeados</h2><div class="prose"><p>Ahora la pieza que hace el trabajo pesado. Un <b>tipo mapeado</b> (<i>mapped type</i>) recorre una unión de claves y construye un objeto con una propiedad por cada una. Se escribe con una sintaxis que recuerda a un <code>for ... in</code> metido entre llaves:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">type Validadores&lt;T&gt; = {</span>
+<span class="ln">  [K in keyof T]: (valor: T[K]) =&gt; string | null;</span>
+<span class="ln">};</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Léelo en voz alta: «para cada clave <code>K</code> de <code>T</code>, una propiedad <code>K</code> cuyo tipo es una función que recibe un <code>T[K]</code> y devuelve un mensaje de error o <code>null</code>». Con <code>Tarea</code> da un objeto con tres validadores, cada uno con el tipo exacto de su campo. En el código del capítulo se usa así:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const validar: Validadores&lt;Tarea&gt; = {</span>
+<span class="ln">  id: (v) =&gt; (Number.isInteger(v) &amp;&amp; v &gt; 0 ? null : "el id debe ser un entero positivo"),</span>
+<span class="ln">  titulo: (v) =&gt; (v.trim() !== "" ? null : "el título no puede estar vacío"),</span>
+<span class="ln">  hecha: () =&gt; null,</span>
+<span class="ln">};</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Fíjate que <code>v</code> no tiene anotación en ninguna de las tres funciones y que, aun así, en <code>titulo</code> el compilador sabe que es un <code>string</code> (por eso acepta <code>v.trim()</code>) y en <code>id</code> sabe que es un <code>number</code>. Si te olvidas del validador de <code>hecha</code>, <code>tsc</code> te dice que falta; si agregas <code>vence</code> a <code>Tarea</code>, te pide su validador. El tipo mapeado convirtió la forma de la tarea en un contrato para otro objeto.</p></div><div class="analogia"><b>Imagínalo así</b><p>Un tipo mapeado es como una plantilla de formulario que se arma sola a partir de una lista de campos. Le das la lista («nombre, teléfono, correo») y una regla («cada campo lleva una casilla para validar»), y salen tres renglones. Si la lista cambia, el formulario cambia. Puedes cambiar la regla: «cada campo es opcional», «cada campo es de solo lectura», «cada campo es un texto».</p></div><div class="prose"><p>Los tipos mapeados aceptan dos <b>modificadores</b> (<i>modifiers</i>): <code>?</code>, que vuelve opcional cada propiedad, y <code>readonly</code>, que impide reasignarla. Se pueden agregar o, con un signo menos delante, quitar. Con eso salen tres de los tipos de utilidad que TypeScript trae de fábrica, y que verás en la última sección:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">type Partial&lt;T&gt;  = { [P in keyof T]?: T[P] };           // todo opcional</span>
+<span class="ln">type Required&lt;T&gt; = { [P in keyof T]-?: T[P] };          // nada opcional</span>
+<span class="ln">type Readonly&lt;T&gt; = { readonly [P in keyof T]: T[P] };   // nada se reasigna</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-flujo" id="07-diagrama-3"><div class="lienzo"><svg viewBox="0 0 760 440" style="min-width:680px" role="img" aria-label="Cómo calcula el compilador Partial de Tarea. Arriba, la definición: para cada P en keyof T, una propiedad opcional de tipo T de P, con T igual a Tarea. Primero se calcula keyof Tarea: tres claves. Después P toma cada clave en tres turnos: en el turno 1, P es id, Tarea de id es number y se escribe id opcional number; en el 2, titulo, string; en el 3, hecha, boolean. Abajo, el resultado: un objeto con id, titulo y hecha opcionales. En ámbar, el efecto del modificador: el objeto vacío ahora es una Partial de Tarea válida">
+<defs>
+<marker id="c7d3-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="20" y="14" width="720" height="44" rx="8" class="caja" style="stroke-width:1.6"/>
+<text x="36" y="42" class="t t-mono"><tspan class="t-b">type Partial&lt;T&gt; = { [P in keyof T]?: T[P] };</tspan><tspan class="t-m">   con T = Tarea</tspan></text>
+<text x="20" y="88" class="t t-xs t-b t-m">0 · CALCULA LAS CLAVES</text>
+<text x="200" y="88" class="t t-s t-mono">keyof Tarea  →  id, titulo, hecha  (tres turnos)</text>
+<text x="40" y="122" class="t t-xs t-b k-red">P TOMA CADA CLAVE</text>
+<text x="270" y="122" class="t t-xs t-b k-tra">BUSCA T[P]</text>
+<text x="530" y="122" class="t t-xs t-b k-enl">ESCRIBE LA PROPIEDAD</text>
+<g class="t t-s t-mono">
+<text x="22" y="157" class="t-b k-red" style="font-family:var(--f-display);font-size:14px">1</text>
+<rect x="40" y="134" width="170" height="38" rx="7" class="c-red"/><text x="56" y="158">P = "id"</text>
+<rect x="270" y="134" width="200" height="38" rx="7" class="c-tra"/><text x="286" y="158">Tarea["id"] = number</text>
+<rect x="530" y="134" width="200" height="38" rx="7" class="c-enl"/><text x="546" y="158">id?: number;</text>
+<text x="22" y="211" class="t-b k-red" style="font-family:var(--f-display);font-size:14px">2</text>
+<rect x="40" y="188" width="170" height="38" rx="7" class="c-red"/><text x="56" y="212">P = "titulo"</text>
+<rect x="270" y="188" width="200" height="38" rx="7" class="c-tra"/><text x="286" y="212">Tarea["titulo"] = string</text>
+<rect x="530" y="188" width="200" height="38" rx="7" class="c-enl"/><text x="546" y="212">titulo?: string;</text>
+<text x="22" y="265" class="t-b k-red" style="font-family:var(--f-display);font-size:14px">3</text>
+<rect x="40" y="242" width="170" height="38" rx="7" class="c-red"/><text x="56" y="266">P = "hecha"</text>
+<rect x="270" y="242" width="200" height="38" rx="7" class="c-tra"/><text x="286" y="266">Tarea["hecha"] = boolean</text>
+<rect x="530" y="242" width="200" height="38" rx="7" class="c-enl"/><text x="546" y="266">hecha?: boolean;</text>
+</g>
+<g class="ln" style="stroke-width:1.4">
+<path d="M212 153L266 153" marker-end="url(#c7d3-m)"/><path d="M472 153L526 153" marker-end="url(#c7d3-m)"/>
+<path d="M212 207L266 207" marker-end="url(#c7d3-m)"/><path d="M472 207L526 207" marker-end="url(#c7d3-m)"/>
+<path d="M212 261L266 261" marker-end="url(#c7d3-m)"/><path d="M472 261L526 261" marker-end="url(#c7d3-m)"/>
+<path d="M630 282L630 310" marker-end="url(#c7d3-m)"/>
+</g>
+<text x="500" y="300" class="t t-xs t-m" text-anchor="end">el modificador ? se agrega en cada renglón</text>
+<rect x="330" y="314" width="410" height="48" rx="8" class="caja" style="stroke-width:2"/>
+<text x="346" y="335" class="t t-xs t-b t-m">RESULTADO</text>
+<text x="346" y="353" class="t t-s t-mono">{ id?: number; titulo?: string; hecha?: boolean; }</text>
+<rect x="20" y="384" width="720" height="44" rx="8" class="c-fis"/>
+<text x="36" y="404" class="t t-s t-b k-fis">Efecto del modificador ?</text>
+<text x="36" y="420" class="t t-s t-mono">const cambio: Partial&lt;Tarea&gt; = {};   // válido: ninguna propiedad es obligatoria</text>
+</svg></div><figcaption><b>Cómo calcula el compilador <code>Partial&lt;Tarea&gt;</code>.</b> Arriba, la definición: <code>{ [P in keyof T]?: T[P] }</code> con <code>T = Tarea</code>. Debajo, el recorrido, de arriba abajo: primero se calcula <code>keyof Tarea</code> y se obtiene la unión de tres claves. Después, <code>P</code> toma cada valor de la unión en turnos ①, ② y ③; en cada turno se busca <code>Tarea[P]</code> (número, texto, booleano) y se escribe una propiedad con el modificador <code>?</code>. A la derecha, el resultado se arma renglón por renglón: <code>{ id?: number; titulo?: string; hecha?: boolean; }</code>. Abajo, en ámbar, el efecto del modificador: el objeto vacío <code>{}</code> ahora es una <code>Partial&lt;Tarea&gt;</code> válida.</figcaption></figure><div class="prose"><p>Un tipo mapeado que recorre <code>keyof T</code> se llama <b>homomórfico</b> (<i>homomorphic</i>, de la misma forma): conserva lo que la propiedad original ya tenía. Si <code>Tarea</code> tuviera un campo opcional, <code>Readonly&lt;Tarea&gt;</code> lo dejaría opcional además de volverlo de solo lectura. Uno que recorre una unión escrita a mano (<code>[P in "id" | "titulo"]</code>) no conserva nada: cada propiedad nace con los modificadores que tú le pongas. Esa diferencia es la que separa a <code>Pick</code>, que conserva los modificadores porque sus claves salen de <code>keyof T</code>, de un <code>Record</code> armado con las mismas claves.</p><p>Desde TypeScript 4.1 (noviembre de 2020), un tipo mapeado también puede <b>renombrar</b> las claves con <code>as</code>. Es la forma de generar, por ejemplo, los nombres de los métodos de acceso de una clase:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">type Getters&lt;T&gt; = {</span>
+<span class="ln">  [K in keyof T as `get${Capitalize&lt;string &amp; K&gt;}`]: () =&gt; T[K];</span>
+<span class="ln">};</span>
+<span class="ln">// Getters&lt;Tarea&gt; = { getId: () =&gt; number; getTitulo: () =&gt; string; getHecha: () =&gt; boolean; }</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La parte después de <code>as</code> es un tipo de plantilla de texto, que verás en dos secciones. Si la parte del <code>as</code> da <code>never</code>, la propiedad desaparece: así se filtran claves, por ejemplo para quedarse solo con las propiedades booleanas.</p></div><div class="lab" id="07-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Construye <code>Partial</code> y <code>Pick</code> desde cero</h3></div><p class="hint">Elige qué claves recorre <code>P</code>, el modificador y el tipo del valor, y mira cómo el compilador arma <code>MiTipo</code> renglón por renglón. Después elige un objeto para asignarle y, si quieres, intenta cambiarle el título: el verificador da el mismo veredicto y el mismo mensaje que <code>tsc</code>. ¿Con qué combinación construyes <code>Partial&lt;Tarea&gt;</code>? ¿Y <code>Pick&lt;Tarea, "titulo"&gt;</code>? ¿Qué objeto pasa con <code>?</code> y no pasa sin él?</p><style>
+[id="07-lab-2"] .readout.texto{display:block;line-height:1.55}
+[id="07-lab-2"] .c7l2-fila{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font:500 .86rem var(--f-display)}
+[id="07-lab-2"] .c7l2-fila label{display:flex;gap:6px;align-items:center}
+[id="07-lab-2"] .c7l2-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px}
+[id="07-lab-2"] .c7l2-dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;align-items:start}
+[id="07-lab-2"] .c7l2-cod{font:500 .84rem/1.5 var(--f-mono);background:var(--paper);border-radius:8px;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+[id="07-lab-2"] .c7l2-it{display:grid;gap:6px}
+[id="07-lab-2"] .c7l2-p{display:grid;grid-template-columns:minmax(0,7.5rem) 1.4rem minmax(0,1fr);gap:6px;align-items:center;font:500 .82rem var(--f-mono)}
+[id="07-lab-2"] .c7l2-p span{border:1.5px solid var(--line);border-radius:7px;padding:4px 7px;background:var(--card);overflow-wrap:anywhere}
+[id="07-lab-2"] .c7l2-p .c7l2-kk{border-color:var(--c-tra)}
+[id="07-lab-2"] .c7l2-p .c7l2-vv{border-color:var(--good)}
+[id="07-lab-2"] .c7l2-p .c7l2-fuera{opacity:.45;text-decoration:line-through}
+[id="07-lab-2"] .c7l2-p b{text-align:center;color:var(--muted)}
+[id="07-lab-2"] .c7l2-ok{color:var(--good);font-weight:700}
+[id="07-lab-2"] .c7l2-mal{color:var(--warm);font-weight:700}
+[id="07-lab-2"] .c7l2-err{font:500 .8rem/1.45 var(--f-mono);overflow-wrap:anywhere;display:block}
+</style>
+<div class="c7l2-fila" role="group" aria-label="Claves que recorre el tipo mapeado">
+  <span class="c7l2-rot" style="margin:0">P recorre</span>
+  <label><input type="checkbox" class="c7l2-k" value="id" checked> "id"</label>
+  <label><input type="checkbox" class="c7l2-k" value="titulo" checked> "titulo"</label>
+  <label><input type="checkbox" class="c7l2-k" value="hecha" checked> "hecha"</label>
+</div>
+<div class="c7l2-fila">
+  <span class="c7l2-rot" style="margin:0">Modificador</span>
+  <div class="btns" id="c7l2-mod">
+    <button type="button" data-m="" aria-pressed="false">ninguno</button>
+    <button type="button" data-m="?" aria-pressed="true">?</button>
+    <button type="button" data-m="readonly" aria-pressed="false">readonly</button>
+    <button type="button" data-m="readonly?" aria-pressed="false">readonly y ?</button>
+  </div>
+  <label>Valor <select id="c7l2-val"><option value="T[P]">T[P]</option><option value="T[P] | null">T[P] | null</option><option value="string">string</option></select></label>
+</div>
+<div class="c7l2-dos">
+  <div>
+    <span class="c7l2-rot">El tipo que construyes</span>
+    <pre class="c7l2-cod" id="c7l2-tipo"></pre>
+    <span class="c7l2-rot" style="margin-top:10px">Cómo lo recorre el compilador</span>
+    <div class="c7l2-it" id="c7l2-it"></div>
+  </div>
+  <div>
+    <label class="c7l2-fila" style="margin-bottom:6px">Objeto que asignas
+      <select id="c7l2-obj">
+        <option value="A">{ titulo: "Regar las plantas" }</option>
+        <option value="B">{}</option>
+        <option value="C" selected>{ id: 4, titulo: "Regar las plantas", hecha: false }</option>
+        <option value="D">{ titulo: "Regar las plantas", prioridad: "alta" }</option>
+        <option value="E">{ id: 4, titulo: null, hecha: false }</option>
+      </select></label>
+    <label class="c7l2-fila"><input type="checkbox" id="c7l2-mut"> y después: <code>x.titulo = "Regar el jardín";</code></label>
+    <pre class="c7l2-cod" id="c7l2-prog" style="margin-top:8px"></pre>
+  </div>
+</div>
+<div class="readout texto" id="c7l2-out" aria-live="polite"></div>
+<p class="hint">Verificador simplificado de este laboratorio; el de verdad es <code>tsc</code>. Comprueba solo la asignación de estos cinco objetos y el cambio de <code>titulo</code>, y da los mismos veredictos y mensajes que <code>tsc</code> 7.0.2 en las 420 combinaciones posibles (se compararon una por una). Como las claves se dan como una unión de textos, <code>tsc</code> 7 las ordena alfabéticamente.</p></div></section>
+<section><h2>Tipos condicionales e <code>infer</code></h2><div class="prose"><p>Los tipos mapeados recorren claves. Los <b>tipos condicionales</b> (<i>conditional types</i>), que llegaron con TypeScript 2.8 en marzo de 2018, toman decisiones. Se escriben como el operador ternario de JavaScript, pero la condición es una pregunta de compatibilidad entre tipos:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">type EsTexto&lt;T&gt; = T extends string ? "texto" : "otro";</span>
+<span class="ln">type A = EsTexto&lt;string&gt;;   // "texto"</span>
+<span class="ln">type B = EsTexto&lt;number&gt;;   // "otro"</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>T extends string</code> no significa aquí «hereda de», como en una clase. Significa lo mismo que en la restricción de un genérico: «¿un <code>T</code> se puede usar donde va un <code>string</code>?». Es la compatibilidad estructural del capítulo 4, convertida en una pregunta con dos respuestas posibles.</p><p>Lo interesante pasa cuando <code>T</code> es una unión. Un condicional sobre un parámetro de tipo desnudo es <b>distributivo</b> (<i>distributive</i>): se reparte sobre cada miembro de la unión, se evalúa una vez por miembro y se vuelven a unir los resultados.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">type C = EsTexto&lt;string | number | boolean&gt;;   // "otro" | "texto"</span>
+<span class="ln">// string → "texto", number → "otro", boolean → "otro"; los repetidos se juntan</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-flujo" id="07-diagrama-4"><div class="lienzo"><svg viewBox="0 0 760 430" style="min-width:680px" role="img" aria-label="Un condicional distributivo, miembro por miembro. A la izquierda entra la unión string, number, boolean. El compilador la separa en tres caminos azules. Cada camino pasa por la misma pregunta, extends string: string sale por la rama verdadera hacia texto, en verde; number y boolean salen por la falsa hacia otro. A la derecha, los resultados se vuelven a unir y los repetidos se juntan: otro o texto. Abajo, la variante con corchetes: la unión entra entera y la respuesta es una sola, otro">
+<defs>
+<marker id="c7d4-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker>
+<marker id="c7d4-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker>
+<marker id="c7d4-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="20" y="22" class="t t-s t-mono"><tspan class="t-b">type EsTexto&lt;T&gt; = T extends string ? "texto" : "otro";</tspan></text>
+<rect x="20" y="146" width="200" height="48" rx="8" class="c-red" style="stroke-width:2"/>
+<text x="120" y="166" class="t t-xs t-b k-red" text-anchor="middle">ENTRA LA UNIÓN</text>
+<text x="120" y="184" class="t t-s t-mono" text-anchor="middle">string | number | boolean</text>
+<g class="ln s-red" style="stroke-width:1.8">
+<path d="M222 160C250 160 250 80 296 80" marker-end="url(#c7d4-b)"/>
+<path d="M222 170L296 170" marker-end="url(#c7d4-b)"/>
+<path d="M222 180C250 180 250 260 296 260" marker-end="url(#c7d4-b)"/>
+</g>
+<g class="t t-xs t-mono k-red">
+<text x="246" y="70">string</text>
+<text x="246" y="162">number</text>
+<text x="246" y="282">boolean</text>
+</g>
+<g class="caja" style="stroke-width:1.6">
+<polygon points="300,80 365,54 430,80 365,106"/>
+<polygon points="300,170 365,144 430,170 365,196"/>
+<polygon points="300,260 365,234 430,260 365,286"/>
+</g>
+<g class="t t-xs t-mono" text-anchor="middle">
+<text x="365" y="84">¿extends string?</text>
+<text x="365" y="174">¿extends string?</text>
+<text x="365" y="264">¿extends string?</text>
+</g>
+<path d="M432 80L486 80" class="ln s-enl" style="stroke-width:1.8" marker-end="url(#c7d4-g)"/>
+<text x="459" y="72" class="t t-xs k-enl" text-anchor="middle">sí</text>
+<path d="M432 170L486 170" class="ln" marker-end="url(#c7d4-m)"/>
+<text x="459" y="162" class="t t-xs t-m" text-anchor="middle">no</text>
+<path d="M432 260L486 260" class="ln" marker-end="url(#c7d4-m)"/>
+<text x="459" y="252" class="t t-xs t-m" text-anchor="middle">no</text>
+<rect x="490" y="62" width="100" height="36" rx="7" class="c-enl"/><text x="540" y="85" class="t t-s t-mono" text-anchor="middle">"texto"</text>
+<rect x="490" y="152" width="100" height="36" rx="7" class="caja"/><text x="540" y="175" class="t t-s t-mono" text-anchor="middle">"otro"</text>
+<rect x="490" y="242" width="100" height="36" rx="7" class="caja"/><text x="540" y="265" class="t t-s t-mono" text-anchor="middle">"otro"</text>
+<g class="ln" style="stroke-width:1.4">
+<path d="M592 80C620 80 620 160 636 164" marker-end="url(#c7d4-m)"/>
+<path d="M592 170L636 170" marker-end="url(#c7d4-m)"/>
+<path d="M592 260C620 260 620 180 636 176" marker-end="url(#c7d4-m)"/>
+</g>
+<rect x="640" y="140" width="110" height="60" rx="8" class="caja" style="stroke-width:2"/>
+<text x="695" y="160" class="t t-xs t-b t-m" text-anchor="middle">SE UNEN</text>
+<text x="695" y="180" class="t t-xs t-mono" text-anchor="middle">"otro" | "texto"</text>
+<text x="695" y="218" class="t t-xs t-m" text-anchor="middle">los repetidos</text>
+<text x="695" y="232" class="t t-xs t-m" text-anchor="middle">se juntan</text>
+<path d="M20 316L740 316" class="ln ln-d"/>
+<text x="20" y="342" class="t t-s t-mono"><tspan class="t-b">type EsTexto2&lt;T&gt; = [T] extends [string] ? "texto" : "otro";</tspan><tspan class="t-m">   sin distribuir</tspan></text>
+<rect x="20" y="364" width="200" height="40" rx="8" class="c-red"/>
+<text x="120" y="389" class="t t-xs t-mono" text-anchor="middle">[string | number | boolean]</text>
+<path d="M222 384L296 384" class="ln s-red" style="stroke-width:1.8" marker-end="url(#c7d4-b)"/>
+<polygon points="300,384 365,358 430,384 365,410" class="caja" style="stroke-width:1.6"/>
+<text x="365" y="388" class="t t-xs t-mono" text-anchor="middle">¿extends [string]?</text>
+<path d="M432 384L486 384" class="ln" marker-end="url(#c7d4-m)"/>
+<text x="459" y="376" class="t t-xs t-m" text-anchor="middle">no</text>
+<rect x="490" y="366" width="100" height="36" rx="7" class="caja"/><text x="540" y="389" class="t t-s t-mono" text-anchor="middle">"otro"</text>
+<text x="610" y="380" class="t t-xs t-m">la unión entera no es</text>
+<text x="610" y="394" class="t t-xs t-m">un string: una respuesta</text>
+</svg></div><figcaption><b>Un condicional distributivo, miembro por miembro.</b> A la izquierda entra la unión <code>string | number | boolean</code>. El compilador la separa en tres caminos (azul). Cada camino pasa por la misma pregunta, <code>¿extends string?</code>, dibujada como un rombo: <code>string</code> sale por la rama verdadera hacia <code>"texto"</code> (verde); <code>number</code> y <code>boolean</code> salen por la falsa hacia <code>"otro"</code>. A la derecha, los tres resultados se vuelven a unir y los repetidos se juntan: <code>"otro" | "texto"</code>. Abajo, la variante con corchetes, <code>[T] extends [string]</code>: la unión entra entera, como un solo tipo, y la respuesta es una sola, <code>"otro"</code>.</figcaption></figure><div class="prose"><p>La distribución es lo que hace útiles a dos tipos de utilidad muy usados. <b><code>Exclude&lt;T, U&gt;</code></b> quita de una unión los miembros que encajan con <code>U</code>, y <b><code>Extract&lt;T, U&gt;</code></b> se queda solo con ellos:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">type Exclude&lt;T, U&gt; = T extends U ? never : T;</span>
+<span class="ln">type Extract&lt;T, U&gt; = T extends U ? T : never;</span>
+<span class="ln"></span>
+<span class="ln">type SinId = Exclude&lt;keyof Tarea, "id"&gt;;   // "hecha" | "titulo"</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El truco es <code>never</code>, el tipo sin valores del capítulo 3: en una unión, <code>never</code> desaparece (<code>"hecha" | never</code> es <code>"hecha"</code>). Si no quieres que el condicional se reparta, envuelve los dos lados en corchetes: <code>[T] extends [string]</code> compara la unión entera.</p><p>La otra mitad de esta herramienta es <b><code>infer</code></b>, que permite <b>extraer</b> un tipo de adentro de otro durante la comparación. Dentro de la condición de un <code>extends</code>, <code>infer U</code> declara una variable de tipo que el compilador rellena si la comparación encaja:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">type Desenvolver&lt;T&gt; = T extends Promise&lt;infer U&gt; ? U : T;</span>
+<span class="ln"></span>
+<span class="ln">type D1 = Desenvolver&lt;Promise&lt;Tarea[]&gt;&gt;;   // Tarea[]</span>
+<span class="ln">type D2 = Desenvolver&lt;Tarea[]&gt;;            // Tarea[] (no era una promesa: queda igual)</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Se lee: «si <code>T</code> tiene la forma <code>Promise&lt;algo&gt;</code>, llama <code>U</code> a ese algo y devuélvelo; si no, devuelve <code>T</code>». Es coincidencia de patrones (<i>pattern matching</i>), pero sobre tipos. Con <code>infer</code> están escritos <code>ReturnType</code>, que extrae lo que devuelve una función, y <code>Parameters</code>, que extrae la tupla de sus parámetros:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">type ReturnType&lt;T extends (...args: any) =&gt; any&gt; = T extends (...args: any) =&gt; infer R ? R : any;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>Desenvolver</code> quita una sola capa de promesa. Para quitarlas todas, como hace <code>await</code>, TypeScript 4.5 (noviembre de 2021) agregó <b><code>Awaited&lt;T&gt;</code></b>: <code>Awaited&lt;Promise&lt;Promise&lt;number&gt;&gt;&gt;</code> es <code>number</code>. En la lista de tareas, <code>Awaited&lt;ReturnType&lt;typeof cargar&gt;&gt;</code> es «lo que obtienes al hacer <code>await cargar()</code>», escrito sin repetir el tipo de retorno.</p></div><div class="lab" id="07-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El laboratorio de tipos: escribe un tipo y ve el resultado calculado</h3></div><p class="hint">Elige una operación (<code>keyof</code>, un tipo indexado, <code>Partial</code>, <code>Pick</code>, <code>Omit</code>, <code>Record</code>, un condicional, <code>infer</code>, <code>Exclude</code>, una plantilla de texto o <code>ReturnType</code>) y sus argumentos, y mira el tipo que calcula el compilador con su explicación paso a paso. Prueba <code>Pick</code> con <code>"prioridad"</code> y después <code>Omit</code> con la misma clave: ¿por qué uno da error y el otro no? ¿Qué cambia en el condicional cuando marcas «sin distribuir»?</p><style>
+[id="07-lab-1"] .readout.texto{display:block;line-height:1.55}
+[id="07-lab-1"] .c7l1-par{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font:500 .86rem var(--f-display)}
+[id="07-lab-1"] .c7l1-par label{display:flex;gap:6px;align-items:center}
+[id="07-lab-1"] .c7l1-par select{max-width:100%}
+[id="07-lab-1"] .c7l1-tubo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;align-items:stretch}
+[id="07-lab-1"] .c7l1-caja{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);min-width:0}
+[id="07-lab-1"] .c7l1-caja.ent{border-color:var(--c-tra)}
+[id="07-lab-1"] .c7l1-caja.c7l1-op{border-color:var(--c-red)}
+[id="07-lab-1"] .c7l1-caja.sal{border-color:var(--good)}
+[id="07-lab-1"] .c7l1-caja.err{border-color:var(--warm);background:var(--warm-soft)}
+[id="07-lab-1"] .c7l1-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px}
+[id="07-lab-1"] .c7l1-caja code{font:500 .84rem/1.45 var(--f-mono);white-space:pre-wrap;overflow-wrap:anywhere;display:block;background:none;padding:0}
+[id="07-lab-1"] .c7l1-pasos{margin:0;padding-left:1.3em;font:400 .86rem/1.5 var(--f-body)}
+[id="07-lab-1"] .c7l1-pasos code{font-size:.8rem;overflow-wrap:anywhere}
+</style>
+<div class="opciones">
+  <label>Operación
+    <select id="c7l1-pl">
+      <option value="keyof">keyof: los nombres de las claves</option>
+      <option value="indice">T[K]: tipo indexado</option>
+      <option value="util" selected>Partial, Required, Readonly</option>
+      <option value="pick">Pick: quedarse con algunas claves</option>
+      <option value="omit">Omit: quitar algunas claves</option>
+      <option value="record">Record: un objeto con claves dadas</option>
+      <option value="cond">Condicional: T extends string ? … : …</option>
+      <option value="infer">infer: lo que hay dentro de una promesa</option>
+      <option value="excl">Exclude y Extract sobre una unión</option>
+      <option value="plant">Plantilla de texto</option>
+      <option value="ret">ReturnType y Parameters</option>
+    </select></label>
+</div>
+<div class="c7l1-par" id="c7l1-par"></div>
+<div class="c7l1-tubo" aria-live="polite">
+  <div class="c7l1-caja ent"><span class="c7l1-rot">Lo que entra</span><code id="c7l1-ent"></code></div>
+  <div class="c7l1-caja c7l1-op"><span class="c7l1-rot">El tipo que escribes</span><code id="c7l1-op"></code></div>
+  <div class="c7l1-caja sal" id="c7l1-salc"><span class="c7l1-rot" id="c7l1-salr">Lo que calcula el compilador</span><code id="c7l1-sal"></code></div>
+</div>
+<div class="readout texto" id="c7l1-out" aria-live="polite"></div>
+<p class="hint">Verificador simplificado de este laboratorio: calcula solo estas operaciones sobre <code>Tarea</code> y sus vecinos; el de verdad es <code>tsc</code>. Sus resultados y sus mensajes de error se compararon con los de <code>tsc</code> 7.0.2, que ordena los miembros de una unión de forma estable (los textos, alfabéticamente). Un editor con TypeScript 5.x puede mostrar otro orden: es el mismo tipo.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Mira los tipos calculados en el TypeScript Playground</h3></div><p>Vas a ver en el <a href="https://www.typescriptlang.org/play" target="_blank" rel="noopener">TypeScript Playground</a> cómo el compilador calcula los tipos de este capítulo, pasando el ratón por encima. Borra el ejemplo y pega:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">interface Tarea { id: number; titulo: string; hecha: boolean }</span>
+<span class="ln"></span>
+<span class="ln">type CambiosTarea = Partial&lt;Omit&lt;Tarea, "id"&gt;&gt;;</span>
+<span class="ln">type ClavesDe&lt;T, V&gt; = { [K in keyof T]: T[K] extends V ? K : never }[keyof T];</span>
+<span class="ln">type Booleanas = ClavesDe&lt;Tarea, boolean&gt;;</span>
+<span class="ln">type Getters&lt;T&gt; = { [K in keyof T as `get${Capitalize&lt;string &amp; K&gt;}`]: () =&gt; T[K] };</span>
+<span class="ln">type G = Getters&lt;Tarea&gt;;</span>
+<span class="ln">type Desenvolver&lt;T&gt; = T extends Promise&lt;infer U&gt; ? U : T;</span>
+<span class="ln">type D = Desenvolver&lt;Promise&lt;Tarea[]&gt; | number&gt;;</span>
+<span class="ln"></span>
+<span class="ln">const cambio: CambiosTarea = { id: 9 };</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps"><li><span>Pasa el ratón sobre <code>CambiosTarea</code>, <code>Booleanas</code>, <code>G</code> y <code>D</code>, uno por uno, y anota el tipo que aparece.</span></li><li><span>Mira el error de la última línea en la pestaña <b>Errors</b>.</span></li><li><span>Abre la pestaña <b>.JS</b>.</span></li><li><span>En <code>Tarea</code>, agrega <code>urgente: boolean</code> y vuelve a pasar el ratón sobre <code>Booleanas</code> y <code>G</code>.</span></li></ol><p><b>Qué observar:</b> <code>CambiosTarea</code> se muestra como <code>{ titulo?: string; hecha?: boolean; }</code>, <code>Booleanas</code> como <code>"hecha"</code>, <code>G</code> con tres métodos y <code>D</code> como <code>number | Tarea[]</code>, porque el condicional se repartió sobre los dos miembros. La última línea da el error TS2353, que dice que <code>id</code> no existe en <code>Partial&lt;Omit&lt;Tarea, "id"&gt;&gt;</code>: el mismo que imprime <code>tsc</code> en la práctica de la terminal. La pestaña <b>.JS</b> está casi vacía: de todo ese cálculo solo queda <code>const cambio = { id: 9 };</code>. Al agregar <code>urgente</code>, <code>Booleanas</code> pasa a ser una unión de dos claves y <code>G</code> gana <code>getUrgente</code>, sin tocar ningún otro tipo. Según la versión de TypeScript que tenga el Playground, el orden de los miembros de una unión puede ser distinto del de <code>tsc</code> 7.</p></div><div class="prose"><p>El ejemplo <code>ClavesDe</code> de la práctica combina las dos herramientas: un tipo mapeado que, para cada clave, pregunta con un condicional si el valor es del tipo buscado y deja la clave o <code>never</code>; al final, <code>[keyof T]</code> lee todos los valores del objeto resultante como una unión, y los <code>never</code> desaparecen. Esa forma de «mapear y después indexar» es muy común en las bibliotecas que tipan formularios o consultas.</p></div></section>
+<section><h2>Tipos de plantilla de texto</h2><div class="prose"><p>En TypeScript 4.1, la misma versión que trajo el renombrado de claves, los tipos literales de texto ganaron las plantillas de JavaScript. Un <b>tipo de plantilla de texto</b> (<i>template literal type</i>) se escribe con comillas invertidas y <code>${...}</code>, igual que una plantilla de texto, pero lo que va adentro son tipos:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">type Accion = "creada" | "cambiada" | "borrada";</span>
+<span class="ln">type Evento = `tarea:${Accion}`;   // "tarea:borrada" | "tarea:cambiada" | "tarea:creada"</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Si el hueco recibe una unión, la plantilla se reparte y produce un texto por cada miembro. Con dos uniones en la misma plantilla, el resultado es el <b>producto cartesiano</b> (<i>Cartesian product</i>): todas las combinaciones.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">type Orden = `${Filtro}-${"asc" | "desc"}`;</span>
+<span class="ln">// "hechas-asc" | "hechas-desc" | "pendientes-asc" | "pendientes-desc" | "todas-asc" | "todas-desc"</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-esquema" id="07-diagrama-5"><div class="lienzo"><svg viewBox="0 0 760 360" style="min-width:680px" role="img" aria-label="Una plantilla con dos huecos produce todas las combinaciones. A la izquierda, la unión Filtro con todas, pendientes y hechas, en azul; arriba, la unión asc o desc, en morado. En el centro, una cuadrícula de tres por dos: cada celda es el texto que resulta de llenar los dos huecos, como todas-asc o pendientes-desc. A la derecha, la unión resultante de seis miembros en el orden alfabético que muestra tsc 7. Abajo, en ámbar, la advertencia: el producto crece rápido y a partir de 100.000 miembros el compilador da el error TS2590">
+<defs>
+<marker id="c7d5-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="20" y="24" class="t t-mono t-b">type Orden = `${Filtro}-${"asc" | "desc"}`;</text>
+<rect x="200" y="44" width="150" height="34" rx="7" class="c-tra"/><text x="275" y="66" class="t t-s t-mono k-tra" text-anchor="middle">"asc"</text>
+<rect x="360" y="44" width="150" height="34" rx="7" class="c-tra"/><text x="435" y="66" class="t t-s t-mono k-tra" text-anchor="middle">"desc"</text>
+<rect x="30" y="92" width="150" height="40" rx="7" class="c-red"/><text x="105" y="117" class="t t-s t-mono k-red" text-anchor="middle">"todas"</text>
+<rect x="30" y="142" width="150" height="40" rx="7" class="c-red"/><text x="105" y="167" class="t t-s t-mono k-red" text-anchor="middle">"pendientes"</text>
+<rect x="30" y="192" width="150" height="40" rx="7" class="c-red"/><text x="105" y="217" class="t t-s t-mono k-red" text-anchor="middle">"hechas"</text>
+<g class="caja">
+<rect x="200" y="92" width="150" height="40" rx="6"/><rect x="360" y="92" width="150" height="40" rx="6"/>
+<rect x="200" y="142" width="150" height="40" rx="6"/><rect x="360" y="142" width="150" height="40" rx="6"/>
+<rect x="200" y="192" width="150" height="40" rx="6"/><rect x="360" y="192" width="150" height="40" rx="6"/>
+</g>
+<g class="t t-s t-mono" text-anchor="middle">
+<text x="275" y="117">"todas-asc"</text><text x="435" y="117">"todas-desc"</text>
+<text x="275" y="167">"pendientes-asc"</text><text x="435" y="167">"pendientes-desc"</text>
+<text x="275" y="217">"hechas-asc"</text><text x="435" y="217">"hechas-desc"</text>
+</g>
+<text x="355" y="252" class="t t-xs t-m" text-anchor="middle">3 × 2 = 6 combinaciones</text>
+<path d="M514 162L556 162" class="ln" style="stroke-width:1.6" marker-end="url(#c7d5-m)"/>
+<rect x="560" y="44" width="180" height="200" rx="8" class="caja" style="stroke-width:2"/>
+<text x="574" y="64" class="t t-xs t-b t-m">LA UNIÓN (TSC 7)</text>
+<g class="t t-xs t-mono">
+<text x="574" y="88">"hechas-asc" |</text>
+<text x="574" y="112">"hechas-desc" |</text>
+<text x="574" y="136">"pendientes-asc" |</text>
+<text x="574" y="160">"pendientes-desc" |</text>
+<text x="574" y="184">"todas-asc" |</text>
+<text x="574" y="208">"todas-desc"</text>
+</g>
+<rect x="20" y="282" width="720" height="62" rx="8" class="c-fis"/>
+<text x="36" y="304" class="t t-s t-b k-fis">El producto crece rápido</text>
+<text x="36" y="322" class="t t-s">Cinco huecos con los diez dígitos ya son 100.000 combinaciones: ahí tsc se niega con</text>
+<text x="36" y="338" class="t t-s t-mono">error TS2590: Expression produces a union type that is too complex to represent.</text>
+</svg></div><figcaption><b>Una plantilla con dos huecos: todas las combinaciones.</b> A la izquierda, la unión <code>Filtro</code> con sus tres textos (azul) y, arriba, la unión <code>"asc" | "desc"</code> (morado). En el centro, una cuadrícula de 3 × 2: cada celda es el texto que resulta de llenar los dos huecos de la plantilla, primero con un filtro y después con un orden, como <code>"todas-asc"</code> o <code>"pendientes-desc"</code>. A la derecha, la unión resultante de seis miembros en el orden que la muestra <code>tsc</code> 7. Abajo, una advertencia en ámbar: con uniones grandes el producto crece rápido, y a partir de 100.000 miembros el compilador se niega con el error TS2590, «Expression produces a union type that is too complex to represent».</figcaption></figure><div class="prose"><p>Con la plantilla vienen cuatro <b>tipos intrínsecos</b> (<i>intrinsic</i>), que el compilador resuelve por dentro: <code>Uppercase</code>, <code>Lowercase</code>, <code>Capitalize</code> y <code>Uncapitalize</code>. <code>Uppercase&lt;Accion&gt;</code> es <code>"BORRADA" | "CAMBIADA" | "CREADA"</code>, y una plantilla con el prefijo <code>on</code> seguido de <code>Capitalize&lt;Accion&gt;</code> produce los nombres de los manejadores <code>"onBorrada" | "onCambiada" | "onCreada"</code>.</p><p>En la lista de tareas, la plantilla protege el nombre de los eventos. La función que avisa de un cambio pide un <code>Evento</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">function avisar(evento: Evento, tarea: Tarea): void { /* ... */ }</span>
+<span class="ln"></span>
+<span class="ln">avisar("tarea:creada", nueva);       // bien</span>
+<span class="ln">avisar("tarea:archivada", nueva);    // error TS2345: no es uno de los tres eventos</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Las plantillas también sirven para <b>leer</b> textos con <code>infer</code>. Este tipo extrae el nombre del parámetro de una ruta del estilo de las que usan los enrutadores del servidor:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">type Parametro&lt;R&gt; = R extends `${string}/:${infer P}` ? P : never;</span>
+<span class="ln">type P = Parametro&lt;"/api/v1/tareas/:id"&gt;;   // "id"</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Así tipan sus rutas varias bibliotecas del servidor y del cliente: a partir del texto <code>"/tareas/:id"</code> deducen que el manejador recibe un parámetro <code>id</code>. Cómo se diseñan esas rutas es tema de <a href="https://aaramirez.github.io/backend/temario.html" target="_blank" rel="noopener">Backend y APIs</a>; aquí importa que el compilador puede leer dentro de un texto literal. Hay un límite que conviene saber: las plantillas trabajan con textos que el compilador conoce al compilar. Un texto que llega al ejecutar, de un formulario o de la red, es un <code>string</code> cualquiera, y para él la plantilla no sabe nada.</p></div></section>
+<section><h2>Los tipos de utilidad: <code>Partial</code>, <code>Pick</code>, <code>Omit</code>, <code>Record</code>, <code>ReturnType</code></h2><div class="prose"><p>Todas las piezas anteriores se juntan en los <b>tipos de utilidad</b> (<i>utility types</i>): una veintena de tipos genéricos que vienen con TypeScript, declarados en sus archivos de biblioteca (<code>lib.es5.d.ts</code>), y que puedes usar sin importar nada. No son magia del compilador: casi todos son tipos mapeados o condicionales de una línea, como los que acabas de ver. Estos son los que más se usan en una aplicación:</p><div class="tbl"><table><thead><tr><th>Utilidad</th><th>Qué hace</th><th>Cómo está hecha</th><th>Desde</th></tr></thead><tbody><tr><td><code>Partial&lt;T&gt;</code></td><td>Todas las propiedades, opcionales</td><td>mapeado con <code>?</code></td><td>2.1 (2016)</td></tr><tr><td><code>Required&lt;T&gt;</code></td><td>Ninguna opcional</td><td>mapeado con <code>-?</code></td><td>2.8 (2018)</td></tr><tr><td><code>Readonly&lt;T&gt;</code></td><td>Ninguna se reasigna</td><td>mapeado con <code>readonly</code></td><td>2.1</td></tr><tr><td><code>Pick&lt;T, K&gt;</code></td><td>Solo las claves <code>K</code>, que deben existir en <code>T</code></td><td>mapeado sobre <code>K extends keyof T</code></td><td>2.1</td></tr><tr><td><code>Omit&lt;T, K&gt;</code></td><td>Todas menos las claves <code>K</code></td><td><code>Pick&lt;T, Exclude&lt;keyof T, K&gt;&gt;</code></td><td>3.5 (2019)</td></tr><tr><td><code>Record&lt;K, V&gt;</code></td><td>Un objeto con las claves <code>K</code>, todas de tipo <code>V</code></td><td>mapeado sobre <code>K</code></td><td>2.1</td></tr><tr><td><code>Exclude&lt;T, U&gt;</code>, <code>Extract&lt;T, U&gt;</code></td><td>Quitar o dejar miembros de una unión</td><td>condicional distributivo</td><td>2.8</td></tr><tr><td><code>NonNullable&lt;T&gt;</code></td><td>Quitar <code>null</code> y <code>undefined</code></td><td><code>T &amp; {}</code></td><td>2.8</td></tr><tr><td><code>ReturnType&lt;F&gt;</code>, <code>Parameters&lt;F&gt;</code></td><td>Lo que devuelve y lo que recibe una función</td><td>condicional con <code>infer</code></td><td>2.8 y 3.1</td></tr><tr><td><code>Awaited&lt;T&gt;</code></td><td>Lo que entrega una promesa, capa por capa</td><td>condicional recursivo con <code>infer</code></td><td>4.5 (2021)</td></tr></tbody></table></div><p>Con ellas, los tipos del principio del capítulo se reescriben a partir de una sola fuente. Es exactamente lo que hace <code>cap07-tipos-avanzados/tipos.ts</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export type NuevaTarea = Pick&lt;Tarea, "titulo"&gt;;              // { titulo: string }</span>
+<span class="ln">export type CambiosTarea = Partial&lt;Omit&lt;Tarea, "id"&gt;&gt;;       // { titulo?: string; hecha?: boolean }</span>
+<span class="ln">export type TareaGuardada = Readonly&lt;Tarea&gt;;</span>
+<span class="ln">export type Conteo = Record&lt;Filtro, number&gt;;                 // { hechas: number; pendientes: number; todas: number }</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-arquitectura" id="07-diagrama-1"><div class="lienzo"><svg viewBox="0 0 760 430" style="min-width:680px" role="img" aria-label="Una sola fuente y sus derivados. A la izquierda, la interface Tarea con id, titulo y hecha. De ella salen, por una línea común, cinco tipos calculados: keyof da ClaveTarea, la unión de tres claves; Pick con titulo da NuevaTarea; Partial de Omit sin id da CambiosTarea, con titulo y hecha opcionales; Readonly da TareaGuardada; y un tipo mapeado propio da Validadores de Tarea. A la derecha, una segunda fuente, el valor FILTROS: keyof typeof saca Filtro y Record de Filtro y number saca Conteo. Abajo, la regla: si Tarea gana un campo, todas las flechas lo propagan solas">
+<defs>
+<marker id="c7d1-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker>
+<marker id="c7d1-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker>
+</defs>
+<text x="20" y="22" class="t t-xs t-b t-m">LA FUENTE</text>
+<rect x="20" y="140" width="180" height="120" rx="10" class="c-enl" style="stroke-width:2"/>
+<text x="36" y="166" class="t t-s t-b t-mono k-enl">interface Tarea</text>
+<g class="t t-s t-mono">
+<text x="48" y="194">id: number</text>
+<text x="48" y="216">titulo: string</text>
+<text x="48" y="238">hecha: boolean</text>
+</g>
+<path d="M200 200L240 200" class="ln s-enl" style="stroke-width:2"/>
+<path d="M240 46L240 346" class="ln s-enl" style="stroke-width:2"/>
+<g class="ln s-enl" style="stroke-width:1.8">
+<path d="M240 46L346 46" marker-end="url(#c7d1-m)"/>
+<path d="M240 118L346 118" marker-end="url(#c7d1-m)"/>
+<path d="M240 196L346 196" marker-end="url(#c7d1-m)"/>
+<path d="M240 274L346 274" marker-end="url(#c7d1-m)"/>
+<path d="M240 346L346 346" marker-end="url(#c7d1-m)"/>
+</g>
+<g class="t t-xs t-mono k-enl">
+<text x="246" y="40">keyof</text>
+<text x="246" y="112">Pick</text>
+<text x="246" y="190">Partial&lt;Omit&gt;</text>
+<text x="246" y="268">Readonly</text>
+<text x="246" y="340">mapeado</text>
+</g>
+<text x="350" y="12" class="t t-xs t-b t-m">LOS DERIVADOS (SE CALCULAN)</text>
+<rect x="350" y="20" width="220" height="52" rx="8" class="caja"/>
+<text x="362" y="40" class="t t-s t-b t-mono">ClaveTarea</text>
+<text x="362" y="60" class="t t-xs t-mono t-m">"hecha" | "id" | "titulo"</text>
+<rect x="350" y="92" width="220" height="52" rx="8" class="caja"/>
+<text x="362" y="112" class="t t-s t-b t-mono">NuevaTarea</text>
+<text x="362" y="132" class="t t-xs t-mono t-m">{ titulo: string }</text>
+<rect x="350" y="164" width="220" height="64" rx="8" class="caja"/>
+<text x="362" y="184" class="t t-s t-b t-mono">CambiosTarea</text>
+<text x="362" y="202" class="t t-xs t-mono t-m">{ titulo?: string;</text>
+<text x="362" y="218" class="t t-xs t-mono t-m">  hecha?: boolean }</text>
+<rect x="350" y="248" width="220" height="52" rx="8" class="caja"/>
+<text x="362" y="268" class="t t-s t-b t-mono">TareaGuardada</text>
+<text x="362" y="288" class="t t-xs t-mono t-m">readonly id, titulo, hecha</text>
+<rect x="350" y="320" width="220" height="52" rx="8" class="caja"/>
+<text x="362" y="340" class="t t-s t-b t-mono">Validadores&lt;Tarea&gt;</text>
+<text x="362" y="360" class="t t-xs t-mono t-m">{ id: (v: number) =&gt; …; … }</text>
+<text x="600" y="12" class="t t-xs t-b t-m">OTRA FUENTE: UN VALOR</text>
+<rect x="600" y="20" width="150" height="64" rx="8" class="c-red" style="stroke-width:2"/>
+<text x="612" y="42" class="t t-s t-b t-mono k-red">const FILTROS</text>
+<text x="612" y="60" class="t t-xs t-mono">todas, pendientes,</text>
+<text x="612" y="75" class="t t-xs t-mono">hechas: funciones</text>
+<path d="M675 86L675 126" class="ln s-red" style="stroke-width:1.8" marker-end="url(#c7d1-r)"/>
+<text x="668" y="110" class="t t-xs t-mono k-red" text-anchor="end">keyof typeof</text>
+<rect x="600" y="130" width="150" height="52" rx="8" class="caja"/>
+<text x="612" y="150" class="t t-s t-b t-mono">Filtro</text>
+<text x="612" y="170" class="t t-xs t-mono t-m">3 textos literales</text>
+<path d="M675 184L675 226" class="ln s-red" style="stroke-width:1.8" marker-end="url(#c7d1-r)"/>
+<text x="668" y="210" class="t t-xs t-mono k-red" text-anchor="end">Record</text>
+<rect x="600" y="230" width="150" height="84" rx="8" class="caja"/>
+<text x="612" y="250" class="t t-s t-b t-mono">Conteo</text>
+<text x="612" y="268" class="t t-xs t-mono t-m">{ hechas: number;</text>
+<text x="612" y="284" class="t t-xs t-mono t-m">pendientes: number;</text>
+<text x="612" y="300" class="t t-xs t-mono t-m">todas: number }</text>
+<rect x="20" y="390" width="730" height="32" rx="8" class="c-fis"/>
+<text x="385" y="411" class="t t-s k-fis" text-anchor="middle">Si Tarea gana un campo, todas las flechas lo propagan solas: nada se copia a mano.</text>
+</svg></div><figcaption><b>Una sola fuente y sus derivados.</b> A la izquierda, la <code>interface Tarea</code> con sus tres campos (verde). En la columna del medio, los tipos que se calculan a partir de ella, unidos por flechas rotuladas con la operación: <code>keyof</code> da <code>ClaveTarea</code>; <code>Pick&lt;…, "titulo"&gt;</code> da <code>NuevaTarea</code>, el cuerpo de una petición para crear; <code>Partial&lt;Omit&lt;…, "id"&gt;&gt;</code> da <code>CambiosTarea</code>, el cuerpo de una petición para cambiar; <code>Readonly</code> da <code>TareaGuardada</code>; un tipo mapeado propio da <code>Validadores&lt;Tarea&gt;</code>. A la derecha, una segunda fuente, el valor <code>FILTROS</code>, de donde <code>keyof typeof</code> saca <code>Filtro</code>, y <code>Record&lt;Filtro, number&gt;</code> saca <code>Conteo</code>. Abajo, la regla en ámbar: si <code>Tarea</code> gana un campo, todas las flechas lo propagan solas.</figcaption></figure><div class="prose"><p>Fíjate en las dos decisiones que hay detrás de <code>CambiosTarea</code>. <code>Omit&lt;Tarea, "id"&gt;</code> dice que el <code>id</code> no se cambia nunca; <code>Partial</code> dice que un cambio puede tocar uno, dos o ningún campo. Si alguien escribe <code>actualizar(tarea, { id: 9 })</code>, el compilador responde:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">error TS2353: Object literal may only specify known properties, and 'id' does not exist in type 'Partial&lt;Omit&lt;Tarea, "id"&gt;&gt;'.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Hay una asimetría entre <code>Pick</code> y <code>Omit</code> que confunde al principio, y que el primer laboratorio te deja probar. <code>Pick&lt;T, K&gt;</code> exige <code>K extends keyof T</code>: pedir una clave que no existe es un error (<code>TS2344: Type '"prioridad"' does not satisfy the constraint 'keyof Tarea'</code>). <code>Omit&lt;T, K&gt;</code>, en cambio, acepta cualquier clave, porque está definido con <code>K extends keyof any</code>: quitar <code>"prioridad"</code>, que no está, no hace nada y no avisa. Es una decisión del equipo de TypeScript para que <code>Omit</code> sirva con uniones de tipos que no comparten todas las claves; la consecuencia práctica es que un error de tipeo dentro de un <code>Omit</code> pasa en silencio. Si te preocupa, hay bibliotecas que traen un <code>Omit</code> estricto, y es una línea escribirlo tú mismo: <code>type OmitEstricto&lt;T, K extends keyof T&gt; = Omit&lt;T, K&gt;</code>.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Los tipos derivados del proyecto, en acción y rechazando errores</h3></div><p>En la carpeta del proyecto <code>tareas-ts</code> (la que bajaste e instalaste en el capítulo 1), vas a ejecutar el programa del capítulo, revisarlo con <code>tsc</code> y ver los cuatro errores que los tipos derivados atrapan.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>cd $HOME\tareas-ts</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap07-tipos-avanzados/main.ts</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap07-tipos-avanzados</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap07-tipos-avanzados/tsconfig.error.json</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node --test tests/cap07.test.mjs</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd ~/tareas-ts</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap07-tipos-avanzados/main.ts</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap07-tipos-avanzados</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap07-tipos-avanzados/tsconfig.error.json</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node --test tests/cap07.test.mjs</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Mira lo que imprime <code>main.ts</code>: los dos eventos, el validador y el conteo.</span></li><li><span>Confirma que <code>npx tsc -p cap07-tipos-avanzados</code> no imprime nada.</span></li><li><span>Lee los cuatro errores de <code>derivados-error.ts</code> y busca en <code>tipos.ts</code> el tipo que produce cada uno.</span></li><li><span>Abre <code>cap07-tipos-avanzados/tipos.ts</code>, agrega <code>vence: string;</code> a la interfaz <code>Tarea</code> y vuelve a correr <code>npx tsc -p cap07-tipos-avanzados</code>. Después borra el campo.</span></li></ol><p><b>Qué observar:</b> <code>main.ts</code> imprime <code>conteo: {"todas":4,"pendientes":3,"hechas":1}</code>, calculado con <code>Record&lt;Filtro, number&gt;</code>. Los cuatro errores son TS2353 (el <code>id</code> que <code>Omit</code> quitó), dos TS2741 (la clave <code>hechas</code> que exige el <code>Record</code> y el <code>titulo</code> que exige el <code>Pick</code>) y TS2322 (el evento <code>"tarea:archivada"</code>, que no es ninguno de los tres que genera la plantilla). Al agregar <code>vence</code>, <code>tsc</code> marca cinco errores TS2741 en <code>main.ts</code>: las tres tareas iniciales y la que arma <code>agregar</code>, a las que les falta el campo, y el objeto <code>validar</code>, al que le falta el validador de <code>vence</code>, porque <code>Validadores&lt;Tarea&gt;</code> lo pide solo. En cambio, <code>NuevaTarea</code>, <code>CambiosTarea</code> y <code>Conteo</code> no necesitaron ningún cambio: el compilador te lleva justo a los lugares que de verdad tienes que decidir.</p></div><div class="prose"><p>Una advertencia antes de terminar. Con estas herramientas se pueden escribir tipos muy ingeniosos, y es fácil pasarse. Un tipo que necesita tres condicionales anidados y dos <code>infer</code> para entenderse cuesta lo mismo que una función de cien líneas sin comentarios: el compilador lo entiende, pero tus compañeros no, y sus mensajes de error se vuelven ilegibles. La regla de este capítulo no es «calcula todo», sino <b>«no repitas la fuente»</b>: usa <code>Pick</code>, <code>Omit</code>, <code>Partial</code> y <code>Record</code> todo el tiempo, y guarda los condicionales y las plantillas para las bibliotecas y los pocos lugares donde ahorran de verdad una lista que se desactualizaría.</p></div><div class="ml"><b>En la práctica</b><p><b>Tipos que salen de otra fuente.</b> En una aplicación real, la fuente de verdad de <code>Tarea</code> muchas veces ni siquiera es una <code>interface</code> escrita a mano. Con un ORM como Prisma o Drizzle, el tipo de cada tabla sale del esquema de la base de datos; con una biblioteca de validación como Zod, el tipo sale del esquema que valida (<code>type Tarea = z.infer&lt;typeof EsquemaTarea&gt;</code>, un <code>typeof</code> más un tipo condicional por dentro); con una API descrita en OpenAPI, sale de un generador. El capítulo 12 hace los dos últimos. En todos los casos el patrón es el de este capítulo: una fuente, y <code>Pick</code>, <code>Omit</code> y <code>Partial</code> para los cuerpos de las peticiones de crear y de cambiar. Cuando revises código, busca dos interfaces que repiten los mismos campos con pequeñas diferencias: casi siempre una es un <code>Pick</code> o un <code>Omit</code> de la otra que todavía no se escribió así.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Derivar tipos de una sola fuente en lugar de repetirlos.</b> El problema era que la tarea, la tarea nueva, los cambios de una tarea y el conteo por filtro eran tipos escritos a mano que repetían los mismos campos, y que un cambio en uno no llegaba a los otros. La solución es escribir una sola fuente (la <code>interface Tarea</code>, o un valor como <code>FILTROS</code>) y calcular el resto: <code>keyof</code> y <code>typeof</code> toman las claves y el tipo de un valor; los tipos indexados van de una clave a su tipo; los tipos mapeados recorren las claves y construyen otro objeto, con <code>?</code>, <code>readonly</code> y renombrado; los condicionales deciden y, con <code>infer</code>, extraen; las plantillas de texto generan y leen nombres. Los tipos de utilidad (<code>Partial</code>, <code>Pick</code>, <code>Omit</code>, <code>Record</code>, <code>ReturnType</code>, <code>Awaited</code>) son esas mismas piezas, ya escritas. Todo ocurre mientras compilas y desaparece al ejecutar. En el capítulo siguiente, la parte 3 sale del sistema de tipos y entra al proyecto: cómo se configura el compilador que hace todos estos cálculos.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué diferencia hay entre el <code>typeof</code> de JavaScript y el <code>typeof</code> en posición de tipo?</summary><p>El de JavaScript se ejecuta y devuelve un texto como <code>"number"</code>. El de TypeScript va donde va un tipo y devuelve el tipo que el compilador infirió para un valor: <code>keyof typeof FILTROS</code> toma las claves del objeto <code>FILTROS</code>.</p></details><details><summary>¿Por qué no se puede obtener al ejecutar un arreglo con las claves de <code>Tarea</code> a partir de <code>keyof Tarea</code>?</summary><p>Porque los tipos se borran antes de ejecutar: <code>keyof Tarea</code> existe solo para el compilador. Si se necesita la lista como valor, se escribe como valor (<code>["id", "titulo", "hecha"] as const</code>) y el tipo se deriva de ella con <code>typeof</code> y <code>[number]</code>.</p></details><details><summary>¿Qué calcula <code>Tarea[keyof Tarea]</code>?</summary><p>La unión de los tipos de todas las propiedades: <code>string | number | boolean</code>. Un tipo indexado con una unión de claves da la unión de sus tipos.</p></details><details><summary>¿Por qué el objeto vacío <code>{}</code> es una <code>Partial&lt;Tarea&gt;</code> válida?</summary><p>Porque <code>Partial</code> es un tipo mapeado con el modificador <code>?</code>: todas las propiedades quedan opcionales, así que un objeto sin ninguna cumple. Por eso <code>Partial</code> sirve para los cambios de una tarea, no para crearla.</p></details><details><summary>¿Qué da <code>EsTexto&lt;string | number&gt;</code> si <code>EsTexto&lt;T&gt; = T extends string ? "texto" : "otro"</code>? ¿Y con <code>[T] extends [string]</code>?</summary><p>Con <code>T</code> desnudo el condicional se distribuye: <code>string</code> da <code>"texto"</code> y <code>number</code> da <code>"otro"</code>, y el resultado es <code>"otro" | "texto"</code>. Con corchetes la unión se evalúa entera, no es asignable a <code>string</code> y da <code>"otro"</code>.</p></details><details><summary>¿Por qué <code>Pick&lt;Tarea, "prioridad"&gt;</code> es un error y <code>Omit&lt;Tarea, "prioridad"&gt;</code> no?</summary><p>Porque <code>Pick</code> restringe sus claves con <code>K extends keyof T</code> y <code>Omit</code> las acepta con <code>K extends keyof any</code>, es decir, cualquier texto, número o símbolo. Quitar una clave que no existe no cambia nada y no se avisa.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué significa que el sistema de tipos de TypeScript sea «Turing completo» y qué consecuencias prácticas tiene para el compilador?<small>Pista: busca «TypeScript type system Turing complete issue 14833».</small></li><li>¿Qué son los tipos «marcados» (<i>branded types</i>) y cómo se usan para que un <code>IdTarea</code> no se confunda con cualquier <code>number</code>?<small>Pista: busca «TypeScript branded types nominal typing».</small></li><li>¿Cuál es el límite de profundidad de instanciación de tipos del compilador y qué error da al superarlo?<small>Pista: busca «Type instantiation is excessively deep and possibly infinite TS2589».</small></li><li>¿Qué hace el operador <code>satisfies</code> y en qué se diferencia de anotar el tipo de una constante?<small>Pista: busca «TypeScript 4.9 satisfies operator».</small></li><li>¿Qué es una firma de índice (<i>index signature</i>) como <code>{ [clave: string]: number }</code> y en qué se diferencia de <code>Record&lt;string, number&gt;</code>?<small>Pista: busca «TypeScript index signatures handbook».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.typescriptlang.org/docs/handbook/2/types-from-types.html" target="_blank" rel="noopener">Creating Types from Types <small>la sección del manual oficial con <code>keyof</code>, <code>typeof</code>, tipos indexados, condicionales, mapeados y de plantilla, en inglés</small></a><a class="vid" href="https://www.typescriptlang.org/docs/handbook/utility-types.html" target="_blank" rel="noopener">Utility Types <small>la referencia oficial de cada tipo de utilidad, con ejemplos, en inglés</small></a><a class="vid" href="https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-8.html" target="_blank" rel="noopener">TypeScript 2.8: Conditional Types <small>las notas de la versión que trajo los condicionales, <code>infer</code> y <code>ReturnType</code>, en inglés</small></a><a class="vid" href="https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-1.html" target="_blank" rel="noopener">TypeScript 4.1: Template Literal Types <small>las notas de la versión de las plantillas de texto y el renombrado de claves, en inglés</small></a><a class="vid" href="https://github.com/type-challenges/type-challenges" target="_blank" rel="noopener">type-challenges <small>una colección pública de ejercicios de tipos, de fáciles a extremos, para practicar en el Playground, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="07-lab-2"]');
+  const $=s=>raiz.querySelector(s);
+  const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  /* ---- núcleo del verificador ---- */
+  const BASE={id:'number',titulo:'string',hecha:'boolean'};
+  const MUESTRAS={A:[['titulo','string']],B:[],C:[['id','number'],['titulo','string'],['hecha','boolean']],D:[['titulo','string'],['prioridad','string']],E:[['id','number'],['titulo','null'],['hecha','boolean']]};
+  const TEXTO={A:'{ titulo: "Regar las plantas" }',B:'{}',C:'{ id: 4, titulo: "Regar las plantas", hecha: false }',D:'{ titulo: "Regar las plantas", prioridad: "alta" }',E:'{ id: 4, titulo: null, hecha: false }'};
+  function tipoValor(p,val){if(val==='string')return 'string';const b=BASE[p];return val==='T[P] | null'?b+' | null':b;}
+  function acepta(decl,t){return decl.split(' | ').includes(t);}
+  function verificar(keys,mod,val,muestra){
+    const K=[...keys].sort();const opc=mod.endsWith('?');const ro=mod.startsWith('readonly');
+    const lit=MUESTRAS[muestra];const errs=[];
+    const litTxt=lit.length?'{ '+lit.map(([k,t])=>k+': '+t+';').join(' ')+' }':'{}';
+    /* 1: el tipo de cada propiedad conocida; 2: si todo encaja, propiedades de más; 3: las que faltan. */
+    lit.forEach(([k,t])=>{if(K.includes(k)){const d=tipoValor(k,val);if(!acepta(d,t))errs.push("TS2322: Type '"+t+"' is not assignable to type '"+d+"'.");}});
+    const exceso=lit.find(([k])=>!K.includes(k));
+    if(!errs.length&&exceso)errs.push("TS2353: Object literal may only specify known properties, and '"+exceso[0]+"' does not exist in type 'MiTipo'.");
+    if(!errs.length&&!opc){const faltan=K.filter(k=>!lit.some(([q])=>q===k));
+      if(faltan.length===1)errs.push("TS2741: Property '"+faltan[0]+"' is missing in type '"+litTxt+"' but required in type 'MiTipo'.");
+      else if(faltan.length>1)errs.push("TS2739: Type '"+litTxt+"' is missing the following properties from type 'MiTipo': "+faltan.join(', '));}
+    let mut=null;
+    if(!K.includes('titulo'))mut="TS2339: Property 'titulo' does not exist on type 'MiTipo'.";
+    else if(ro)mut="TS2540: Cannot assign to 'titulo' because it is a read-only property.";
+    return {asig:errs,mut};
+  }
+  /* ---- interfaz ---- */
+  let mod='?';
+  function claves(){return Array.from(raiz.querySelectorAll('.c7l2-k')).filter(x=>x.checked).map(x=>x.value);}
+  function nombre(K,m,val){const todas=K.length===3;
+    if(val!=='T[P]')return null;
+    if(todas&&m==='?')return 'Partial<Tarea>';
+    if(todas&&m==='readonly')return 'Readonly<Tarea>';
+    if(todas&&m==='')return 'Pick<Tarea, keyof Tarea>, que es igual a Tarea (y a Required<Tarea>)';
+    if(todas&&m==='readonly?')return 'Readonly<Partial<Tarea>>';
+    if(m==='')return 'Pick<Tarea, '+K.map(k=>'"'+k+'"').join(' | ')+'>';
+    if(m==='?')return 'Partial<Pick<Tarea, '+K.map(k=>'"'+k+'"').join(' | ')+'>>';
+    return null;}
+  function pintar(){
+    const val=$('#c7l2-val').value;const K=claves().sort();const ro=mod.startsWith('readonly');const opc=mod.endsWith('?');
+    const KU=K.length?K.map(k=>'"'+k+'"').join(' | '):'never';
+    $('#c7l2-tipo').textContent='type T = Tarea;\ntype MiTipo = {\n  '+(ro?'readonly ':'')+'[P in '+KU+']'+(opc?'?':'')+': '+val+';\n};';
+    const it=$('#c7l2-it');it.innerHTML='';
+    ['hecha','id','titulo'].forEach(k=>{const dentro=K.includes(k);const d=document.createElement('div');d.className='c7l2-p';
+      d.innerHTML='<span class="c7l2-kk'+(dentro?'':' c7l2-fuera')+'">P = "'+k+'"</span><b>→</b><span class="c7l2-vv'+(dentro?'':' c7l2-fuera')+'">'+(dentro?esc((ro?'readonly ':'')+k+(opc?'?':'')+': '+tipoValor(k,val)):'no se recorre')+'</span>';it.appendChild(d);});
+    if(!K.length){const d=document.createElement('div');d.className='hint';d.textContent='Sin claves, P recorre never: el resultado es {}.';it.appendChild(d);}
+    const obj=$('#c7l2-obj').value;const mut=$('#c7l2-mut').checked;
+    $('#c7l2-prog').textContent='const x: MiTipo = '+TEXTO[obj]+';'+(mut?'\nx.titulo = "Regar el jardín";':'');
+    const r=verificar(K,mod,val,obj);
+    const res=K.length?'{ '+K.map(k=>(ro?'readonly ':'')+k+(opc?'?':'')+': '+tipoValor(k,val)+';').join(' ')+' }':'{}';
+    let t='<b>MiTipo</b> = <code>'+esc(res)+'</code><br>';
+    const n=nombre(K,mod,val);if(n)t+='Es lo mismo que <code>'+esc(n)+'</code>. ';
+    t+='<br><b>Asignación:</b> '+(r.asig.length?'<span class="c7l2-mal">error</span>'+r.asig.map(e=>'<span class="c7l2-err">error '+esc(e)+'</span>').join(''):'<span class="c7l2-ok">tsc la acepta</span>');
+    if(mut)t+='<br><b>Cambio de título:</b> '+(r.mut?'<span class="c7l2-mal">error</span><span class="c7l2-err">error '+esc(r.mut)+'</span>':'<span class="c7l2-ok">tsc lo acepta</span>');
+    if(!r.asig.length&&opc&&obj==='B')t+='<br>Con <code>?</code> todas las propiedades son opcionales: hasta el objeto vacío encaja. Por eso <code>Partial</code> sirve para los cambios de una tarea, no para crearla.';
+    $('#c7l2-out').innerHTML=t;}
+  raiz.querySelectorAll('#c7l2-mod button').forEach(b=>b.addEventListener('click',()=>{mod=b.dataset.m;raiz.querySelectorAll('#c7l2-mod button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));pintar();}));
+  raiz.querySelectorAll('.c7l2-k').forEach(x=>x.addEventListener('change',pintar));
+  ['#c7l2-val','#c7l2-obj','#c7l2-mut'].forEach(s=>$(s).addEventListener('change',pintar));
+  pintar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="07-lab-1"]');
+  const $=s=>raiz.querySelector(s);
+  const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  /* ---- núcleo del verificador ---- */
+  const TAREA=[['id','number'],['titulo','string'],['hecha','boolean']];
+  const PRIM=['string','number','boolean','null','undefined'];
+  const lit=s=>'"'+s+'"';
+  /* Une tipos y los ordena como tsc 7: primero los primitivos en orden fijo, luego los textos literales en orden alfabético. */
+  function union(ts){const u=[...new Set(ts)];if(!u.length)return 'never';
+    const p=PRIM.filter(x=>u.includes(x));const l=u.filter(x=>!PRIM.includes(x)).sort();return p.concat(l).join(' | ');}
+  const clave=k=>/^[A-Za-z_$][\w$]*$/.test(k)?k:lit(k);
+  function objeto(props,mod){if(!props.length)return '{}';
+    return '{ '+props.map(([k,t])=>(mod.ro?'readonly ':'')+clave(k)+(mod.opc?'?':'')+': '+t+';').join(' ')+' }';}
+  const ordenar=ks=>[...ks].sort();
+  const tipoDe=k=>(TAREA.find(p=>p[0]===k)||[])[1];
+  const DEC='interface Tarea {\n  id: number;\n  titulo: string;\n  hecha: boolean;\n}';
+  const P={
+    keyof:{par:[['x','De qué',[['Tarea','Tarea'],['typeof FILTROS','typeof FILTROS']]]],
+      calc(o){if(o.x==='Tarea')return {ent:DEC,expr:'keyof Tarea',res:union(TAREA.map(p=>lit(p[0]))),
+          pasos:['Se toman los nombres de las propiedades de <code>Tarea</code>: id, titulo, hecha.','Cada nombre se vuelve un tipo literal de texto y se unen con <code>|</code>.']};
+        return {ent:'const FILTROS = {\n  todas: (t: Tarea) => true,\n  pendientes: (t: Tarea) => !t.hecha,\n  hechas: (t: Tarea) => t.hecha,\n};',expr:'keyof typeof FILTROS',
+          res:union(['"todas"','"pendientes"','"hechas"']),pasos:['<code>typeof FILTROS</code> lee el tipo del valor que ya existe: un objeto con tres funciones.','<code>keyof</code> toma sus tres claves. Si mañana agregas un filtro al objeto, el tipo lo ve solo.']};}},
+    indice:{par:[['k','K',[['"id"','"id"'],['"titulo"','"titulo"'],['"id" | "titulo"','"id" | "titulo"'],['keyof Tarea','keyof Tarea'],['"prioridad"','"prioridad"']]]],
+      calc(o){const ks={'"id"':['id'],'"titulo"':['titulo'],'"id" | "titulo"':['id','titulo'],'keyof Tarea':['id','titulo','hecha'],'"prioridad"':['prioridad']}[o.k];
+        const r={ent:DEC,expr:'Tarea['+o.k+']'};
+        if(ks.includes('prioridad'))return Object.assign(r,{err:"TS2339: Property 'prioridad' does not exist on type 'Tarea'.",pasos:['<code>Tarea</code> no tiene una propiedad <code>prioridad</code>: el índice tiene que ser una de sus claves.']});
+        return Object.assign(r,{res:union(ks.map(tipoDe)),pasos:ks.map(k=>'<code>Tarea["'+k+'"]</code> es <code>'+tipoDe(k)+'</code>.').concat(ks.length>1?['Con una unión de claves, el resultado es la unión de los tipos.']:[])});}},
+    util:{par:[['u','Utilidad',[['Partial','Partial<Tarea>'],['Required','Required<Tarea>'],['Readonly','Readonly<Tarea>'],['PO','Partial<Omit<Tarea, "id">>']]]],
+      calc(o){const exprs={Partial:'Partial<Tarea>',Required:'Required<Tarea>',Readonly:'Readonly<Tarea>',PO:'Partial<Omit<Tarea, "id">>'};
+        const def={Partial:'type Partial<T> = { [P in keyof T]?: T[P] };',Required:'type Required<T> = { [P in keyof T]-?: T[P] };',Readonly:'type Readonly<T> = { readonly [P in keyof T]: T[P] };',PO:'Omit quita "id"; Partial vuelve opcional lo que queda'};
+        let props=TAREA,mod={opc:o.u==='Partial'||o.u==='PO',ro:o.u==='Readonly'};
+        if(o.u==='PO')props=ordenar(['titulo','hecha']).map(k=>[k,tipoDe(k)]);
+        const pasos=o.u==='PO'?['<code>Omit&lt;Tarea, "id"&gt;</code> deja <code>hecha</code> y <code>titulo</code>.','<code>Partial</code> recorre esas dos claves y les agrega <code>?</code>.']
+          :['Definición: <code>'+esc(def[o.u])+'</code>'].concat(TAREA.map(([k,t])=>'P = "'+k+'" → <code>'+(mod.ro?'readonly ':'')+k+(mod.opc?'?':'')+': '+t+'</code>'));
+        if(o.u==='Required')pasos.push('Ninguna propiedad de <code>Tarea</code> era opcional, así que <code>-?</code> no cambia nada: el resultado es igual a <code>Tarea</code>.');
+        return {ent:DEC,expr:exprs[o.u],res:objeto(props,mod),pasos,nota:def[o.u]};}},
+    pick:{chk:['id','titulo','hecha','prioridad'],
+      calc(o){const ks=o.sel;const K=ks.length?ks.map(lit).join(' | '):'never';const r={ent:DEC,expr:'Pick<Tarea, '+K+'>'};
+        if(ks.includes('prioridad'))return Object.assign(r,{err:"TS2344: Type '"+union(ks.map(lit))+"' does not satisfy the constraint 'keyof Tarea'.",pasos:['<code>Pick&lt;T, K extends keyof T&gt;</code> exige que cada clave exista en <code>Tarea</code>. <code>"prioridad"</code> no existe, y el compilador lo atrapa aquí.']});
+        const K2=ordenar(ks);return Object.assign(r,{res:objeto(K2.map(k=>[k,tipoDe(k)]),{}),pasos:['Definición: <code>type Pick&lt;T, K extends keyof T&gt; = { [P in K]: T[P] };</code>'].concat(K2.length?K2.map(k=>'P = "'+k+'" → <code>'+k+': '+tipoDe(k)+'</code>'):['Con <code>never</code> no hay ninguna clave que recorrer: queda un objeto vacío.'])});}},
+    omit:{chk:['id','titulo','hecha','prioridad'],
+      calc(o){const ks=o.sel;const K=ks.length?ks.map(lit).join(' | '):'never';const quedan=ordenar(TAREA.map(p=>p[0]).filter(k=>!ks.includes(k)));
+        const pasos=['<code>Omit&lt;T, K&gt;</code> es <code>Pick&lt;T, Exclude&lt;keyof T, K&gt;&gt;</code>.','<code>Exclude&lt;keyof Tarea, '+esc(K)+'&gt;</code> = <code>'+esc(union(quedan.map(lit)))+'</code>.'];
+        if(ks.includes('prioridad'))pasos.push('A diferencia de <code>Pick</code>, <code>Omit</code> no exige que la clave exista: quitar <code>"prioridad"</code>, que no está, no es un error y no cambia nada.');
+        return {ent:DEC,expr:'Omit<Tarea, '+K+'>',res:objeto(quedan.map(k=>[k,tipoDe(k)]),{}),pasos};}},
+    record:{par:[['k','K',[['Filtro','Filtro'],['keyof Tarea','keyof Tarea'],['Evento','Evento']]],['v','Valor',[['number','number'],['boolean','boolean'],['Tarea[]','Tarea[]']]]],
+      calc(o){const ks={Filtro:['todas','pendientes','hechas'],'keyof Tarea':['id','titulo','hecha'],Evento:['tarea:creada','tarea:cambiada','tarea:borrada']}[o.k];
+        const ent={Filtro:'type Filtro = "todas" | "pendientes" | "hechas";','keyof Tarea':DEC,Evento:'type Evento = `tarea:${"creada" | "cambiada" | "borrada"}`;'}[o.k];
+        const K2=ordenar(ks);return {ent,expr:'Record<'+o.k+', '+o.v+'>',res:objeto(K2.map(k=>[k,o.v]),{}),
+          pasos:['Definición: <code>type Record&lt;K extends keyof any, T&gt; = { [P in K]: T };</code>','<code>'+o.k+'</code> = <code>'+esc(union(ks.map(lit)))+'</code>: una propiedad por cada miembro, todas de tipo <code>'+esc(o.v)+'</code>.','Un objeto de este tipo tiene que traer las '+ks.length+' claves: si falta una, <code>tsc</code> da el error TS2741.']};}},
+    cond:{par:[['t','T',[['string','string'],['number','number'],['keyof Tarea','keyof Tarea'],['Tarea[keyof Tarea]','Tarea[keyof Tarea]']]]],chk1:['sin distribuir: [T] extends [string]'],
+      calc(o){const sin=o.c1;const miembros={string:['string'],number:['number'],'keyof Tarea':['"id"','"titulo"','"hecha"'],'Tarea[keyof Tarea]':['string','number','boolean']}[o.t];
+        const esTexto=m=>m==='string'||m.startsWith('"');
+        const ent='type EsTexto<T> = '+(sin?'[T] extends [string]':'T extends string')+' ? "texto" : "otro";';
+        const r={ent,expr:'EsTexto<'+o.t+'>'};
+        if(sin||miembros.length===1){const ok=miembros.every(esTexto);
+          return Object.assign(r,{res:ok?'"texto"':'"otro"',pasos:[(miembros.length>1?'Entre corchetes, la unión <code>'+esc(union(miembros))+'</code> se evalúa entera, sin repartirse.':'<code>'+esc(o.t)+'</code> es un solo tipo.'),'¿Es asignable a <code>string</code>? '+(ok?'Sí: rama verdadera, <code>"texto"</code>.':'No: rama falsa, <code>"otro"</code>.')]});}
+        const res=miembros.map(m=>esTexto(m)?'"texto"':'"otro"');
+        return Object.assign(r,{res:union(res),pasos:['T es una unión: el condicional se <b>distribuye</b> y se evalúa una vez por miembro.'].concat(miembros.map((m,i)=>'<code>'+esc(m)+' extends string</code> → <code>'+res[i]+'</code>'),['Se unen los resultados y se quitan los repetidos.'])});}},
+    infer:{par:[['f','Tipo',[['D','Desenvolver<T>'],['A','Awaited<T>']]],['t','T',[['Promise<Tarea[]>','Promise<Tarea[]>'],['Tarea[]','Tarea[]'],['Promise<Promise<number>>','Promise<Promise<number>>'],['Promise<string> | number','Promise<string> | number']]]],
+      calc(o){const ent=o.f==='D'?'type Desenvolver<T> = T extends Promise<infer U> ? U : T;':'// Awaited<T> viene con TypeScript: desenvuelve todas las capas';
+        const un1=t=>{const m=t.match(/^Promise<(.*)>$/);return m?m[1]:null;};
+        const todo=t=>{let x=t,u;while((u=un1(x)))x=u;return x;};
+        const ms=o.t.split(' | ');const pasos=[];
+        const out=ms.map(m=>{const u=un1(m);if(o.f==='D'){pasos.push(u?'<code>'+esc(m)+'</code> encaja con <code>Promise&lt;infer U&gt;</code>: U = <code>'+esc(u)+'</code>.':'<code>'+esc(m)+'</code> no es una promesa: rama falsa, queda igual.');return u||m;}
+          const t=todo(m);pasos.push(u?'<code>'+esc(m)+'</code> → se quitan las capas de <code>Promise</code> → <code>'+esc(t)+'</code>.':'<code>'+esc(m)+'</code> no es una promesa: queda igual.');return t;});
+        if(ms.length>1)pasos.push('La unión se reparte y los resultados se vuelven a unir.');
+        if(o.f==='D'&&o.t==='Promise<Promise<number>>')pasos.push('<code>Desenvolver</code> quita una sola capa; <code>Awaited</code> las quita todas, como hace <code>await</code>.');
+        return {ent,expr:(o.f==='D'?'Desenvolver':'Awaited')+'<'+o.t+'>',res:union(out),pasos};}},
+    excl:{par:[['f','Utilidad',[['Exclude','Exclude'],['Extract','Extract']]],['k','U',[['"id"','"id"'],['"id" | "hecha"','"id" | "hecha"'],['"prioridad"','"prioridad"']]]],
+      calc(o){const U={'"id"':['id'],'"id" | "hecha"':['id','hecha'],'"prioridad"':['prioridad']}[o.k];const T=TAREA.map(p=>p[0]);
+        const queda=T.filter(k=>o.f==='Exclude'?!U.includes(k):U.includes(k));
+        return {ent:'type '+o.f+'<T, U> = T extends U ? '+(o.f==='Exclude'?'never : T':'T : never')+';\n// T = keyof Tarea = "hecha" | "id" | "titulo"',expr:o.f+'<keyof Tarea, '+o.k+'>',res:union(queda.map(lit)),
+          pasos:['Es un condicional que se distribuye sobre cada miembro de <code>keyof Tarea</code>.'].concat(ordenar(T).map(k=>{const en=U.includes(k);const sale=o.f==='Exclude'?!en:en;return '<code>"'+k+'"</code> '+(en?'está':'no está')+' en U → '+(sale?'queda':'<code>never</code>, desaparece');}))};}},
+    plant:{par:[['p','Plantilla',[['ev','`tarea:${Accion}`'],['get','`get${Capitalize<keyof Tarea>}`'],['ord','`${Filtro}-${"asc" | "desc"}`'],['may','Uppercase<Accion>']]]],
+      calc(o){const A=['creada','cambiada','borrada'],F=['todas','pendientes','hechas'];const cap=s=>s[0].toUpperCase()+s.slice(1);
+        const d={ev:['`tarea:${Accion}`',A.map(a=>'tarea:'+a),'Un texto por cada acción: la plantilla se reparte sobre la unión.'],
+          get:['`get${Capitalize<keyof Tarea>}`',TAREA.map(p=>'get'+cap(p[0])),'<code>Capitalize</code> pone en mayúscula la primera letra de cada clave.'],
+          ord:['`${Filtro}-${"asc" | "desc"}`',[].concat(...F.map(f=>['asc','desc'].map(x=>f+'-'+x))),'Dos uniones en la misma plantilla: todas las combinaciones, 3 × 2 = 6.'],
+          may:['Uppercase<Accion>',A.map(a=>a.toUpperCase()),'<code>Uppercase</code> es uno de los cuatro tipos intrínsecos de texto, con <code>Lowercase</code>, <code>Capitalize</code> y <code>Uncapitalize</code>.']}[o.p];
+        return {ent:'type Accion = "creada" | "cambiada" | "borrada";\ntype Filtro = "todas" | "pendientes" | "hechas";',expr:d[0],res:union(d[1].map(lit)),pasos:[d[2],d[1].length+' miembros.']};}},
+    ret:{par:[['f','Tipo',[['r1','ReturnType<typeof agregar>'],['r2','ReturnType<typeof cargar>'],['r3','Awaited<ReturnType<typeof cargar>>'],['p1','Parameters<typeof agregar>']]]],
+      calc(o){const d={r1:['ReturnType<typeof agregar>','Tarea','<code>agregar</code> devuelve una <code>Tarea</code>.'],r2:['ReturnType<typeof cargar>','Promise<Tarea[]>','<code>cargar</code> es <code>async</code>: devuelve una promesa.'],
+          r3:['Awaited<ReturnType<typeof cargar>>','Tarea[]','Lo que entrega la promesa: el tipo de <code>await cargar()</code>.'],p1:['Parameters<typeof agregar>','[nueva: NuevaTarea]','Una tupla con los parámetros, que conserva sus nombres.']}[o.f];
+        return {ent:'function agregar(nueva: NuevaTarea): Tarea { … }\nasync function cargar(): Promise<Tarea[]> { … }',expr:d[0],res:d[1],pasos:['<code>ReturnType&lt;T&gt;</code> y <code>Parameters&lt;T&gt;</code> son condicionales con <code>infer</code> sobre el tipo de la función.',d[2]]};}}
+  };
+  /* ---- interfaz ---- */
+  const estado={};
+  function controles(){const pl=$('#c7l1-pl').value;const def=P[pl];const c=$('#c7l1-par');c.textContent='';
+    (def.par||[]).forEach(([id,nom,ops])=>{const l=document.createElement('label');l.textContent=nom+' ';const s=document.createElement('select');s.id='c7l1-'+id;
+      ops.forEach(([v,t])=>{const op=document.createElement('option');op.value=v;op.textContent=t;s.appendChild(op);});l.appendChild(s);c.appendChild(l);s.addEventListener('change',pintar);});
+    (def.chk||[]).forEach((k,i)=>{const l=document.createElement('label');const x=document.createElement('input');x.type='checkbox';x.value=k;x.className='c7l1-k';x.checked=(i===1);
+      l.appendChild(x);l.appendChild(document.createTextNode(' "'+k+'"'));c.appendChild(l);x.addEventListener('change',pintar);});
+    (def.chk1||[]).forEach(t=>{const l=document.createElement('label');const x=document.createElement('input');x.type='checkbox';x.id='c7l1-c1';l.appendChild(x);l.appendChild(document.createTextNode(' '+t));c.appendChild(l);x.addEventListener('change',pintar);});
+    pintar();}
+  function leer(def){const o={};(def.par||[]).forEach(([id])=>{o[id]=$('#c7l1-'+id).value;});
+    o.sel=Array.from(raiz.querySelectorAll('.c7l1-k')).filter(x=>x.checked).map(x=>x.value);const c1=$('#c7l1-c1');o.c1=!!(c1&&c1.checked);return o;}
+  function pintar(){const def=P[$('#c7l1-pl').value];const r=def.calc(leer(def));
+    $('#c7l1-ent').textContent=r.ent;$('#c7l1-op').textContent='type Resultado = '+r.expr+';';
+    const sc=$('#c7l1-salc');sc.classList.toggle('err',!!r.err);sc.classList.toggle('sal',!r.err);
+    $('#c7l1-salr').textContent=r.err?'Error del compilador':'Lo que calcula el compilador';
+    $('#c7l1-sal').textContent=r.err?'error '+r.err:r.res;
+    $('#c7l1-out').innerHTML='<b>Paso a paso</b><ol class="c7l1-pasos">'+r.pasos.map(p=>'<li>'+p+'</li>').join('')+'</ol>'+(r.err?'<span class="warn">El tipo no se calcula: tsc marca la línea y explica por qué.</span>':'');}
+  $('#c7l1-pl').addEventListener('change',controles);
+  controles();
+})();
+</script>
+</body>
+</html>

@@ -38,7 +38,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <section>
   <h2>Cómo usar este curso</h2>
   <div class="prose">
-    <p><b>Estado.</b> El curso está en preparación. La <a href="temario.html">tabla de contenido</a> ya tiene los 12 capítulos con sus secciones y sus laboratorios, y está en revisión.</p>
+    <p><b>Estado.</b> Los 12 capítulos están escritos, con sus laboratorios, diagramas y prácticas. Las prácticas usan el proyecto de ejemplo <a href="tareas-ts.zip">tareas-ts.zip</a> (Node 22.18 o más nuevo, <code>npm install</code>) y el TypeScript Playground, en el navegador.</p>
     <p><b>Para quién es.</b> Para quien ya escribe JavaScript y quiere tipos, y para quien llega de Java o C# y quiere entender el tipado estructural. Ayuda conocer funciones, objetos y promesas de JavaScript.</p>
     <p><b>Cómo está hecho.</b> Cada capítulo empieza con un problema real, muestra cómo lo resuelve el sistema de tipos y tiene laboratorios donde cambias el código y ves lo que el compilador acepta o rechaza.</p>
   </div>
@@ -52,33 +52,33 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 <details class="stage" id="parte-1" open><summary><h2><span class="pn">Parte 1</span> Por qué tipos</h2><span class="cuenta" data-etapa-cuenta="1"></span></summary>
   <div class="mods">
-    <div class="mod soon" data-id="el-problema"><span class="n">01</span><b>El problema de JavaScript a gran escala</b><p>Errores que solo aparecen en producción y refactorizaciones con miedo.</p></div>
-    <div class="mod soon" data-id="historia"><span class="n">02</span><b>Historia: de Closure Compiler a TypeScript</b><p>CoffeeScript, Dart, Flow y TypeScript (2012): cómo ganó y hacia dónde va.</p></div>
+    <a class="mod" data-id="el-problema" href="01-el-problema.html"><span class="n">01</span><b>El problema de JavaScript a gran escala</b><p>Errores que solo aparecen en producción y refactorizaciones con miedo.</p></a>
+    <a class="mod" data-id="historia" href="02-historia.html"><span class="n">02</span><b>Historia: de Closure Compiler a TypeScript</b><p>CoffeeScript, Dart, Flow y TypeScript (2012): cómo ganó y hacia dónde va.</p></a>
   </div>
 </details>
 
 <details class="stage" id="parte-2" open><summary><h2><span class="pn">Parte 2</span> El sistema de tipos</h2><span class="cuenta" data-etapa-cuenta="2"></span></summary>
   <div class="mods">
-    <div class="mod soon" data-id="tipos-basicos"><span class="n">03</span><b>Tipos básicos, inferencia y anotaciones</b><p>Primitivos, arreglos, tuplas y objetos, any frente a unknown, y cuándo no hace falta anotar.</p></div>
-    <div class="mod soon" data-id="tipado-estructural"><span class="n">04</span><b>Tipado estructural, interfaces y alias</b><p>Si tiene la forma, es compatible: interface, type, opcionales y clases.</p></div>
-    <div class="mod soon" data-id="uniones"><span class="n">05</span><b>Uniones, estrechamiento y uniones discriminadas</b><p>El compilador sigue cada rama de tu código y te obliga a cubrir todos los casos.</p></div>
-    <div class="mod soon" data-id="genericos"><span class="n">06</span><b>Genéricos</b><p>Una función para todos los tipos sin perder información.</p></div>
-    <div class="mod soon" data-id="tipos-avanzados"><span class="n">07</span><b>Tipos avanzados</b><p>Tipos que calculan otros tipos: mapeados, condicionales, de plantilla y de utilidad.</p></div>
+    <a class="mod" data-id="tipos-basicos" href="03-tipos-basicos.html"><span class="n">03</span><b>Tipos básicos, inferencia y anotaciones</b><p>Primitivos, arreglos, tuplas y objetos, any frente a unknown, y cuándo no hace falta anotar.</p></a>
+    <a class="mod" data-id="tipado-estructural" href="04-tipado-estructural.html"><span class="n">04</span><b>Tipado estructural, interfaces y alias</b><p>Si tiene la forma, es compatible: interface, type, opcionales y clases.</p></a>
+    <a class="mod" data-id="uniones" href="05-uniones.html"><span class="n">05</span><b>Uniones, estrechamiento y uniones discriminadas</b><p>El compilador sigue cada rama de tu código y te obliga a cubrir todos los casos.</p></a>
+    <a class="mod" data-id="genericos" href="06-genericos.html"><span class="n">06</span><b>Genéricos</b><p>Una función para todos los tipos sin perder información.</p></a>
+    <a class="mod" data-id="tipos-avanzados" href="07-tipos-avanzados.html"><span class="n">07</span><b>Tipos avanzados</b><p>Tipos que calculan otros tipos: mapeados, condicionales, de plantilla y de utilidad.</p></a>
   </div>
 </details>
 
 <details class="stage" id="parte-3" open><summary><h2><span class="pn">Parte 3</span> En el proyecto</h2><span class="cuenta" data-etapa-cuenta="3"></span></summary>
   <div class="mods">
-    <div class="mod soon" data-id="herramientas"><span class="n">08</span><b>Configuración y herramientas</b><p>tsconfig, declaraciones .d.ts, compilar o ejecutar directo, y el nuevo compilador.</p></div>
-    <div class="mod soon" data-id="migrar"><span class="n">09</span><b>Migrar de JavaScript a TypeScript</b><p>allowJs, JSDoc y un archivo a la vez, sin detener el proyecto.</p></div>
+    <a class="mod" data-id="herramientas" href="08-herramientas.html"><span class="n">08</span><b>Configuración y herramientas</b><p>tsconfig, declaraciones .d.ts, compilar o ejecutar directo, y el nuevo compilador.</p></a>
+    <a class="mod" data-id="migrar" href="09-migrar.html"><span class="n">09</span><b>Migrar de JavaScript a TypeScript</b><p>allowJs, JSDoc y un archivo a la vez, sin detener el proyecto.</p></a>
   </div>
 </details>
 
 <details class="stage" id="parte-4" open><summary><h2><span class="pn">Parte 4</span> De punta a punta</h2><span class="cuenta" data-etapa-cuenta="4"></span></summary>
   <div class="mods">
-    <div class="mod soon" data-id="frontend"><span class="n">10</span><b>TypeScript en el frontend</b><p>Angular, React y Vue con tipos: props, estado, eventos y hooks.</p></div>
-    <div class="mod soon" data-id="backend"><span class="n">11</span><b>TypeScript en el backend</b><p>Node con tipos, NestJS, Deno y Bun, y la ejecución nativa de tipos en Node.</p></div>
-    <div class="mod soon" data-id="punta-a-punta"><span class="n">12</span><b>Tipos de punta a punta</b><p>Los tipos desaparecen al ejecutar: validar con Zod, generar desde OpenAPI y tRPC.</p></div>
+    <a class="mod" data-id="frontend" href="10-frontend.html"><span class="n">10</span><b>TypeScript en el frontend</b><p>Angular, React y Vue con tipos: props, estado, eventos y hooks.</p></a>
+    <a class="mod" data-id="backend" href="11-backend.html"><span class="n">11</span><b>TypeScript en el backend</b><p>Node con tipos, NestJS, Deno y Bun, y la ejecución nativa de tipos en Node.</p></a>
+    <a class="mod" data-id="punta-a-punta" href="12-punta-a-punta.html"><span class="n">12</span><b>Tipos de punta a punta</b><p>Los tipos desaparecen al ejecutar: validar con Zod, generar desde OpenAPI y tRPC.</p></a>
   </div>
 </details>
 

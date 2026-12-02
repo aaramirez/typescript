@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tipos de punta a punta · TypeScript · TypeScript</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Por qué JavaScript necesitó tipos, cómo funciona el sistema de tipos de TypeScript y cómo ganó en el frontend y en el backend, con laboratorios donde el compilador responde mientras escribes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="punta-a-punta">
+<header class="topbar"><a class="brand" href="index.html">Type<b>Script</b></a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 12 DE 12</span><h1>Tipos de punta a punta</h1><p class="lede">El cliente y el servidor de la lista de tareas ya están en TypeScript, pero cada uno cree en sus propios tipos y nadie revisa lo que viaja entre los dos. Este capítulo escribe el contrato una sola vez con Zod, lo usa para validar en el borde, genera de él un documento OpenAPI, compara con tRPC y los monorepos, y termina con los prompts que piden ese mismo rigor a un asistente de código.</p></header>
+<section><h2>El límite: los tipos desaparecen al ejecutar</h2><div class="prose"><p>El capítulo 11 terminó con un servidor tipado y una advertencia: Node borra los tipos antes de ejecutar. En el navegador pasa lo mismo, porque el código que llega ya es JavaScript. Entonces, ¿quién garantiza que el <code>{ "data": [...] }</code> que manda el servidor tiene la forma que el cliente espera? Con lo visto hasta aquí, nadie. Este capítulo trata de esa costura entre los dos lados.</p></div><div class="analogia"><b>Imagínalo así</b><p>Un arquitecto dibuja en el plano que el camión trae 20 sacos de cemento de 50 kilos. El plano es perfecto, pero el plano no recibe camiones: si nadie cuenta los sacos en la puerta de la obra, un día llegan 18, o de 25 kilos, y se nota cuando la losa ya está a medias. Los tipos de TypeScript son el plano. Hace falta, además, alguien en la puerta que cuente los sacos.</p></div><div class="prose"><p>Mira cómo pide la lista un cliente típico:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const res = await fetch("/api/v1/tareas");</span>
+<span class="ln">const cuerpo = (await res.json()) as { data: Tarea[] };</span>
+<span class="ln">for (const t of cuerpo.data) console.log(t.hecha ? "[x]" : "[ ]", t.titulo);</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>En las declaraciones del navegador, <code>res.json()</code> devuelve <code>Promise&lt;any&gt;</code>, y el <code>as</code> le asegura al compilador que ahí viene una lista de tareas. Nadie lo comprueba. Si mañana el servidor manda <code>hecho</code> en lugar de <code>hecha</code>, porque otra persona lo cambió, porque se desplegó primero el servidor y después el cliente, o porque un proxy viejo devuelve una respuesta guardada, el cliente compila igual y muestra todas las tareas como pendientes. El error no es de tipos: es de datos, y aparece en la pantalla de una persona.</p><p>La palabra para ese lugar es el <b>borde</b> (<i>boundary</i>): todo punto por donde un dato entra al programa desde afuera. La red es el borde más obvio, pero también lo son un archivo que se lee, las variables de entorno, el <code>localStorage</code> del navegador o lo que escribe una persona en un formulario. La regla que sale de aquí es simple: <b>dentro del programa, los tipos alcanzan; en el borde, hay que comprobar</b>. El capítulo 11 lo hizo a mano con <code>unknown</code> y guardas de tipo. Lo que falta es no escribir dos veces la misma cosa (el tipo y su comprobación) y que el cliente y el servidor usen la misma.</p></div><figure class="fig fig-esquema" id="12-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:760px" role="img" aria-label="Dos mundos, compilación y ejecución. En la franja de arriba, al compilar, el código del cliente y el del servidor, cada uno con su interface Tarea, y tsc comprobando que cada lado es coherente consigo mismo. Una flecha baja de cada lado con la etiqueta se borran los tipos. En la franja de abajo, al ejecutar, los dos programas en JavaScript unidos por la red, por donde viaja un JSON con un campo hecho en lugar de hecha; sobre el cable, una lupa tachada: nadie revisa lo que viaja. Los bordes del programa están marcados en naranja: la red, el archivo de datos, las variables de entorno y el formulario.">
+<defs>
+<marker id="ts12d1-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="10" y="10" width="880" height="170" rx="12" class="d-sis" style="opacity:.6"/>
+<text x="24" y="32" class="t t-xs t-b k-sis">AL COMPILAR · LOS TIPOS EXISTEN</text>
+<rect x="40" y="46" width="300" height="118" rx="10" class="caja"/>
+<text x="56" y="68" class="t t-s t-b">cliente.ts</text>
+<text x="56" y="90" class="t t-s t-mono">interface Tarea {</text>
+<text x="56" y="106" class="t t-s t-mono">  id: number; titulo: string;</text>
+<text x="56" y="122" class="t t-s t-mono">  hecha: boolean; }</text>
+<text x="56" y="150" class="t t-s" style="fill:var(--good)">✓ tsc: coherente consigo mismo</text>
+<rect x="560" y="46" width="300" height="118" rx="10" class="caja"/>
+<text x="576" y="68" class="t t-s t-b">servidor.ts</text>
+<text x="576" y="90" class="t t-s t-mono">interface Tarea {</text>
+<text x="576" y="106" class="t t-s t-mono">  id: number; titulo: string;</text>
+<text x="576" y="122" class="t t-s t-mono">  hecha: boolean; }</text>
+<text x="576" y="150" class="t t-s" style="fill:var(--good)">✓ tsc: coherente consigo mismo</text>
+<text x="450" y="100" class="t t-s t-m" text-anchor="middle">¿son la misma Tarea?</text>
+<text x="450" y="118" class="t t-s t-m" text-anchor="middle">tsc no compara dos programas</text>
+<path d="M190 166V222" class="ln" style="stroke-width:2" marker-end="url(#ts12d1-m)"/>
+<path d="M710 166V222" class="ln" style="stroke-width:2" marker-end="url(#ts12d1-m)"/>
+<text x="200" y="200" class="t t-s t-b">se borran los tipos</text>
+<text x="720" y="200" class="t t-s t-b">se borran los tipos</text>
+<rect x="10" y="232" width="880" height="178" rx="12" class="d-casa" style="opacity:.6"/>
+<text x="24" y="254" class="t t-xs t-b k-casa">AL EJECUTAR · SOLO HAY JAVASCRIPT Y DATOS</text>
+<rect x="40" y="266" width="300" height="70" rx="10" class="c-tra"/>
+<text x="190" y="294" class="t t-s t-b k-tra" text-anchor="middle">cliente en JavaScript</text>
+<text x="190" y="314" class="t t-s t-mono k-tra" text-anchor="middle">t.hecha → undefined</text>
+<rect x="560" y="266" width="300" height="70" rx="10" class="c-tra"/>
+<text x="710" y="294" class="t t-s t-b k-tra" text-anchor="middle">servidor en JavaScript</text>
+<text x="710" y="314" class="t t-s t-mono k-tra" text-anchor="middle">JSON.stringify(respuesta)</text>
+<path d="M556 300H344" class="ln s-red" style="stroke-width:3" marker-end="url(#ts12d1-m)"/>
+<text x="450" y="290" class="t t-s t-mono k-red" text-anchor="middle">{"id":2,"hecho":true}</text>
+
+<circle cx="450" cy="328" r="11" class="ln" style="fill:none;stroke-width:2"/>
+<path d="M458 336L466 344" class="ln" style="stroke-width:2"/>
+<path d="M436 316L466 344" class="ln s-warm" style="stroke-width:2"/>
+<text x="430" y="336" class="t t-s k-warm" text-anchor="end">nadie revisa lo que viaja</text>
+
+<text x="40" y="364" class="t t-xs t-b k-warm">BORDES: POR DONDE ENTRA UN DATO</text>
+<g class="t t-s">
+<rect x="40" y="374" width="120" height="26" rx="13" style="fill:var(--warm-soft);stroke:var(--warm)"/><text x="100" y="391" text-anchor="middle">la red</text>
+<rect x="172" y="374" width="160" height="26" rx="13" style="fill:var(--warm-soft);stroke:var(--warm)"/><text x="252" y="391" text-anchor="middle">un archivo de datos</text>
+<rect x="344" y="374" width="190" height="26" rx="13" style="fill:var(--warm-soft);stroke:var(--warm)"/><text x="439" y="391" text-anchor="middle">las variables de entorno</text>
+<rect x="546" y="374" width="150" height="26" rx="13" style="fill:var(--warm-soft);stroke:var(--warm)"/><text x="621" y="391" text-anchor="middle">un formulario</text>
+<rect x="708" y="374" width="150" height="26" rx="13" style="fill:var(--warm-soft);stroke:var(--warm)"/><text x="783" y="391" text-anchor="middle">localStorage</text>
+</g>
+</svg></div><figcaption><b>Dos mundos: compilación y ejecución.</b> Una franja horizontal arriba, «al compilar», y otra abajo, «al ejecutar». Arriba, el código del cliente y el del servidor, cada uno con su <code>interface Tarea</code>, y <code>tsc</code> comprobando que cada lado es coherente consigo mismo. Una flecha baja de cada lado hacia la franja de abajo con la etiqueta «se borran los tipos». Abajo, los dos programas en JavaScript, unidos por el cable de la red, por donde viaja un JSON. Sobre el cable, una lupa tachada: nadie revisa lo que viaja. Abajo, los bordes marcados en naranja: la red, un archivo de datos, las variables de entorno, un formulario y el <code>localStorage</code>.</figcaption></figure></section>
+<section><h2>Validar en tiempo de ejecución con Zod</h2><div class="prose"><p>La salida es escribir el contrato como un <b>valor</b> que existe al ejecutar y del que el compilador pueda deducir el tipo. Es lo que hace <b>Zod</b>, una biblioteca de <b>esquemas</b> (<i>schemas</i>) que Colin McDonnell publicó en 2020. Un esquema es un objeto de JavaScript que sabe comprobar si un dato tiene cierta forma, y TypeScript puede calcular el tipo que describe. La versión 4, estable desde 2025, es la que trae el proyecto (<code>zod</code> 4.6.7).</p></div><div class="analogia"><b>Imagínalo así</b><p>Es la diferencia entre un dibujo de una llave y la llave misma. El dibujo (el tipo) sirve para hablar de la cerradura, pero no abre nada. La llave (el esquema) entra en la cerradura de verdad, y además se puede fotocopiar: de ella sale el dibujo cuando hace falta. Con Zod, se fabrica la llave y el dibujo sale solo.</p></div><div class="prose"><p>El contrato de la lista de tareas está en <code>cap12-punta-a-punta/contrato.ts</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import { z } from "zod";</span>
+<span class="ln"></span>
+<span class="ln">z.config(z.locales.es());</span>
+<span class="ln"></span>
+<span class="ln">const MENSAJE_TITULO = "El título es obligatorio y debe ser texto.";</span>
+<span class="ln"></span>
+<span class="ln">export const Titulo = z</span>
+<span class="ln">  .string({ error: MENSAJE_TITULO })</span>
+<span class="ln">  .trim()</span>
+<span class="ln">  .min(1, { error: MENSAJE_TITULO })</span>
+<span class="ln">  .max(200, { error: "El título tiene más de 200 caracteres." });</span>
+<span class="ln"></span>
+<span class="ln">export const TareaEsquema = z.object({</span>
+<span class="ln">  id: z.number().int().positive(),</span>
+<span class="ln">  titulo: Titulo,</span>
+<span class="ln">  hecha: z.boolean(),</span>
+<span class="ln">});</span>
+<span class="ln"></span>
+<span class="ln">export const CambiosTareaEsquema = z</span>
+<span class="ln">  .object({</span>
+<span class="ln">    titulo: Titulo.exactOptional(),</span>
+<span class="ln">    hecha: z.boolean({ error: "hecha debe ser true o false." }).exactOptional(),</span>
+<span class="ln">  })</span>
+<span class="ln">  .refine((c) =&gt; c.titulo !== undefined || c.hecha !== undefined, { error: "Envía titulo o hecha." });</span>
+<span class="ln"></span>
+<span class="ln">export const RespuestaLista = z.object({ data: z.array(TareaEsquema) });</span>
+<span class="ln"></span>
+<span class="ln">export type Tarea = z.infer&lt;typeof TareaEsquema&gt;;</span>
+<span class="ln">export type CambiosTarea = z.infer&lt;typeof CambiosTareaEsquema&gt;;</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 29 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La última parte es la clave: <code>z.infer&lt;typeof TareaEsquema&gt;</code> le pide al compilador el tipo que describe el esquema, y el editor muestra <code>{ id: number; titulo: string; hecha: boolean; }</code>. El tipo ya no se escribe a mano: sale del esquema, así que no pueden separarse. <code>z.config(z.locales.es())</code> pone en español los mensajes que Zod arma solo, y <code>exactOptional()</code> existe por la opción <code>exactOptionalPropertyTypes</code> del proyecto: hace que el tipo sea <code>titulo?: string</code> y no <code>titulo?: string | undefined</code>.</p><p>Un esquema se usa de dos maneras. <code>parse(dato)</code> devuelve el dato con su tipo o lanza un error. <code>safeParse(dato)</code> no lanza: devuelve una unión discriminada, <code>{ success: true, data }</code> o <code>{ success: false, error }</code>, y después de mirar <code>success</code> el compilador sabe cuál de las dos tienes, como en el patrón Result del <a href="05-uniones.html">capítulo 5</a>. Además, el esquema <b>transforma</b>: <code>.trim()</code> deja el título sin espacios, así que lo que sale de <code>parse</code> ya está limpio. Por eso se dice que validar en el borde es, en realidad, <i>convertir</i>: entra un <code>unknown</code> y sale una <code>Tarea</code>.</p></div><figure class="fig fig-flujo" id="12-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:780px" role="img" aria-label="Validar en el borde con un esquema. 1, llega el texto con el título Regar las plantas rodeado de espacios. 2, JSON.parse lo convierte en un valor unknown. 3, NuevaTareaEsquema.safeParse lo revisa y la flecha se divide. Arriba, success true: sale el objeto con el título recortado y el tipo NuevaTarea, y 4, el almacén crea la tarea. Abajo, success false: sale la lista de problemas con la ruta titulo y el mensaje, y 5, el servidor responde 422 titulo-invalido con su traceId. Debajo, una sola caja contrato.ts de la que salen dos flechas: una al esquema que valida al ejecutar y otra al tipo NuevaTarea que usa el compilador.">
+<defs>
+<marker id="ts12d2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-apl)"/></marker>
+<marker id="ts12d2-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker>
+<marker id="ts12d2-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+<marker id="ts12d2-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="14" y="110" width="170" height="70" rx="8" class="d-casa"/>
+<text x="99" y="132" class="t t-s t-b k-casa" text-anchor="middle">① llega texto</text>
+<text x="99" y="152" class="t t-s t-mono" text-anchor="middle">{"titulo":</text>
+<text x="99" y="168" class="t t-s t-mono" text-anchor="middle">"  Regar las plantas  "}</text>
+<path d="M184 145H216" class="ln s-apl" style="stroke-width:2" marker-end="url(#ts12d2-a)"/>
+<rect x="220" y="110" width="150" height="70" rx="8" class="c-apl"/>
+<text x="295" y="134" class="t t-s t-b k-apl" text-anchor="middle">② JSON.parse</text>
+<text x="295" y="156" class="t t-s t-mono k-apl" text-anchor="middle">valor: unknown</text>
+<path d="M370 145H402" class="ln s-apl" style="stroke-width:2" marker-end="url(#ts12d2-a)"/>
+<rect x="406" y="104" width="190" height="82" rx="8" class="c-red"/>
+<text x="501" y="128" class="t t-s t-b k-red" text-anchor="middle">③ safeParse</text>
+<text x="501" y="148" class="t t-s t-mono k-red" text-anchor="middle">NuevaTareaEsquema</text>
+<text x="501" y="166" class="t t-s t-mono k-red" text-anchor="middle">.safeParse(valor)</text>
+
+<path d="M596 126Q620 60 650 56" class="ln" style="stroke:var(--good);stroke-width:2" marker-end="url(#ts12d2-g)"/>
+<rect x="654" y="20" width="230" height="84" rx="8" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="666" y="40" class="t t-s t-b" style="fill:var(--good)">success: true</text>
+<text x="666" y="60" class="t t-s t-mono">{ titulo: "Regar las plantas" }</text>
+<text x="666" y="78" class="t t-s t-m">recortado, con tipo NuevaTarea</text>
+<text x="666" y="96" class="t t-s">④ el almacén crea la tarea 4</text>
+
+<path d="M596 166Q620 236 650 238" class="ln s-warm" style="stroke-width:2" marker-end="url(#ts12d2-w)"/>
+<rect x="654" y="190" width="230" height="96" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="666" y="210" class="t t-s t-b k-warm">success: false</text>
+<text x="666" y="230" class="t t-s t-mono">issues: [{ path: ["titulo"],</text>
+<text x="666" y="246" class="t t-s t-mono">  message: "El título es…" }]</text>
+<text x="666" y="266" class="t t-s">⑤ 422 titulo-invalido</text>
+<text x="666" y="280" class="t t-s t-m">con su traceId</text>
+
+<rect x="250" y="310" width="300" height="74" rx="10" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="400" y="334" class="t t-s t-b t-mono" style="fill:var(--accent)" text-anchor="middle">contrato.ts</text>
+<text x="400" y="354" class="t t-s t-mono" text-anchor="middle">const NuevaTareaEsquema = z.object(…)</text>
+<text x="400" y="372" class="t t-s t-mono" text-anchor="middle">type NuevaTarea = z.infer&lt;…&gt;</text>
+<path d="M480 310L496 190" class="ln ln-d" marker-end="url(#ts12d2-m)"/>
+<text x="478" y="262" class="t t-s t-m" text-anchor="end">el esquema valida al ejecutar</text>
+<path d="M550 347H893V62H888" class="ln ln-d" marker-end="url(#ts12d2-m)"/>
+<text x="566" y="384" class="t t-s t-m">el tipo lo usa el compilador</text>
+</svg></div><figcaption><b>Validar en el borde con un esquema.</b> De izquierda a derecha: ① llega <code>{"titulo": " Regar las plantas "}</code> como texto; ② <code>JSON.parse</code> lo convierte en un valor de tipo <code>unknown</code>; ③ <code>NuevaTareaEsquema.safeParse(valor)</code> lo revisa. La flecha se divide en dos ramas. Arriba, <code>success: true</code>: sale <code>{ titulo: "Regar las plantas" }</code>, ya recortado y con el tipo <code>NuevaTarea</code>, y ④ el almacén crea la tarea. Abajo, <code>success: false</code>: sale la lista de problemas (<code>path: ["titulo"]</code>, el mensaje) y ⑤ el servidor responde 422 <code>titulo-invalido</code> con su <code>traceId</code>. Debajo de todo, una sola caja, <code>contrato.ts</code>, de la que salen dos flechas: una hacia el esquema que valida al ejecutar y otra hacia el tipo <code>NuevaTarea</code> que usa el compilador.</figcaption></figure><div class="prose"><h3>El mismo contrato en los dos lados</h3><p>En el servidor, <code>validar-zod.ts</code> reemplaza las sesenta líneas de <code>validar.ts</code> del capítulo 11 por una función que llama a <code>safeParse</code> y traduce el primer problema a los mismos códigos de error (<code>titulo-invalido</code>, <code>hecha-invalida</code>, <code>sin-cambios</code>). El servidor del capítulo 12 es el del 11 con otros validadores enchufados: las rutas y las respuestas no cambian.</p><p>En el cliente, <code>cliente.ts</code> valida cada respuesta con el mismo contrato antes de devolverla:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const r = esquema.safeParse(json);</span>
+<span class="ln">if (!r.success) {</span>
+<span class="ln">  throw new ErrorContrato(`${metodo} ${ruta} no cumple el contrato:\n${z.prettifyError(r.error)}`);</span>
+<span class="ln">}</span>
+<span class="ln">return r.data;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Si la respuesta es un error, el cliente lanza un <code>ErrorApi</code> con <code>mensaje</code> y <code>traceId</code>, como el del <a href="06-genericos.html">capítulo 6</a>, más el estado HTTP y el <code>codigo</code>. Ya no hay <code>as</code>. Si el servidor rompe el contrato, el cliente no muestra datos equivocados: falla en voz alta, con la ruta exacta del campo. La validación cuesta algo de tiempo en cada respuesta, poco frente a lo que tarda la red, y a cambio el error aparece donde se produce y no tres pantallas más allá.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Rompe el contrato de un lado y mira fallar al otro</h3></div><p>Vas a correr el cliente y el servidor del capítulo en un solo comando, primero cumpliendo el contrato y después rompiéndolo de cada lado. Desde la carpeta <code>tareas-ts</code> (si no la tienes, descárgala e instálala como en la primera práctica del <a href="11-backend.html">capítulo 11</a>).</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>node cap12-punta-a-punta/demo.ts</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap12-punta-a-punta/demo.ts --romper servidor</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap12-punta-a-punta/demo.ts --romper cliente</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>La primera vez, lee los cuatro pasos: listar, agregar «Regar las plantas», marcarla como hecha y mandar un título vacío.</span></li><li><span>Con <code>--romper servidor</code>, el servidor convierte cada <code>"hecha":</code> en <code>"hecho":</code> al escribir el JSON. Mira qué dice el cliente.</span></li><li><span>Con <code>--romper cliente</code>, el cliente manda <code>{ "nombre": ... }</code> en lugar de <code>{ "titulo": ... }</code>, con un <code>as</code> que engaña al compilador. Mira qué dice el servidor.</span></li></ol><p><b>Qué observar:</b> sin romper nada, la demostración termina con «Todo cumple el contrato.» y el título vacío vuelve como <code>422 titulo-invalido: El título es obligatorio y debe ser texto.</code>, porque el servidor recorta los espacios antes de validar. Con <code>--romper servidor</code>, el cliente se detiene en el primer paso con <code>FALLA EL CLIENTE</code> y tres líneas <code>✖ Entrada inválida: se esperaba booleano, recibido indefinido</code> que señalan <code>data[0].hecha</code>, <code>data[1].hecha</code> y <code>data[2].hecha</code>: sabe qué campo faltó y en qué tarea. Con <code>--romper cliente</code>, la lista se ve bien, pero al agregar la tarea responde el servidor: <code>FALLA EL SERVIDOR</code>, <code>422 titulo-invalido</code> con un <code>traceId</code>. En los dos casos falla el lado que <i>recibe</i> el dato roto, porque los dos validan con el mismo contrato; ningún dato equivocado llega a la pantalla ni al almacén.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>El esquema queda en el JavaScript; el tipo, no</h3></div><p>Vas a usar el TypeScript Playground, que descarga solo los tipos de los paquetes que importas, para ver qué parte de Zod existe al ejecutar. Abre <a href="https://www.typescriptlang.org/play" target="_blank" rel="noopener">typescriptlang.org/play</a>, borra el ejemplo y pega:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import { z } from "zod";</span>
+<span class="ln"></span>
+<span class="ln">const TareaEsquema = z.object({</span>
+<span class="ln">  id: z.number().int().positive(),</span>
+<span class="ln">  titulo: z.string().trim().min(1),</span>
+<span class="ln">  hecha: z.boolean(),</span>
+<span class="ln">});</span>
+<span class="ln">type Tarea = z.infer&lt;typeof TareaEsquema&gt;;</span>
+<span class="ln"></span>
+<span class="ln">const t: Tarea = { id: 2, titulo: "Pagar la luz", hecho: true };</span>
+<span class="ln"></span>
+<span class="ln">const json: unknown = JSON.parse('{"id": 2, "titulo": "Pagar la luz", "hecho": true}');</span>
+<span class="ln">const confiado = json as Tarea;</span>
+<span class="ln">const r = TareaEsquema.safeParse(json);</span>
+<span class="ln">if (r.success) console.log(r.data.hecha);</span>
+<span class="ln">else console.log(z.prettifyError(r.error));</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps"><li><span>Espera unos segundos a que el Playground baje los tipos de Zod. Pasa el ratón sobre <code>Tarea</code>.</span></li><li><span>Mira el error subrayado en la línea de <code>const t</code>.</span></li><li><span>Abre la pestaña <b>.JS</b> de la derecha y busca <code>Tarea</code>, <code>TareaEsquema</code> y <code>confiado</code>.</span></li></ol><p><b>Qué observar:</b> el tipo calculado es <code>{ id: number; titulo: string; hecha: boolean; }</code>, sin haberlo escrito. La línea de <code>const t</code> da <code>Object literal may only specify known properties, but 'hecho' does not exist in type '{ id: number; titulo: string; hecha: boolean; }'. Did you mean to write 'hecha'?</code>, el mismo mensaje que da <code>tsc</code> en el proyecto. En la pestaña .JS, <code>type Tarea</code> desapareció y <code>as Tarea</code> también (queda <code>const confiado = json;</code>), pero <code>TareaEsquema</code> sigue ahí, entero: es código que se ejecuta. Esa es toda la idea del capítulo: el tipo vive solo al compilar, el esquema vive también al ejecutar, y uno sale del otro. Si ejecutaras el código en el proyecto, <code>safeParse</code> respondería <code>✖ Invalid input: expected boolean, received undefined → at hecha</code> (en inglés, porque aquí no se configuró el idioma).</p></div><div class="prose"><p>Zod no es la única biblioteca de este tipo: <b>Valibot</b> apuesta por pesar poco en el navegador, <b>ArkType</b> escribe los esquemas con una sintaxis parecida a la de los tipos, y <b>Yup</b> e <b>io-ts</b> son anteriores. Varias de ellas implementan <b>Standard Schema</b> (<i>Standard Schema</i>), una interfaz común que permite a un framework aceptar esquemas de cualquiera sin depender de una en particular. Y lo que el capítulo 11 hizo a mano con las variables de entorno, con Zod es un esquema más: <code>z.object({ PUERTO: z.coerce.number().int().min(0).max(65535).default(8000) }).parse(process.env)</code>.</p></div></section>
+<section><h2>Tipos generados desde OpenAPI</h2><div class="prose"><p>Compartir <code>contrato.ts</code> funciona cuando el cliente y el servidor están en TypeScript y en el mismo repositorio. Muchas veces no es así: el servidor está en Python o en Java, lo mantiene otro equipo, o la API la usan aplicaciones móviles y empresas de afuera. Para eso existe un contrato que no depende del lenguaje.</p><p><b>OpenAPI</b> (<i>OpenAPI Specification</i>) es un formato estándar, en JSON o YAML, para describir una API HTTP: sus rutas, sus métodos, sus parámetros, los cuerpos que recibe y las respuestas que da, con los esquemas de cada objeto. Nació en 2011 como <b>Swagger</b> y en 2015 pasó a la OpenAPI Initiative, dentro de la Linux Foundation. La versión 3.0 es de 2017, la 3.1, de 2021, adoptó por completo el estándar <b>JSON Schema</b>, y la 3.2 salió en septiembre de 2025. El diseño de APIs con OpenAPI a fondo es del curso <a href="https://aaramirez.github.io/backend/temario.html" target="_blank" rel="noopener">Backend y APIs</a>; aquí interesa qué hace TypeScript con él.</p><p>Hay dos caminos. En el <b>diseño primero</b> (<i>design-first</i>), el equipo escribe el documento OpenAPI antes del código y de él genera el esqueleto del servidor y los tipos del cliente. En el <b>código primero</b> (<i>code-first</i>), el documento sale del código. El proyecto sigue el segundo: <code>generar-openapi.ts</code> toma los esquemas de <code>contrato.ts</code>, los convierte con <code>z.toJSONSchema</code> y escribe <code>openapi.json</code>:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>node cap12-punta-a-punta/generar-openapi.ts</code><button type="button" class="copiar">Copiar</button></div></div></div><p>El esquema de la tarea queda así dentro del documento, derivado del mismo <code>TareaEsquema</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"Tarea": {</span>
+<span class="ln">  "type": "object",</span>
+<span class="ln">  "properties": {</span>
+<span class="ln">    "id": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },</span>
+<span class="ln">    "titulo": { "type": "string", "minLength": 1, "maxLength": 200 },</span>
+<span class="ln">    "hecha": { "type": "boolean" }</span>
+<span class="ln">  },</span>
+<span class="ln">  "required": ["id", "titulo", "hecha"],</span>
+<span class="ln">  "additionalProperties": false,</span>
+<span class="ln">  "description": "Una tarea de la lista."</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Una prueba del proyecto compara el archivo con lo que generaría el contrato en ese momento: si alguien cambia el esquema y olvida regenerar el documento, <code>node --test</code> falla.</p><p>Del otro lado, un cliente que solo tiene el documento usa un <b>generador</b>. <b>openapi-typescript</b> lee <code>openapi.json</code> y escribe un archivo con solo tipos, sin código que se ejecute: una interfaz <code>paths</code> con cada ruta y una <code>components</code> con cada esquema. Otros, como <b>Orval</b>, <b>Hey API</b> u <b>OpenAPI Generator</b> (este último para decenas de lenguajes), generan además las funciones que llaman a la API, y algunos pueden generar esquemas de Zod. El proyecto trae en <code>generado/api.ts</code> lo que produciría openapi-typescript, escrito a mano con la misma forma para no instalarlo:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export interface components {</span>
+<span class="ln">  schemas: {</span>
+<span class="ln">    /** @description Una tarea de la lista. */</span>
+<span class="ln">    Tarea: { id: number; titulo: string; hecha: boolean };</span>
+<span class="ln">    // …</span>
+<span class="ln">  };</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Y <code>usar-openapi.ts</code> lo usa: <code>type TareaOpenApi = components["schemas"]["Tarea"]</code>. Dos líneas más comprueban, al compilar, que la tarea del documento y la del contrato son intercambiables, así que si se separan, <code>npm run check</code> lo dice. Pero ojo: los tipos generados son otra vez tipos, se borran al ejecutar. Describen lo que la API promete; no comprueban que lo cumpla. Por eso la combinación sana es tipos generados para escribir el código y un esquema que valide en el borde.</p></div><figure class="fig fig-esquema" id="12-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 360" style="min-width:760px" role="img" aria-label="Del contrato al documento OpenAPI y de vuelta a los tipos. A la izquierda, contrato.ts con los esquemas de Zod. Una flecha con la etiqueta z.toJSONSchema lleva a openapi.json, en el centro, con sus paths y sus components.schemas. De ahí salen tres flechas a la derecha: a la documentación navegable en un visor como Swagger UI, a generado/api.ts con tipos para un cliente en TypeScript hechos con openapi-typescript, y a un cliente en otro lenguaje hecho con OpenAPI Generator. Una línea punteada vuelve de generado/api.ts a contrato.ts: la comprobación en tiempo de compilación de que las dos tareas coinciden.">
+<defs>
+<marker id="ts12d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-apl)"/></marker>
+<marker id="ts12d3-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="20" y="24" class="t t-xs t-b t-m">LA FUENTE</text>
+<rect x="16" y="104" width="180" height="110" rx="10" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="106" y="128" class="t t-s t-b t-mono" style="fill:var(--accent)" text-anchor="middle">contrato.ts</text>
+<text x="106" y="150" class="t t-s t-mono" text-anchor="middle">TareaEsquema</text>
+<text x="106" y="168" class="t t-s t-mono" text-anchor="middle">NuevaTareaEsquema</text>
+<text x="106" y="186" class="t t-s t-mono" text-anchor="middle">ErrorEsquema …</text>
+<text x="106" y="204" class="t t-s t-m" text-anchor="middle">esquemas de Zod</text>
+<path d="M196 159H316" class="ln s-apl" style="stroke-width:2" marker-end="url(#ts12d3-a)"/>
+<text x="257" y="150" class="t t-s t-mono k-apl" text-anchor="middle">z.toJSONSchema</text>
+<text x="257" y="176" class="t t-s t-m" text-anchor="middle">generar-openapi.ts</text>
+<text x="340" y="24" class="t t-xs t-b t-m">EL DOCUMENTO (CUALQUIER LENGUAJE)</text>
+<rect x="320" y="70" width="220" height="180" rx="10" class="c-tra"/>
+<text x="430" y="94" class="t t-s t-b t-mono k-tra" text-anchor="middle">openapi.json</text>
+<text x="336" y="120" class="t t-s t-mono k-tra">"openapi": "3.1.1"</text>
+<text x="336" y="144" class="t t-s t-mono k-tra">"paths":</text>
+<text x="350" y="162" class="t t-s t-mono k-tra">/api/v1/tareas</text>
+<text x="350" y="180" class="t t-s t-mono k-tra">/api/v1/tareas/{id}</text>
+<text x="336" y="204" class="t t-s t-mono k-tra">"components":</text>
+<text x="350" y="222" class="t t-s t-mono k-tra">schemas: Tarea, …</text>
+<path d="M540 110Q580 70 616 64" class="ln s-apl" style="stroke-width:2" marker-end="url(#ts12d3-a)"/>
+<path d="M540 160H616" class="ln s-apl" style="stroke-width:2" marker-end="url(#ts12d3-a)"/>
+<path d="M540 210Q580 250 616 256" class="ln s-apl" style="stroke-width:2" marker-end="url(#ts12d3-a)"/>
+<text x="640" y="24" class="t t-xs t-b t-m">LO QUE SE GENERA</text>
+<rect x="620" y="36" width="264" height="58" rx="8" class="caja"/>
+<text x="636" y="60" class="t t-s t-b">documentación navegable</text>
+<text x="636" y="80" class="t t-s t-m">un visor como Swagger UI</text>
+<rect x="620" y="130" width="264" height="62" rx="8" class="c-apl"/>
+<text x="636" y="154" class="t t-s t-b t-mono k-apl">generado/api.ts</text>
+<text x="636" y="174" class="t t-s k-apl">solo tipos · openapi-typescript</text>
+<rect x="620" y="226" width="264" height="58" rx="8" class="caja"/>
+<text x="636" y="250" class="t t-s t-b">un cliente en otro lenguaje</text>
+<text x="636" y="270" class="t t-s t-m">Kotlin, Swift… · OpenAPI Generator</text>
+<path d="M620 182H598V296H106V218" class="ln ln-d" marker-end="url(#ts12d3-m)"/>
+<text x="436" y="316" class="t t-s t-m" text-anchor="middle">usar-openapi.ts comprueba al compilar que las dos Tarea coinciden</text>
+<text x="436" y="340" class="t t-s t-m" text-anchor="middle">los tipos generados se borran al ejecutar: describen, no validan</text>
+</svg></div><figcaption><b>Del contrato al documento OpenAPI y de vuelta a los tipos.</b> A la izquierda, <code>contrato.ts</code> con los esquemas de Zod. Una flecha con la etiqueta <code>z.toJSONSchema</code> lleva a <code>openapi.json</code>, en el centro, con sus <code>paths</code> y sus <code>components.schemas</code>. De ahí salen tres flechas a la derecha: a la documentación navegable (un visor como Swagger UI), a <code>generado/api.ts</code> (tipos para un cliente en TypeScript, con openapi-typescript) y a un cliente en otro lenguaje (con OpenAPI Generator). Una línea punteada vuelve de <code>generado/api.ts</code> a <code>contrato.ts</code>: la comprobación en tiempo de compilación de <code>usar-openapi.ts</code> de que las dos tareas coinciden.</figcaption></figure></section>
+<section><h2>tRPC: un contrato sin esquema aparte</h2><div class="prose"><p>Si el cliente y el servidor están los dos en TypeScript, cabe una pregunta más radical: ¿para qué escribir un documento aparte? El compilador ya conoce los tipos del servidor; bastaría con que el cliente los importara. Esa es la idea de <b>tRPC</b>, que Alex Johansson (conocido como KATT) creó en 2020 a partir de una prueba de concepto de Colin McDonnell, el autor de Zod. La versión 10 salió en noviembre de 2022 y la 11, en 2025.</p><p>La sigla viene de <b>RPC</b> (<i>Remote Procedure Call</i>, llamada a procedimiento remoto): en lugar de pensar en recursos y verbos HTTP, el cliente llama a funciones del servidor como si fueran locales. El servidor declara sus procedimientos con su esquema de entrada (código para leer: el proyecto no instala tRPC):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">// servidor/router.ts</span>
+<span class="ln">import { initTRPC } from "@trpc/server";</span>
+<span class="ln">import { z } from "zod";</span>
+<span class="ln"></span>
+<span class="ln">const t = initTRPC.create();</span>
+<span class="ln"></span>
+<span class="ln">export const appRouter = t.router({</span>
+<span class="ln">  tareas: t.router({</span>
+<span class="ln">    listar: t.procedure.query(() =&gt; almacen.listar()),</span>
+<span class="ln">    crear: t.procedure</span>
+<span class="ln">      .input(z.object({ titulo: z.string().trim().min(1).max(200) }))</span>
+<span class="ln">      .mutation(({ input }) =&gt; almacen.crear(input.titulo)),</span>
+<span class="ln">  }),</span>
+<span class="ln">});</span>
+<span class="ln"></span>
+<span class="ln">export type AppRouter = typeof appRouter;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La última línea es todo el truco: exporta el <b>tipo</b> del enrutador, no el enrutador. El cliente lo importa con <code>import type</code>, que se borra al compilar, así que ni una línea del servidor viaja al navegador:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">// cliente/api.ts</span>
+<span class="ln">import { createTRPCClient, httpBatchLink } from "@trpc/client";</span>
+<span class="ln">import type { AppRouter } from "../servidor/router.ts";</span>
+<span class="ln"></span>
+<span class="ln">const trpc = createTRPCClient&lt;AppRouter&gt;({ links: [httpBatchLink({ url: "/trpc" })] });</span>
+<span class="ln"></span>
+<span class="ln">const nueva = await trpc.tareas.crear.mutate({ titulo: "Regar las plantas" });</span>
+<span class="ln">console.log(nueva.hecha);</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>nueva</code> tiene el tipo exacto de lo que devuelve <code>almacen.crear</code>, sin haberlo declarado en el cliente. Si alguien renombra <code>hecha</code> en el servidor, el cliente se subraya en rojo en el mismo instante, en el editor, sin generar nada. Y la entrada se valida con Zod en el servidor antes de llegar al procedimiento: el contrato es uno solo y se revisa en los dos momentos.</p></div><figure class="fig fig-flujo" id="12-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 440" style="min-width:760px" role="img" aria-label="tRPC: el cliente importa el tipo del servidor. Dos columnas, servidor y cliente, con el tiempo hacia abajo. Al compilar: 1, el servidor define appRouter con sus procedimientos y exporta type AppRouter; 2, el cliente hace import type AppRouter, una flecha punteada que solo lleva tipos y se borra, y createTRPCClient con AppRouter le da autocompletado y errores. Al ejecutar: 3, el cliente llama trpc.tareas.crear.mutate con el título y viaja un POST a /trpc/tareas.crear con el JSON; 4, el servidor valida la entrada con el esquema de Zod; 5, ejecuta almacen.crear y 6, responde. Al costado, una nota: no hay documento OpenAPI ni código generado; el contrato es el tipo del enrutador.">
+<defs>
+<marker id="ts12d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-apl)"/></marker>
+<marker id="ts12d4-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker>
+<marker id="ts12d4-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-tra)"/></marker>
+</defs>
+<rect x="110" y="14" width="200" height="38" rx="8" class="d-sis"/><text x="210" y="38" class="t t-s t-b k-sis" text-anchor="middle">servidor</text>
+<rect x="520" y="14" width="200" height="38" rx="8" class="d-casa"/><text x="620" y="38" class="t t-s t-b k-casa" text-anchor="middle">cliente</text>
+<path d="M210 52V420M620 52V420" class="vida"/>
+<text x="20" y="80" class="t t-xs t-b t-m">AL COMPILAR</text>
+<rect x="40" y="90" width="340" height="62" rx="8" class="c-tra"/>
+<text x="56" y="112" class="t t-s t-b k-tra">① appRouter = t.router({ tareas: … })</text>
+<text x="56" y="134" class="t t-s t-mono k-tra">export type AppRouter = typeof appRouter;</text>
+<path d="M380 140Q470 150 516 176" class="ln ln-d s-tra" style="stroke-width:2" marker-end="url(#ts12d4-t)"/>
+<text x="400" y="132" class="t t-s t-b k-tra">② import type</text>
+<text x="400" y="190" class="t t-s t-m">solo tipos: se borra</text>
+<rect x="440" y="200" width="360" height="62" rx="8" class="c-tra"/>
+<text x="456" y="222" class="t t-s t-mono k-tra">createTRPCClient&lt;AppRouter&gt;(…)</text>
+<text x="456" y="244" class="t t-s k-tra">autocompletado y errores en el editor</text>
+<path d="M20 280H880" class="ln ln-d"/>
+<text x="20" y="300" class="t t-xs t-b t-m">AL EJECUTAR</text>
+<path d="M616 322H214" class="ln s-apl" style="stroke-width:2" marker-end="url(#ts12d4-a)"/>
+<text x="415" y="314" class="t t-s t-b k-apl" text-anchor="middle">③ trpc.tareas.crear.mutate({ titulo })</text>
+<text x="415" y="338" class="t t-s t-mono t-m" text-anchor="middle">POST /trpc/tareas.crear</text>
+<rect x="202" y="328" width="16" height="56" rx="3" class="c-red"/>
+<text x="196" y="350" class="t t-s k-red" text-anchor="end">④ valida con Zod</text>
+<text x="196" y="372" class="t t-s k-red" text-anchor="end">⑤ almacen.crear()</text>
+<path d="M218 396H616" class="ln s-apl" style="stroke-width:2" marker-end="url(#ts12d4-a)"/>
+<text x="415" y="390" class="t t-s t-b k-apl" text-anchor="middle">⑥ la tarea creada</text>
+<rect x="640" y="324" width="246" height="92" rx="8" class="caja"/>
+<text x="652" y="346" class="t t-s t-b">Sin documento aparte</text>
+<text x="652" y="366" class="t t-s t-m">ni OpenAPI ni código</text>
+<text x="652" y="384" class="t t-s t-m">generado: el contrato es</text>
+<text x="652" y="402" class="t t-s t-m">el tipo del enrutador</text>
+</svg></div><figcaption><b>tRPC: el cliente importa el tipo del servidor.</b> Dos columnas, servidor y cliente, con el tiempo hacia abajo. Al compilar: ① el servidor define <code>appRouter</code> con sus procedimientos y exporta <code>type AppRouter</code>; ② el cliente hace <code>import type { AppRouter }</code> (flecha punteada: solo tipos, se borra) y <code>createTRPCClient&lt;AppRouter&gt;</code> le da autocompletado y errores. Al ejecutar: ③ el cliente llama <code>trpc.tareas.crear.mutate({ titulo })</code> y viaja un <code>POST /trpc/tareas.crear</code> con el JSON; ④ el servidor valida la entrada con el esquema de Zod; ⑤ ejecuta <code>almacen.crear</code> y ⑥ responde. Al costado, una nota: no hay documento OpenAPI ni código generado; el contrato es el tipo del enrutador.</figcaption></figure><div class="prose"><p>El precio está en la misma idea. tRPC exige TypeScript en los dos lados y, en la práctica, que el cliente pueda ver el código del servidor (el mismo repositorio o un paquete compartido). Sus URL son nombres de procedimientos (<code>/trpc/tareas.crear</code>), no recursos con verbos, así que no sigue los lineamientos REST del curso, y una aplicación en otro lenguaje no tiene de dónde sacar el contrato. Por eso se usa sobre todo para la API privada de una aplicación web, la que solo habla con su propio frontend, y se combina con OpenAPI cuando hace falta una API pública. Ideas parecidas existen en otras herramientas: <b>ts-rest</b> escribe un contrato REST compartido en TypeScript, y el framework <b>Hono</b> ofrece un cliente que infiere sus tipos de las rutas del servidor.</p></div></section>
+<section><h2>Monorepos con tipos compartidos</h2><div class="prose"><p>Compartir <code>contrato.ts</code> o el tipo <code>AppRouter</code> supone que el cliente puede importarlo. La forma más común de lograrlo es un <b>monorepo</b> (<i>monorepo</i>): un solo repositorio con varios paquetes que se importan entre sí.</p></div><div class="analogia"><b>Imagínalo así</b><p>Un monorepo es una casa con varias habitaciones en lugar de varias casas en barrios distintos. Si la cocina y el comedor están bajo el mismo techo, cambiar el tamaño de los platos se coordina en una tarde. Si están en casas separadas, hay que avisar, esperar la mudanza y rezar para que nadie siga usando los platos viejos.</p></div><div class="prose"><p>Para la lista de tareas, un monorepo típico tendría tres paquetes: <code>paquetes/contrato</code> (los esquemas de Zod y los tipos), <code>apps/servidor</code> y <code>apps/web</code>. Los gestores de paquetes lo resuelven con <b>espacios de trabajo</b> (<i>workspaces</i>), que npm incluye desde su versión 7, de 2020, y que pnpm y Yarn también ofrecen. En el <code>package.json</code> de la raíz se declara <code>"workspaces": ["paquetes/*", "apps/*"]</code>, el contrato se llama <code>@tareas/contrato</code>, y el servidor y la web lo importan como cualquier dependencia:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import { TareaEsquema, type Tarea } from "@tareas/contrato";</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Del lado de TypeScript, las <b>referencias de proyecto</b> (<i>project references</i>, desde TypeScript 3.0, de 2018) permiten que cada paquete tenga su <code>tsconfig.json</code>, declare de cuáles depende y se revise por separado con <code>tsc --build</code>, que solo vuelve a revisar lo que cambió. Herramientas como Turborepo o Nx agregan una caché de tareas para no repetir pruebas y compilaciones; eso, junto con la integración continua, es del curso <a href="https://aaramirez.github.io/devops/temario.html" target="_blank" rel="noopener">DevOps</a>.</p></div><figure class="fig fig-arquitectura" id="12-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 380" style="min-width:760px" role="img" aria-label="Un monorepo con el contrato en el centro. Un recuadro grande, el repositorio, con tres cajas: arriba paquetes/contrato con contrato.ts, resaltada; abajo a la izquierda apps/servidor y abajo a la derecha apps/web. Dos flechas suben desde las apps hasta el contrato con la etiqueta import. Debajo, una franja con lo que se comparte: tsconfig.base.json, npm run check que revisa los tres paquetes juntos y la integración continua, que no deja publicar si alguno falla. A un costado, en gris, la alternativa con repositorios separados: el contrato publicado en npm con una versión y un cliente que se queda en la versión vieja.">
+<defs>
+<marker id="ts12d5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker>
+<marker id="ts12d5-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="14" y="14" width="600" height="352" rx="12" class="caja"/>
+<text x="30" y="36" class="t t-xs t-b t-m">UN REPOSITORIO · "workspaces": ["paquetes/*", "apps/*"]</text>
+<rect x="194" y="54" width="240" height="78" rx="10" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2"/>
+<text x="314" y="78" class="t t-s t-b t-mono" style="fill:var(--accent)" text-anchor="middle">paquetes/contrato</text>
+<text x="314" y="98" class="t t-s t-mono" text-anchor="middle">@tareas/contrato</text>
+<text x="314" y="118" class="t t-s t-m" text-anchor="middle">esquemas de Zod y tipos</text>
+<rect x="40" y="190" width="220" height="74" rx="10" class="d-sis"/>
+<text x="150" y="214" class="t t-s t-b t-mono k-sis" text-anchor="middle">apps/servidor</text>
+<text x="150" y="234" class="t t-s t-m" text-anchor="middle">valida lo que recibe</text>
+<text x="150" y="252" class="t t-s t-m" text-anchor="middle">tsconfig con references</text>
+<rect x="368" y="190" width="220" height="74" rx="10" class="d-casa"/>
+<text x="478" y="214" class="t t-s t-b t-mono k-casa" text-anchor="middle">apps/web</text>
+<text x="478" y="234" class="t t-s t-m" text-anchor="middle">valida lo que le responden</text>
+<text x="478" y="252" class="t t-s t-m" text-anchor="middle">tsconfig con references</text>
+<path d="M150 188L250 136" class="ln" style="stroke:var(--accent);stroke-width:2" marker-end="url(#ts12d5-a)"/>
+<path d="M478 188L380 136" class="ln" style="stroke:var(--accent);stroke-width:2" marker-end="url(#ts12d5-a)"/>
+<text x="168" y="156" class="t t-s t-b" style="fill:var(--accent)">import</text>
+<text x="420" y="156" class="t t-s t-b" style="fill:var(--accent)">import</text>
+<rect x="30" y="282" width="568" height="74" rx="8" class="d-oper"/>
+<text x="46" y="302" class="t t-s t-b k-oper">Lo que se comparte</text>
+<text x="46" y="322" class="t t-s t-mono">tsconfig.base.json · npm run check · tsc --build</text>
+<text x="46" y="342" class="t t-s t-m">la integración continua no deja publicar si un paquete falla</text>
+
+<g style="opacity:.7">
+<text x="640" y="36" class="t t-xs t-b t-m">LA ALTERNATIVA: REPOS SEPARADOS</text>
+<rect x="640" y="54" width="246" height="66" rx="10" class="caja"/>
+<text x="652" y="78" class="t t-s t-b t-mono">@tareas/contrato</text>
+<text x="652" y="98" class="t t-s t-m">publicado en npm: 1.4.0</text>
+<rect x="640" y="190" width="116" height="74" rx="10" class="caja"/>
+<text x="698" y="216" class="t t-s t-b" text-anchor="middle">servidor</text>
+<text x="698" y="236" class="t t-s t-mono" text-anchor="middle">usa 1.4.0</text>
+<rect x="770" y="190" width="116" height="74" rx="10" class="caja"/>
+<text x="828" y="216" class="t t-s t-b" text-anchor="middle">web</text>
+<text x="828" y="236" class="t t-s t-mono k-warm" text-anchor="middle">sigue en 1.2.0</text>
+<path d="M698 188V124" class="ln ln-d" marker-end="url(#ts12d5-m)"/>
+<path d="M828 188L780 124" class="ln ln-d" marker-end="url(#ts12d5-m)"/>
+<text x="640" y="300" class="t t-s t-m">cada repo actualiza cuando puede:</text>
+<text x="640" y="318" class="t t-s t-m">dos versiones del contrato a la vez</text>
+</g>
+</svg></div><figcaption><b>Un monorepo con el contrato en el centro.</b> Un recuadro grande, el repositorio, con tres cajas. Arriba, <code>paquetes/contrato</code> con <code>contrato.ts</code>, resaltada. Abajo a la izquierda, <code>apps/servidor</code>; abajo a la derecha, <code>apps/web</code>. Dos flechas suben desde las apps hasta el contrato con la etiqueta <code>import</code>. Debajo del recuadro, una franja con lo que se comparte: el <code>tsconfig.base.json</code>, el <code>npm run check</code> que revisa los tres paquetes juntos y la integración continua, que no deja publicar si alguno falla. A un costado, en gris, la alternativa con repositorios separados: el contrato publicado como paquete en npm con una versión, y un cliente que se queda en la versión vieja.</figcaption></figure><div class="prose"><p>El proyecto <code>tareas-ts</code> es una versión mínima de esa idea: no tiene espacios de trabajo, pero <code>servidor.ts</code> y <code>cliente.ts</code> importan el mismo <code>contrato.ts</code>, y <code>npm run check</code> revisa todo junto. El servidor, además, declara en una línea que lo que guarda su almacén cumple el contrato:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export const cumpleElContrato = (t: TareaDelAlmacen): Tarea =&gt; t;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Es una función que no hace nada al ejecutar; existe para que el compilador compare los dos tipos. Si el contrato y el almacén se separan, esa línea deja de compilar.</p></div><figure class="fig fig-comparacion" id="12-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 330" style="min-width:780px" role="img" aria-label="Tres maneras de compartir el contrato y dónde se nota un cambio. Filas: cada lado con su copia de los tipos; tipos compartidos; tipos compartidos y validados con Zod. Columnas: el servidor renombra un campo; el servidor manda un campo mal por un error al ejecutar; el cliente manda un cuerpo equivocado con un as; lo que hay que mantener. Con copias, las tres averías llegan a la pantalla o al almacén sin aviso. Con tipos compartidos, el renombre lo atrapa tsc y las otras dos pasan. Con tipos compartidos y Zod, tsc atrapa el renombre y la validación en el borde atrapa las otras dos. Azul: atrapado al compilar; verde: atrapado al ejecutar; naranja: silencioso.">
+<text x="276.0" y="30" class="t t-s t-b" text-anchor="middle">el servidor renombra</text>
+<text x="276.0" y="48" class="t t-s t-mono t-m" text-anchor="middle">hecha → completada</text>
+<text x="448.0" y="30" class="t t-s t-b" text-anchor="middle">el servidor manda mal</text>
+<text x="448.0" y="48" class="t t-s t-mono t-m" text-anchor="middle">«hecho» al ejecutar</text>
+<text x="620.0" y="30" class="t t-s t-b" text-anchor="middle">el cliente manda mal</text>
+<text x="620.0" y="48" class="t t-s t-mono t-m" text-anchor="middle">{ nombre } con un as</text>
+<text x="792.0" y="30" class="t t-s t-b" text-anchor="middle">qué se mantiene</text>
+<text x="16" y="98" class="t t-s t-b">cada lado con su copia</text>
+<rect x="194" y="70" width="164" height="50" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="276.0" y="100" class="t t-s t-b k-warm" text-anchor="middle">llega a la pantalla</text>
+<rect x="366" y="70" width="164" height="50" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="448.0" y="100" class="t t-s t-b k-warm" text-anchor="middle">llega a la pantalla</text>
+<rect x="538" y="70" width="164" height="50" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="620.0" y="100" class="t t-s t-b k-warm" text-anchor="middle">llega al almacén</text>
+<rect x="710" y="70" width="164" height="50" rx="8" class="caja"/>
+<text x="792.0" y="100" class="t t-s t-m" text-anchor="middle">dos interfaces a mano</text>
+<text x="16" y="164" class="t t-s t-b">tipos compartidos</text>
+<rect x="194" y="136" width="164" height="50" rx="8" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="276.0" y="166" class="t t-s t-b " style="fill:var(--accent)" text-anchor="middle">lo atrapa tsc</text>
+<rect x="366" y="136" width="164" height="50" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="448.0" y="166" class="t t-s t-b k-warm" text-anchor="middle">llega a la pantalla</text>
+<rect x="538" y="136" width="164" height="50" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="620.0" y="166" class="t t-s t-b k-warm" text-anchor="middle">llega al almacén</text>
+<rect x="710" y="136" width="164" height="50" rx="8" class="caja"/>
+<text x="792.0" y="166" class="t t-s t-m" text-anchor="middle">un contrato</text>
+<text x="16" y="230" class="t t-s t-b">compartidos + Zod</text>
+<rect x="194" y="202" width="164" height="50" rx="8" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="276.0" y="232" class="t t-s t-b " style="fill:var(--accent)" text-anchor="middle">lo atrapa tsc</text>
+<rect x="366" y="202" width="164" height="50" rx="8" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="448.0" y="232" class="t t-s t-b " style="fill:var(--good)" text-anchor="middle">falla el cliente</text>
+<rect x="538" y="202" width="164" height="50" rx="8" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="620.0" y="232" class="t t-s t-b " style="fill:var(--good)" text-anchor="middle">falla el servidor: 422</text>
+<rect x="710" y="202" width="164" height="50" rx="8" class="caja"/>
+<text x="792.0" y="232" class="t t-s t-m" text-anchor="middle">un contrato con esquemas</text>
+<g class="t t-s"><rect x="190" y="276" width="14" height="14" rx="3" style="fill:var(--accent-soft);stroke:var(--accent)"/><text x="210" y="288">se detecta al compilar</text>
+<rect x="380" y="276" width="14" height="14" rx="3" style="fill:var(--good-soft);stroke:var(--good)"/><text x="400" y="288">se detecta al ejecutar, en el borde</text>
+<rect x="630" y="276" width="14" height="14" rx="3" style="fill:var(--warm-soft);stroke:var(--warm)"/><text x="650" y="288">no se detecta</text></g>
+</svg></div><figcaption><b>Tres maneras de compartir el contrato, y dónde se nota un cambio.</b> Una tabla con tres filas y cuatro columnas. Las filas: cada lado con su copia de los tipos; tipos compartidos; tipos compartidos y validados con Zod. Las columnas: el servidor renombra un campo; el servidor manda un campo mal por un error al ejecutar; el cliente manda un cuerpo equivocado con un <code>as</code>; lo que hay que mantener. Con copias, las tres averías llegan a la pantalla sin aviso. Con tipos compartidos, el renombre lo atrapa <code>tsc</code> y las otras dos pasan. Con tipos compartidos y Zod, <code>tsc</code> atrapa el renombre y la validación en el borde atrapa las otras dos, con un error claro. Las celdas atrapadas al compilar van en azul, las atrapadas al ejecutar en verde y las silenciosas en naranja.</figcaption></figure><div class="lab" id="12-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El mismo contrato en el cliente y en el servidor: rompe uno y mira fallar al otro</h3></div><p class="hint">Elige cómo comparten el contrato el cliente y el servidor y qué se rompe. Mira el código de cada lado, lo que dice <code>npm run check</code>, lo que imprime la demostración y en qué etapa se detecta el problema: al compilar, al ejecutar o nunca. Busca la combinación en la que una persona ve una lista equivocada sin que nadie haya avisado.</p><style>
+[id="12-lab-1"] .t12-aviso{font:500 .8rem var(--f-display);color:var(--muted);margin:0 0 8px}
+[id="12-lab-1"] .t12-grupo{display:grid;gap:4px;margin-bottom:8px}
+[id="12-lab-1"] .t12-grupo>span{font:600 .8rem var(--f-display)}
+[id="12-lab-1"] .t12-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:10px;align-items:start;margin:8px 0}
+[id="12-lab-1"] .t12-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px;min-width:0}
+[id="12-lab-1"] .t12-caja.t12-comun{border-color:var(--accent);background:var(--accent-soft)}
+[id="12-lab-1"] .t12-rot{font:600 .72rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+[id="12-lab-1"] .t12-cod{margin:0;font:400 .74rem/1.55 var(--f-mono);white-space:pre;overflow-x:auto;color:var(--ink)}
+[id="12-lab-1"] .t12-cod .t12-cambio{background:var(--mark);border-radius:2px}
+[id="12-lab-1"] .t12-cod .t12-mal{text-decoration:underline wavy var(--warm);text-underline-offset:3px}
+[id="12-lab-1"] .t12-out{margin:0;font:400 .74rem/1.5 var(--f-mono);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+[id="12-lab-1"] .t12-err{color:var(--warm)} [id="12-lab-1"] .t12-ok{color:var(--good)}
+[id="12-lab-1"] .t12-linea{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+[id="12-lab-1"] .t12-etapa{border:1px solid var(--line);border-radius:8px;padding:6px 6px;text-align:center;font:600 .74rem/1.25 var(--f-display);background:var(--card);color:var(--muted)}
+[id="12-lab-1"] .t12-etapa b{display:block;font-size:.8rem;color:var(--ink)}
+[id="12-lab-1"] .t12-etapa.t12-bien{border-color:var(--good);background:var(--good-soft)}
+[id="12-lab-1"] .t12-etapa.t12-atrapa{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+[id="12-lab-1"] .t12-etapa.t12-silencio{border-color:var(--warm);background:var(--warm-soft);color:var(--warm)}
+[id="12-lab-1"] .t12-etapa.t12-gris{opacity:.45}
+@media (max-width:520px){[id="12-lab-1"] .t12-linea{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<p class="t12-aviso">Verificador simplificado de este laboratorio: los errores de <code>tsc</code> y los mensajes de Zod son los que imprime el proyecto <code>tareas-ts</code> (TypeScript 7.0.2, Zod 4.6.7) en estos mismos casos. El de verdad es <code>tsc</code>.</p>
+<div class="t12-grupo">
+  <span id="t12-r1">Cómo comparten el contrato el cliente y el servidor</span>
+  <div class="btns" role="group" aria-labelledby="t12-r1" id="t12-estr">
+    <button type="button" data-v="copia" aria-pressed="false">Cada uno con su copia de los tipos</button>
+    <button type="button" data-v="comun" aria-pressed="true">Tipos compartidos</button>
+    <button type="button" data-v="zod" aria-pressed="false">Compartidos y validados con Zod</button>
+  </div>
+</div>
+<div class="t12-grupo">
+  <span id="t12-r2">Qué se rompe</span>
+  <div class="btns" role="group" aria-labelledby="t12-r2" id="t12-rot">
+    <button type="button" data-v="nada" aria-pressed="true">Nada</button>
+    <button type="button" data-v="tipo" aria-pressed="false">El servidor renombra hecha → completada</button>
+    <button type="button" data-v="serial" aria-pressed="false">El servidor manda «hecho» por un error</button>
+    <button type="button" data-v="nombre" aria-pressed="false">El cliente manda «nombre» (con un as)</button>
+  </div>
+</div>
+<div class="t12-linea" id="t12-linea" aria-hidden="true"></div>
+<div class="t12-cols" id="t12-cods"></div>
+<div class="t12-cols">
+  <div class="t12-caja"><div class="t12-rot">npm run check</div><pre class="t12-out" id="t12-tsc" aria-live="polite"></pre></div>
+  <div class="t12-caja"><div class="t12-rot">node cap12-punta-a-punta/demo.ts</div><pre class="t12-out" id="t12-run" aria-live="polite"></pre></div>
+</div>
+<div class="readout" id="t12-ver" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Cambia el contrato y mira fallar a los dos lados al compilar</h3></div><p>Vas a renombrar un campo en el contrato compartido y a pedirle al compilador que revise el cliente y el servidor. Desde la carpeta <code>tareas-ts</code>, abre <code>cap12-punta-a-punta/contrato.ts</code> en tu editor y, dentro de <code>TareaEsquema</code>, cambia la línea <code>hecha: z.boolean(),</code> por <code>completada: z.boolean(),</code>. Guarda y corre:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx tsc -p cap12-punta-a-punta</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Lee los errores y abre cada archivo en la línea que indican.</span></li><li><span>Vuelve a dejar la línea como estaba (<code>hecha: z.boolean(),</code>), guarda y corre el mismo comando.</span></li></ol><p><b>Qué observar:</b> un solo cambio en el contrato produce cinco errores, en los dos lados y en los tipos generados. En el cliente (<code>demo.ts</code>), dos <code>TS2339: Property 'hecha' does not exist on type '{ id: number; titulo: string; completada: boolean; }'.</code>, porque usa un campo que el contrato ya no tiene. En el servidor (<code>servidor.ts</code>), un <code>TS2741: Property 'completada' is missing in type 'Tarea' but required in type '{ id: number; titulo: string; completada: boolean; }'.</code>: la línea <code>cumpleElContrato</code> descubre que lo que guarda el almacén ya no cumple el contrato. Y dos <code>TS2741</code> más en <code>usar-openapi.ts</code>: los tipos generados desde OpenAPI siguen diciendo <code>hecha</code> y ya no coinciden con el contrato, señal de que hay que regenerar el documento. Nada llegó a ejecutarse. Al restaurar la línea, el comando no imprime nada. Si el cliente tuviera su propia copia de los tipos, este cambio habría compilado en los dos lados y el error habría aparecido en la pantalla, como muestra el laboratorio.</p></div></section>
+<section><h2>Prompts para generar TypeScript de producción: modo estricto, validación en el borde, tipos compartidos y pruebas</h2><div class="prose"><p>Un asistente de código escribe TypeScript que compila con facilidad, y ese es justamente el riesgo: compilar no es lo mismo que estar bien tipado. Los atajos más comunes en el código generado son los que este curso fue desarmando: <code>any</code> para callar un error, <code>as</code> sobre <code>res.json()</code> o sobre un cuerpo recibido, el operador <code>!</code> para negar que algo pueda ser <code>null</code>, interfaces copiadas en el cliente y en el servidor, y pruebas que solo prueban el camino feliz. El método general para escribir prompts de producción (dar contexto, pedir un plan, revisar y probar) está en <a href="https://aaramirez.github.io/desarrollo-de-aplicaciones/temario.html" target="_blank" rel="noopener">Ingeniería de software</a>, capítulo 12. Aquí van cuatro prompts especializados, escritos para el proyecto <code>tareas-ts</code>, y lo que hay que revisar en cada respuesta.</p><p><b>Modo estricto.</b> Fija las reglas antes de pedir código:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">Escribe TypeScript para Node 22.18 o más nuevo, que se ejecuta con `node archivo.ts` (sin compilar).</span>
+<span class="ln">Usa la configuración de tsconfig.base.json: strict, noUncheckedIndexedAccess, exactOptionalPropertyTypes,</span>
+<span class="ln">verbatimModuleSyntax y erasableSyntaxOnly. Por eso: nada de enum, namespace con valores, propiedades de</span>
+<span class="ln">parámetro ni decoradores; importaciones relativas con extensión .ts e `import type` para los tipos.</span>
+<span class="ln">Prohibido: `any`, `as` (salvo `as const`), el operador `!` y `@ts-ignore`. Si un tipo no cierra, dime por qué.</span>
+<span class="ln">El código debe pasar `npx tsc -p tsconfig.json --noEmit` sin errores.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Revisa que no aparezca ninguna palabra prohibida (una búsqueda de <code>any</code>, <code> as </code> y <code>!.</code> alcanza) y corre <code>npm run check</code> tú mismo: la respuesta del asistente diciendo que compila no es una prueba.</p><p><b>Validación en el borde.</b> Pide que lo que entra sea <code>unknown</code> hasta que un esquema lo convierta:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">Agrega a la API el campo opcional `vence` (fecha ISO 8601, por ejemplo "2026-12-24") a las tareas.</span>
+<span class="ln">Todo dato que entra por la red, por un archivo o por el entorno se trata como `unknown` y se valida</span>
+<span class="ln">con Zod 4 (`safeParse`) antes de usarlo. Las respuestas de error siguen el formato del proyecto:</span>
+<span class="ln">422 con {"error": {"codigo", "mensaje"}, "traceId"}, y el código de error es `vence-invalida`.</span>
+<span class="ln">No uses `as` para darle tipo a un JSON.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Revisa dónde se llama a <code>JSON.parse</code> y a <code>res.json()</code>: cada resultado debe pasar por un esquema antes de usarse. Y prueba a mano una fecha imposible (<code>"2026-02-30"</code>): muchos esquemas generados solo comprueban el formato del texto.</p><p><b>Tipos compartidos.</b> Pide una sola fuente:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">El contrato vive solo en cap12-punta-a-punta/contrato.ts. No declares interfaces nuevas para Tarea ni</span>
+<span class="ln">para los cuerpos de la API: deriva los tipos con `z.infer`. Si el cliente o el servidor necesitan un tipo</span>
+<span class="ln">nuevo, agrégalo como esquema al contrato y expórtalo. Después regenera openapi.json con</span>
+<span class="ln">`node cap12-punta-a-punta/generar-openapi.ts`.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Revisa con una búsqueda que no haya un segundo <code>interface Tarea</code> o <code>type Tarea = {</code> escrito a mano, y que <code>openapi.json</code> haya cambiado junto con el contrato.</p><p><b>Pruebas.</b> Pide los casos malos, no solo los buenos:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">Escribe pruebas con node:test (tests/cap12-vence.test.ts) que levanten el servidor en el puerto 0.</span>
+<span class="ln">Cubre: una tarea con `vence` válida, una sin `vence`, un texto que no es fecha, una fecha imposible,</span>
+<span class="ln">un número en lugar de texto y un cuerpo que no es JSON. Para cada error, comprueba el código de estado,</span>
+<span class="ln">el `codigo` del error y que exista el `traceId`. Agrega una prueba de que el cliente rechaza una</span>
+<span class="ln">respuesta del servidor sin el campo `hecha`.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Revisa que las pruebas fallen si rompes el código a propósito (cambia un <code>422</code> por un <code>200</code> y córrelas): una prueba que nunca falla no prueba nada.</p></div><div class="ml"><b>En la práctica</b><p><b>Cuándo elegir cada contrato.</b> Si la API la consume solo tu propio frontend en TypeScript y viven en el mismo repositorio, un contrato de Zod compartido (o tRPC) da la respuesta más rápida: el cambio se ve en el editor. Si la consumen aplicaciones móviles, otros equipos o clientes externos, o el servidor no está en TypeScript, el contrato es un documento OpenAPI versionado, del que cada cliente genera sus tipos. En los dos casos, el borde se valida al ejecutar. Y cualquiera sea la elección, el error más caro es el mismo: dos definiciones de la misma cosa mantenidas a mano, que un día dejan de coincidir sin que nadie lo note.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Una sola fuente de verdad para el contrato.</b> Los tipos de TypeScript se borran al ejecutar, así que entre el cliente y el servidor nadie revisa lo que viaja si no se pide. La solución es escribir el contrato una sola vez como un esquema que existe en ejecución (Zod), deducir de él los tipos con <code>z.infer</code> y usarlo en el borde de los dos lados: el servidor valida lo que recibe y el cliente valida lo que le responden. De la misma fuente se genera el documento OpenAPI para quien no comparte código, y tRPC muestra el extremo opuesto, un contrato que es solo el tipo del servidor. Con el contrato compartido en un monorepo, un cambio rompe la compilación en los dos lados a la vez; con la validación en el borde, un error en ejecución falla en voz alta en lugar de llegar a la pantalla.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué <code>(await res.json()) as { data: Tarea[] }</code> no protege al cliente?</summary><p>Porque <code>res.json()</code> devuelve <code>any</code> y el <code>as</code> solo le asegura al compilador una forma que nadie comprueba al ejecutar. Si el servidor manda otra cosa, el cliente compila igual y trabaja con datos equivocados.</p></details><details><summary>¿Qué diferencia hay entre <code>TareaEsquema</code> y <code>type Tarea = z.infer&lt;typeof TareaEsquema&gt;</code>?</summary><p><code>TareaEsquema</code> es un valor que existe al ejecutar y sabe comprobar datos; <code>Tarea</code> es un tipo que el compilador calcula a partir del esquema y que se borra al ejecutar.</p></details><details><summary>¿Qué devuelve <code>safeParse</code> y por qué conviene en un servidor?</summary><p>Una unión discriminada: <code>{ success: true, data }</code> o <code>{ success: false, error }</code>. No lanza excepciones, así que el servidor decide cómo responder (un 422 con el código y el mensaje) después de mirar <code>success</code>.</p></details><details><summary>En la demostración, ¿por qué con <code>--romper servidor</code> falla el cliente y no el servidor?</summary><p>Porque el servidor no valida lo que él mismo manda; el que recibe la respuesta es el cliente, y la valida con el mismo contrato antes de usarla.</p></details><details><summary>¿Qué ganas y qué pierdes con tRPC frente a OpenAPI?</summary><p>Ganas un contrato sin documento ni código generado: el cliente importa el tipo del enrutador y ve los cambios al instante. Pierdes independencia del lenguaje y el estilo REST: exige TypeScript en los dos lados y acceso al código del servidor.</p></details><details><summary>¿Para qué sirve la línea <code>cumpleElContrato = (t: TareaDelAlmacen): Tarea =&gt; t</code>?</summary><p>Para que el compilador compare el tipo que guarda el almacén con el del contrato: si se separan, esa línea deja de compilar. Al ejecutar no hace nada.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es un «dialecto» de JSON Schema y por qué OpenAPI 3.0 y 3.1 no aceptan exactamente los mismos esquemas?<small>Pista: busca «OpenAPI 3.1 JSON Schema 2020-12 differences nullable».</small></li><li>¿Cómo describen su contrato gRPC y Protocol Buffers, y qué tienen en común con un documento OpenAPI?<small>Pista: busca «protobuf .proto file code generation gRPC».</small></li><li>¿Qué son los tipos «con marca» (<i>branded types</i>) y cómo simulan un tipado nominal dentro del tipado estructural?<small>Pista: busca «TypeScript branded types Zod brand».</small></li><li>¿Qué cambios de una API se consideran compatibles hacia atrás y cuáles la rompen para los clientes que ya existen?<small>Pista: busca «API backward compatible changes additive breaking».</small></li><li>¿Cómo genera tipos de TypeScript el ecosistema de GraphQL a partir de un esquema y de las consultas del cliente?<small>Pista: busca «GraphQL Code Generator typed document node».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://zod.dev/" target="_blank" rel="noopener">Zod <small>la documentación oficial de Zod 4: esquemas, <code>z.infer</code>, <code>safeParse</code>, mensajes y conversión a JSON Schema, en inglés</small></a><a class="vid" href="https://spec.openapis.org/oas/v3.1.1.html" target="_blank" rel="noopener">OpenAPI Specification v3.1.1 <small>el texto de la especificación que usa el <code>openapi.json</code> del proyecto, en inglés</small></a><a class="vid" href="https://openapi-ts.dev/" target="_blank" rel="noopener">openapi-typescript <small>el generador de tipos a partir de un documento OpenAPI, con su cliente <code>openapi-fetch</code>, en inglés</small></a><a class="vid" href="https://trpc.io/docs" target="_blank" rel="noopener">tRPC: Introduction <small>la documentación de tRPC, con el enrutador, los procedimientos y el cliente, en inglés</small></a><a class="vid" href="https://www.typescriptlang.org/docs/handbook/project-references.html" target="_blank" rel="noopener">Project References <small>cómo dividir un proyecto grande en partes que se revisan por separado, del manual de TypeScript, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="12-lab-1"]');
+  const $=s=>raiz.querySelector(s);
+  let estr='comun',rot='nada';
+  const LISTA_OK='[ ] 1 Comprar pan\n[x] 2 Pagar la luz\n[ ] 3 Llamar a la abuela';
+  const LISTA_MAL='[ ] 1 Comprar pan\n[ ] 2 Pagar la luz      ← estaba hecha\n[ ] 3 Llamar a la abuela';
+  const TSC_TIPO=[
+    "cap12-punta-a-punta/demo.ts(27,65): error TS2339: Property 'hecha' does not exist on type '{ id: number; titulo: string; completada: boolean; }'.",
+    "cap12-punta-a-punta/demo.ts(35,33): error TS2339: Property 'hecha' does not exist on type '{ id: number; titulo: string; completada: boolean; }'.",
+    "cap12-punta-a-punta/servidor.ts(18,64): error TS2741: Property 'completada' is missing in type 'Tarea' but required in type '{ id: number; titulo: string; completada: boolean; }'.",
+    "cap12-punta-a-punta/usar-openapi.ts(11,64): error TS2741: Property 'completada' is missing in type '{ id: number; titulo: string; hecha: boolean; }' but required in type '{ id: number; titulo: string; completada: boolean; }'.",
+    "cap12-punta-a-punta/usar-openapi.ts(12,64): error TS2741: Property 'hecha' is missing in type '{ id: number; titulo: string; completada: boolean; }' but required in type '{ id: number; titulo: string; hecha: boolean; }'."];
+  const ZOD_SERIAL='FALLA EL CLIENTE: la respuesta del servidor no cumple el contrato.\nGET /api/v1/tareas no cumple el contrato:\n✖ Entrada inválida: se esperaba booleano, recibido indefinido\n  → at data[0].hecha\n✖ Entrada inválida: se esperaba booleano, recibido indefinido\n  → at data[1].hecha\n✖ Entrada inválida: se esperaba booleano, recibido indefinido\n  → at data[2].hecha';
+  const ZOD_NOMBRE='FALLA EL SERVIDOR: rechazó la petición del cliente.\n   422 titulo-invalido: El título es obligatorio y debe ser texto. (traceId 46d64a77b24045c9)';
+  /* ---- El código de cada lado, según la estrategia y lo que se rompe ---- */
+  function codigos(){
+    const campoSrv=rot==='tipo'?'completada':'hecha';
+    const tipo=c=>'export interface Tarea {\n  id: number;\n  titulo: string;\n  '+c+': boolean;\n}';
+    const cajas=[];
+    if(estr==='copia'){
+      cajas.push({rot:'servidor/tipos.ts',cod:tipo(campoSrv),cambio:rot==='tipo'?'completada: boolean;':null});
+      cajas.push({rot:'cliente/tipos.ts (copia)',cod:tipo('hecha'),cambio:null});
+    }else if(estr==='comun'){
+      cajas.push({rot:'contrato/tipos.ts (lo importan los dos)',cod:tipo(campoSrv),cambio:rot==='tipo'?'completada: boolean;':null,comun:true});
+    }else{
+      cajas.push({rot:'contrato.ts (lo importan los dos)',comun:true,cambio:rot==='tipo'?'completada: z.boolean(),':null,
+        cod:'export const TareaEsquema = z.object({\n  id: z.number().int().positive(),\n  titulo: Titulo,\n  '+campoSrv+': z.boolean(),\n});\nexport type Tarea = z.infer<typeof TareaEsquema>;'});
+    }
+    const valida=estr==='zod'?'  const nueva = validarCon(NuevaTareaEsquema, cuerpo);':'  const nueva = cuerpo as NuevaTarea; // confía';
+    const sale=rot==='serial'?'  JSON.stringify(r).replaceAll(\'"hecha":\', \'"hecho":\')':'  JSON.stringify(r)';
+    cajas.push({rot:'servidor (POST y respuesta)',cod:'// POST /api/v1/tareas\n'+valida+'\n  almacen.crear(nueva.titulo);\n// toda respuesta\n'+sale,
+      cambio:rot==='serial'?".replaceAll('\"hecha\":', '\"hecho\":')":null});
+    const lee=estr==='zod'?'const r = RespuestaLista.parse(json);':'const r = json as { data: Tarea[] };';
+    const manda=rot==='nombre'?'api.crear({ nombre: t } as unknown as NuevaTarea);':'api.crear({ titulo: t });';
+    cajas.push({rot:'cliente',cod:lee+'\nfor (const t of r.data)\n  console.log(t.hecha ? "[x]" : "[ ]", t.id, t.titulo);\n'+manda,
+      cambio:rot==='nombre'?'{ nombre: t } as unknown as NuevaTarea':null,
+      mal:(rot==='tipo'&&estr!=='copia')?'t.hecha':null});
+    return cajas;
+  }
+  /* ---- El resultado de cada combinación ---- */
+  function resultado(){
+    if(rot==='nada')return {tsc:[],run:LISTA_OK+'\n[ ] 4 Regar las plantas\nTodo cumple el contrato.',donde:'nunca',txt:'Todo cumple el contrato: los dos lados hablan de la misma Tarea.'};
+    if(rot==='tipo'){
+      if(estr==='copia')return {tsc:[],run:LISTA_MAL,donde:'silencio',txt:'Cada lado compila contra su propia copia, así que tsc no ve nada. El servidor manda «completada», el cliente lee t.hecha, que es undefined, y «Pagar la luz» aparece pendiente. Nadie avisa: lo descubre una persona mirando la lista.'};
+      return {tsc:TSC_TIPO,run:'(no llega a ejecutarse: npm run check falla y la integración continua no deja publicar)',donde:'tsc',txt:'Como el contrato es uno solo, el cambio rompe la compilación en los dos lados a la vez: el cliente usa un campo que ya no existe, el almacén del servidor ya no cumple el contrato y los tipos generados desde OpenAPI quedaron viejos. Se arregla antes de ejecutar nada.'};
+    }
+    if(rot==='serial'){
+      if(estr==='zod')return {tsc:[],run:ZOD_SERIAL,donde:'ejecucion',txt:'Los tipos no ven el error (es un texto que se arma al ejecutar), pero el cliente valida la respuesta con el mismo esquema y la rechaza en voz alta, con la ruta exacta del campo que falta.'};
+      return {tsc:[],run:LISTA_MAL,donde:'silencio',txt:'Los tipos dicen que todo está bien, porque el error ocurre al convertir a JSON, en tiempo de ejecución. El cliente confía en el tipo, lee t.hecha como undefined y muestra mal la lista sin avisar.'};
+    }
+    if(estr==='zod')return {tsc:[],run:ZOD_NOMBRE,donde:'ejecucion',txt:'El as engañó al compilador del cliente, pero el servidor valida el cuerpo en el borde con el mismo contrato y responde 422 con un mensaje claro y un traceId.'};
+    return {tsc:[],run:LISTA_OK+'\n[ ] 4 undefined          ← tarea sin título',donde:'silencio',txt:'El as le dijo al compilador que { nombre } era una NuevaTarea. El servidor confía en el tipo, guarda una tarea sin título y responde 201. El error llega hasta la base de datos.'};
+  }
+  function span(cls,t){const s=document.createElement('span');if(cls)s.className=cls;s.textContent=t;return s;}
+  function pintarCodigo(pre,cod,cambio,mal){
+    pre.textContent='';
+    let resto=cod;
+    const marcas=[[cambio,'t12-cambio'],[mal,'t12-mal']].filter(m=>m[0]);
+    while(resto.length){
+      let mejor=null;
+      marcas.forEach(m=>{const k=resto.indexOf(m[0]);if(k>=0&&(!mejor||k<mejor.k))mejor={k,t:m[0],c:m[1]};});
+      if(!mejor){pre.appendChild(document.createTextNode(resto));break;}
+      pre.appendChild(document.createTextNode(resto.slice(0,mejor.k)));
+      pre.appendChild(span(mejor.c,mejor.t));
+      resto=resto.slice(mejor.k+mejor.t.length);
+    }
+  }
+  function actualizar(){
+    const cods=$('#t12-cods');cods.textContent='';
+    codigos().forEach(c=>{
+      const d=document.createElement('div');d.className='t12-caja'+(c.comun?' t12-comun':'');
+      d.appendChild(span('t12-rot',c.rot));
+      const pre=document.createElement('pre');pre.className='t12-cod';pintarCodigo(pre,c.cod,c.cambio,c.mal);
+      d.appendChild(pre);cods.appendChild(d);
+    });
+    const r=resultado();
+    const tsc=$('#t12-tsc');tsc.textContent='';
+    if(!r.tsc.length)tsc.appendChild(span('t12-ok','> tsc -p tsconfig.json --noEmit\n(sin errores)'));
+    else{tsc.appendChild(document.createTextNode('> tsc -p tsconfig.json --noEmit\n'));r.tsc.forEach(l=>tsc.appendChild(span('t12-err',l+'\n')));}
+    const run=$('#t12-run');run.textContent='';
+    run.appendChild(span(r.donde==='ejecucion'?'t12-err':r.donde==='tsc'?'':'',r.run));
+    const linea=$('#t12-linea');linea.textContent='';
+    const et=[['1','escribes el cambio'],['2','tsc revisa'],['3','se ejecuta y se valida'],['4','lo ve una persona']];
+    const clase=i=>{
+      if(r.donde==='nunca')return 't12-bien';
+      if(r.donde==='tsc')return i===1?'t12-atrapa':i===0?'t12-bien':'t12-gris';
+      if(r.donde==='ejecucion')return i===2?'t12-atrapa':i<2?'t12-bien':'t12-gris';
+      return i===3?'t12-silencio':'t12-bien';
+    };
+    et.forEach((e,i)=>{const d=document.createElement('div');d.className='t12-etapa '+clase(i);const b=document.createElement('b');b.textContent=e[0];d.append(b,document.createTextNode(e[1]));linea.appendChild(d);});
+    const v=$('#t12-ver');v.textContent='';
+    const add=(t,c)=>{const x=document.createElement('div');if(c)x.className=c;x.textContent=t;v.appendChild(x);};
+    const DONDE={nunca:['No hay nada que atrapar.','ok'],tsc:['Se detecta en la etapa 2: al compilar, antes de ejecutar.','big'],ejecucion:['Se detecta en la etapa 3: en el borde, al ejecutar, con un error claro.','big'],silencio:['No se detecta: llega a la etapa 4 como un dato equivocado.','warn']};
+    add(DONDE[r.donde][0],DONDE[r.donde][1]);
+    add(r.txt);
+  }
+  function grupo(sel,fn){
+    $(sel).addEventListener('click',ev=>{
+      const b=ev.target.closest('button');if(!b)return;
+      $(sel).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
+      fn(b.dataset.v);actualizar();
+    });
+  }
+  grupo('#t12-estr',v=>{estr=v;});
+  grupo('#t12-rot',v=>{rot=v;});
+  actualizar();
+})();
+</script>
+</body>
+</html>

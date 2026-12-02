@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Uniones y estrechamiento · TypeScript · TypeScript</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Por qué JavaScript necesitó tipos, cómo funciona el sistema de tipos de TypeScript y cómo ganó en el frontend y en el backend, con laboratorios donde el compilador responde mientras escribes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="uniones">
+<header class="topbar"><a class="brand" href="index.html">Type<b>Script</b></a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 05 DE 12</span><h1>Uniones, estrechamiento y uniones discriminadas</h1><p class="lede">Un valor de JavaScript casi nunca es de un solo tipo: un id llega como número o como texto, una búsqueda devuelve una tarea o nada, una petición está cargando, terminó bien o falló. Este capítulo muestra cómo TypeScript escribe esas alternativas con uniones, cómo el compilador sigue cada rama de un if para saber qué alternativa queda en cada punto, y cómo una unión discriminada convierte el estado de la petición de las tareas en algo que no puede quedar a medias: si falta un caso, el código no compila.</p></header>
+<section><h2>Uniones e intersecciones</h2><div class="prose"><p>Hasta el capítulo 4, cada valor de la lista de tareas tenía un solo tipo: el <code>id</code> era un <code>number</code>, el <code>titulo</code> un <code>string</code> y la tarea entera una <code>Tarea</code>. El JavaScript de verdad es menos ordenado. El <code>id</code> de una tarea llega como número cuando viene de la API y como texto cuando viene de la dirección de la página (<code>/tareas/3</code>). Buscar una tarea devuelve la tarea o nada. Y la lista misma, mientras se pide al servidor, todavía no existe: primero está cargando, después llega o falla.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en el casillero de las llaves de un edificio. Cada gancho tiene una etiqueta: «llave del depósito o tarjeta de acceso». Quien saca lo que hay en ese gancho sabe que es una de las dos cosas, pero no cuál, y antes de usarlo mira: si es una llave, la mete en la cerradura; si es una tarjeta, la acerca al lector. La etiqueta del gancho es la unión; mirar antes de usar es el estrechamiento que viene en la sección siguiente.</p></div><div class="prose"><p>Un <b>tipo unión</b> (<i>union type</i>) dice que un valor es de uno de varios tipos, y se escribe con una barra vertical: <code>string | number</code> se lee «un texto o un número». TypeScript los tiene desde la versión 1.4, de enero de 2015, y desde entonces describen casi todo el JavaScript que existía: funciones que aceptan un número o un texto, propiedades que pueden faltar, resultados que pueden ser <code>null</code>.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">let id: string | number = 3;</span>
+<span class="ln">id = '3';                       // también vale</span>
+<span class="ln">id = true;                      // error TS2322: Type 'boolean' is not assignable to type 'string | number'.</span>
+<span class="ln"></span>
+<span class="ln">function buscar(id: number): Tarea | undefined { … }   // la tarea, o nada</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Lo importante de una unión es lo que el compilador <b>deja hacer</b> con ella: solo lo que sirve para todos sus miembros. Con un <code>string | number</code> se puede llamar a <code>toString()</code>, porque los dos lo tienen, pero no a <code>toUpperCase()</code>, que solo tienen los textos. Así lo dice <code>tsc</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">error TS2339: Property 'toUpperCase' does not exist on type 'string | number'.</span>
+<span class="ln">  Property 'toUpperCase' does not exist on type 'number'.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La segunda línea del mensaje dice cuál de los miembros no la tiene. Ese es todo el contrato de una unión: el valor puede ser cualquiera de las alternativas, así que el código tiene que funcionar con todas.</p><p>El <b>tipo intersección</b> (<i>intersection type</i>), que llegó en la versión 1.6 (septiembre de 2015), es la operación contraria y se escribe con <code>&amp;</code>: un valor de tipo <code>A &amp; B</code> es a la vez un <code>A</code> y un <code>B</code>. Con objetos, eso significa que tiene las propiedades de los dos. Si una tarea con fecha de vencimiento es una <code>Tarea</code> que además tiene <code>vence</code>, se puede escribir así:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">type TareaConVence = Tarea &amp; { vence: string };</span>
+<span class="ln"></span>
+<span class="ln">const regar: TareaConVence = { id: 4, titulo: 'Regar las plantas', hecha: false, vence: '2026-12-24' };</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Aquí está la parte que confunde al principio. Con objetos, la intersección <b>suma propiedades</b>, pero <b>resta valores</b>: hay menos objetos que cumplen las dos formas que objetos que cumplen una sola. Y la unión hace lo opuesto: suma valores (sirven los de los dos tipos) y deja usar menos propiedades (solo las comunes). Con tipos que no tienen ningún valor en común la intersección queda vacía: <code>string &amp; number</code> es <code>never</code>, el tipo sin valores, que en este capítulo tiene un papel principal.</p></div><figure class="fig fig-esquema" id="05-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 340" style="min-width:760px" role="img" aria-label="Unión e intersección como conjuntos de valores. A la izquierda, string | number: dos círculos, los textos y los números, que juntos forman el tipo; se puede usar solo lo común, como toString, y no toUpperCase. En el centro, Tarea & { vence: string }: los círculos de las tareas y de los objetos con vence se cruzan y solo la zona común es el tipo; tiene menos valores pero suma las propiedades id, titulo, hecha y vence. A la derecha, string & number: dos círculos que no se tocan; ningún valor está en los dos y el tipo es never.">
+<defs>
+<clipPath id="f05d1-clip"><circle cx="410" cy="150" r="78"/></clipPath>
+</defs>
+<rect x="10" y="10" width="280" height="320" rx="12" class="caja"/>
+<rect x="310" y="10" width="280" height="320" rx="12" class="caja"/>
+<rect x="610" y="10" width="280" height="320" rx="12" class="caja"/>
+<text x="150" y="38" class="t t-b t-mono" text-anchor="middle">string | number</text>
+<text x="150" y="56" class="t t-xs t-m" text-anchor="middle">UNIÓN: UNO U OTRO</text>
+<rect x="34" y="74" width="232" height="152" rx="76" class="ln ln-d"/>
+<circle cx="100" cy="150" r="58" class="c-tra"/>
+<circle cx="200" cy="150" r="58" class="c-tra"/>
+<text x="100" y="138" class="t t-b k-tra" text-anchor="middle">string</text>
+<text x="100" y="158" class="t t-s t-mono" text-anchor="middle">"pan"</text>
+<text x="100" y="174" class="t t-s t-mono" text-anchor="middle">"3"</text>
+<text x="200" y="138" class="t t-b k-tra" text-anchor="middle">number</text>
+<text x="200" y="158" class="t t-s t-mono" text-anchor="middle">3</text>
+<text x="200" y="174" class="t t-s t-mono" text-anchor="middle">0</text>
+<text x="150" y="256" class="t t-s" text-anchor="middle">Valores: los de los dos (más)</text>
+<text x="150" y="276" class="t t-s" text-anchor="middle">Se usa solo lo común (menos):</text>
+<text x="150" y="296" class="t t-s t-mono" text-anchor="middle"><tspan style="fill:var(--good)">toString() ✔</tspan>  <tspan style="fill:var(--warm)">toUpperCase() ✖</tspan></text>
+<text x="450" y="38" class="t t-b t-mono" text-anchor="middle">Tarea &amp; { vence: string }</text>
+<text x="450" y="56" class="t t-xs t-m" text-anchor="middle">INTERSECCIÓN: LAS DOS A LA VEZ</text>
+<circle cx="410" cy="150" r="78" class="caja"/>
+<circle cx="490" cy="150" r="78" class="caja"/>
+<circle cx="490" cy="150" r="78" class="c-apl" clip-path="url(#f05d1-clip)"/>
+<text x="372" y="132" class="t t-s t-b" text-anchor="middle">Tarea</text>
+<text x="372" y="150" class="t t-xs t-mono t-m" text-anchor="middle">id titulo</text>
+<text x="372" y="164" class="t t-xs t-mono t-m" text-anchor="middle">hecha</text>
+<text x="530" y="132" class="t t-s t-b" text-anchor="middle">{ vence }</text>
+<text x="530" y="150" class="t t-xs t-mono t-m" text-anchor="middle">vence</text>
+<text x="450" y="146" class="t t-s t-b k-apl" text-anchor="middle">las</text>
+<text x="450" y="162" class="t t-s t-b k-apl" text-anchor="middle">dos</text>
+<text x="450" y="256" class="t t-s" text-anchor="middle">Valores: solo la zona común (menos)</text>
+<text x="450" y="276" class="t t-s" text-anchor="middle">Propiedades: la suma (más):</text>
+<text x="450" y="296" class="t t-s t-mono k-apl" text-anchor="middle">id, titulo, hecha, vence</text>
+<text x="750" y="38" class="t t-b t-mono" text-anchor="middle">string &amp; number</text>
+<text x="750" y="56" class="t t-xs t-m" text-anchor="middle">INTERSECCIÓN SIN NADA EN COMÚN</text>
+<circle cx="680" cy="150" r="52" class="caja"/>
+<circle cx="820" cy="150" r="52" class="caja"/>
+<text x="680" y="155" class="t t-s t-b t-m" text-anchor="middle">string</text>
+<text x="820" y="155" class="t t-s t-b t-m" text-anchor="middle">number</text>
+<text x="750" y="146" class="t t-b" text-anchor="middle" style="fill:var(--warm)">∅</text>
+<text x="750" y="166" class="t t-s t-b t-mono" text-anchor="middle" style="fill:var(--warm)">never</text>
+<text x="750" y="256" class="t t-s" text-anchor="middle">Ningún valor es texto y número</text>
+<text x="750" y="276" class="t t-s" text-anchor="middle">a la vez: el tipo no tiene valores.</text>
+<text x="750" y="296" class="t t-s t-mono" text-anchor="middle">const x: never = 1; // TS2322</text>
+</svg></div><figcaption><b>Unión e intersección, como conjuntos de valores.</b> A la izquierda, <code>string | number</code>: dos círculos que juntos forman el conjunto de valores permitidos; abajo, lo que se puede usar de ellos, solo lo común (<code>toString</code>). En el centro, <code>Tarea &amp; { vence: string }</code>: el círculo de las tareas y el de los objetos con <code>vence</code> se cruzan, y solo la zona común, más chica, es el tipo; abajo, sus propiedades, que son la suma de las dos (<code>id</code>, <code>titulo</code>, <code>hecha</code>, <code>vence</code>). A la derecha, <code>string &amp; number</code>: dos círculos que no se tocan; la intersección no tiene ningún valor y su nombre es <code>never</code>.</figcaption></figure><div class="prose"><p>Para quien llega de Java o de C#, las uniones son lo que más extraña al principio, porque esos lenguajes no las tienen para tipos cualesquiera: un parámetro que acepta «un texto o un número» se resuelve allí con sobrecargas, con una clase base común o con <code>Object</code>. En TypeScript se escribe tal cual, porque describe lo que el JavaScript ya hacía.</p></div></section>
+<section><h2>Estrechamiento con <code>typeof</code>, <code>instanceof</code>, <code>in</code> y comparaciones</h2><div class="prose"><p>Una unión no sirve de mucho si nunca se puede usar lo propio de cada miembro. Para eso está el <b>estrechamiento</b> (<i>narrowing</i>): dentro de un <code>if</code> que pregunta por el tipo, el compilador sabe qué alternativa queda y deja usarla. El mecanismo se llama <b>análisis de flujo de control</b> (<i>control flow analysis</i>), llegó en TypeScript 2.0 (septiembre de 2016) y consiste en que el compilador recorre el código como lo haría la ejecución, rama por rama, y en cada punto calcula el tipo que puede tener cada variable.</p><p>El <code>id</code> que llega como texto o como número es el caso más simple:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">function normalizarId(id: string | number): number {</span>
+<span class="ln">  if (typeof id === 'string') {</span>
+<span class="ln">    return Number.parseInt(id, 10);   // aquí id es string</span>
+<span class="ln">  }</span>
+<span class="ln">  return id;                          // aquí id es number</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Dentro del <code>if</code>, <code>id</code> es <code>string</code> y se puede pasar a <code>Number.parseInt</code>. Después del <code>if</code>, como la rama del texto ya terminó con <code>return</code>, solo queda el número. Sin el <code>if</code>, <code>tsc</code> rechaza la llamada, con el mismo mensaje que da el archivo <code>cap05-uniones/estrechar-error.ts</code> del proyecto:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">error TS2345: Argument of type 'string | number' is not assignable to parameter of type 'string'.</span>
+<span class="ln">  Type 'number' is not assignable to type 'string'.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Lo notable es que la condición <b>no es una construcción nueva de TypeScript</b>: <code>typeof id === 'string'</code> es JavaScript de siempre, y se queda en el código que se ejecuta. El compilador solo aprendió a leerla. Lo mismo pasa con las otras formas de preguntar que ya existían en el lenguaje:</p><div class="tbl"><table><thead><tr><th>Condición</th><th>Qué pregunta</th><th>En la rama verdadera queda</th></tr></thead><tbody><tr><td><code>typeof x === 'string'</code></td><td>el tipo primitivo (<code>'string'</code>, <code>'number'</code>, <code>'boolean'</code>, <code>'undefined'</code>, <code>'object'</code>, <code>'function'</code>…)</td><td>los miembros de ese tipo</td></tr><tr><td><code>x === null</code>, <code>x !== undefined</code>, <code>x === 'exito'</code></td><td>una igualdad con un valor concreto</td><td>los miembros que pueden ser iguales a ese valor</td></tr><tr><td><code>x instanceof Date</code></td><td>si el objeto se creó con esa clase</td><td>la clase</td></tr><tr><td><code>'tareas' in x</code></td><td>si el objeto tiene esa propiedad</td><td>los miembros que la tienen</td></tr><tr><td><code>Array.isArray(x)</code></td><td>si es un arreglo</td><td>los arreglos</td></tr><tr><td><code>if (x)</code></td><td>la <b>veracidad</b> (<i>truthiness</i>): si el valor cuenta como verdadero</td><td>los miembros sin <code>null</code> ni <code>undefined</code></td></tr></tbody></table></div></div><figure class="fig fig-flujo" id="05-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:740px" role="img" aria-label="El estrechamiento rama por rama en la función contar, que recibe entrada de tipo Tarea, Tarea[] o null. Primer rombo: entrada === null. Por el sí queda null y la función devuelve 0. Por el no quedan Tarea o Tarea[]. Segundo rombo: Array.isArray(entrada). Por el sí queda Tarea[] y devuelve entrada.length. Por el no queda Tarea y devuelve 1. Cada rombo le quita a la unión los miembros que ya atendió.">
+<defs>
+<marker id="f05d2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="210" y="14" width="300" height="40" rx="8" class="d-sis"/>
+<text x="360" y="39" class="t t-s t-b t-mono k-sis" text-anchor="middle">contar(entrada)</text>
+<path d="M360 54V100" class="ln" marker-end="url(#f05d2-a)"/>
+<rect x="378" y="64" width="220" height="24" rx="12" class="c-tra"/>
+<text x="488" y="81" class="t t-s t-mono k-tra" text-anchor="middle">Tarea | Tarea[] | null</text>
+<path d="M360 104L470 144L360 184L250 144Z" class="caja"/>
+<text x="360" y="149" class="t t-s t-mono" text-anchor="middle">entrada === null</text>
+<path d="M470 144H640" class="ln" marker-end="url(#f05d2-a)"/>
+<text x="490" y="136" class="t t-xs t-b t-m">SÍ</text>
+<rect x="530" y="152" width="70" height="24" rx="12" class="c-tra"/>
+<text x="565" y="169" class="t t-s t-mono k-tra" text-anchor="middle">null</text>
+<rect x="644" y="124" width="200" height="40" rx="8" class="c-apl"/>
+<text x="744" y="149" class="t t-s t-mono k-apl" text-anchor="middle">return 0</text>
+<path d="M360 184V246" class="ln" marker-end="url(#f05d2-a)"/>
+<text x="372" y="204" class="t t-xs t-b t-m">NO</text>
+<rect x="378" y="210" width="150" height="24" rx="12" class="c-tra"/>
+<text x="453" y="227" class="t t-s t-mono k-tra" text-anchor="middle">Tarea | Tarea[]</text>
+<path d="M360 250L480 290L360 330L240 290Z" class="caja"/>
+<text x="360" y="295" class="t t-s t-mono" text-anchor="middle">Array.isArray(entrada)</text>
+<path d="M480 290H640" class="ln" marker-end="url(#f05d2-a)"/>
+<text x="496" y="282" class="t t-xs t-b t-m">SÍ</text>
+<rect x="530" y="298" width="80" height="24" rx="12" class="c-tra"/>
+<text x="570" y="315" class="t t-s t-mono k-tra" text-anchor="middle">Tarea[]</text>
+<rect x="644" y="270" width="200" height="40" rx="8" class="c-apl"/>
+<text x="744" y="295" class="t t-s t-mono k-apl" text-anchor="middle">return entrada.length</text>
+<path d="M360 330V392" class="ln" marker-end="url(#f05d2-a)"/>
+<text x="372" y="350" class="t t-xs t-b t-m">NO</text>
+<rect x="378" y="356" width="70" height="24" rx="12" class="c-tra"/>
+<text x="413" y="373" class="t t-s t-mono k-tra" text-anchor="middle">Tarea</text>
+<rect x="260" y="396" width="200" height="40" rx="8" class="c-apl"/>
+<text x="360" y="421" class="t t-s t-mono k-apl" text-anchor="middle">return 1</text>
+<text x="20" y="96" class="t t-xs t-b t-m">EL TIPO EN CADA PUNTO</text>
+<text x="20" y="116" class="t t-s t-m">las etiquetas violetas</text>
+<text x="20" y="132" class="t t-s t-m">son lo que calcula tsc</text>
+<text x="20" y="148" class="t t-s t-m">al pasar por esa flecha</text>
+<text x="20" y="460" class="t t-s t-m">Cada condición se ejecuta de verdad; el compilador solo la lee y le quita a la unión lo que ya se atendió.</text>
+</svg></div><figcaption><b>El estrechamiento, rama por rama, en <code>contar(entrada: Tarea | Tarea[] | null)</code>.</b> El tiempo corre hacia abajo, como en la ejecución. Arriba entra <code>entrada</code> con sus tres posibilidades. El primer rombo pregunta <code>entrada === null</code>: por el sí sale solo <code>null</code> y la función devuelve 0; por el no siguen <code>Tarea | Tarea[]</code>. El segundo rombo pregunta <code>Array.isArray(entrada)</code>: por el sí queda <code>Tarea[]</code> y se devuelve <code>entrada.length</code>; por el no queda <code>Tarea</code> y se devuelve 1. A la derecha de cada flecha, en una etiqueta, el tipo que el compilador calcula en ese punto; cada rombo le quita a la unión los miembros que ya se atendieron.</figcaption></figure><div class="prose"><p>Dos detalles de JavaScript se cuelan en el estrechamiento, y el compilador los conoce. El primero: <code>typeof null</code> es <code>'object'</code>, un error del primer JavaScript que nunca se corrigió para no romper la web. Así que preguntar <code>typeof x === 'object'</code> no descarta <code>null</code>, y <code>tsc</code> te lo recuerda si después usas el valor:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">error TS18047: 'entrada' is possibly 'null'.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El segundo: la veracidad no parte la unión en dos. El texto vacío <code>''</code> y el número <code>0</code> cuentan como falsos, así que en la rama falsa de <code>if (x)</code> un <code>string | number</code> sigue siendo <code>string | number</code>, y la condición sirve para descartar <code>null</code> y <code>undefined</code>, no para separar textos de números.</p></div><div class="lab" id="05-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El compilador sigue cada rama de un <code>if</code>: mira el tipo en cada punto</h3></div><p class="hint">Elige cómo se declara <code>valor</code>, la condición del <code>if</code> y lo que haces con <code>valor</code> en las dos ramas. El laboratorio muestra qué miembros de la unión van a cada rama, el tipo que queda en cada punto y los errores que imprimiría <code>tsc</code>, con su código y su línea. Prueba <code>typeof valor === "object"</code> con una declaración que incluye <code>null</code>, y la condición <code>valor</code> sola con <code>string | number</code>.</p><style>
+[id="05-lab-1"] .t51-sel{display:grid;gap:6px}
+[id="05-lab-1"] .t51-rot{font:600 .74rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+[id="05-lab-1"] .t51-btns button{font-family:var(--f-mono);font-size:.8rem}
+[id="05-lab-1"] .t51-btns button:disabled{opacity:.35;cursor:not-allowed}
+[id="05-lab-1"] .t51-mapa{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
+[id="05-lab-1"] .t51-col{border:2px solid var(--line);border-radius:10px;padding:8px;display:grid;gap:6px;align-content:start;min-width:0;background:var(--card)}
+[id="05-lab-1"] .t51-col.t51-si{border-color:var(--c-tra)}
+[id="05-lab-1"] .t51-col.t51-no{border-color:var(--c-apl)}
+[id="05-lab-1"] .t51-col h4{margin:0;font:600 .78rem var(--f-display);color:var(--muted)}
+[id="05-lab-1"] .t51-chips{display:flex;flex-wrap:wrap;gap:5px;min-height:28px}
+[id="05-lab-1"] .t51-chip{font:600 .78rem var(--f-mono);padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:var(--paper)}
+[id="05-lab-1"] .t51-si .t51-chip{background:var(--c-tra-s);border-color:var(--c-tra)}
+[id="05-lab-1"] .t51-no .t51-chip{background:var(--c-apl-s);border-color:var(--c-apl)}
+[id="05-lab-1"] .t51-chip.t51-nunca{background:transparent;border-style:dashed;color:var(--muted)}
+[id="05-lab-1"] pre.t51-cod{margin:0;font:400 .8rem/1.55 var(--f-mono);background:var(--paper);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:pre}
+[id="05-lab-1"] .t51-cod .t51-com{color:var(--muted)}
+[id="05-lab-1"] .t51-cod .t51-ok{color:var(--good);font-weight:600}
+[id="05-lab-1"] .t51-cod .t51-mal{color:var(--warm);font-weight:600}
+[id="05-lab-1"] .t51-err{margin:0;font:400 .76rem/1.5 var(--f-mono);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--warm)}
+[id="05-lab-1"] code,[id="05-lab-1"] pre,[id="05-lab-1"] button,[id="05-lab-1"] pre *{font-variant-ligatures:none!important}
+[id="05-lab-1"] .t51-err.t51-limpio{color:var(--good)}
+</style>
+<p class="hint">Verificador simplificado de este laboratorio: sabe estrechar estas cuatro declaraciones con estas guardas y da los mismos tipos y mensajes que <code>tsc</code> 7.0.2 en estos casos. El de verdad es <code>tsc</code>.</p>
+<div class="t51-sel">
+  <span class="t51-rot">1. Declara <code>valor</code></span>
+  <div class="btns t51-btns" id="t51-decl" role="group" aria-label="Tipo declarado de valor"></div>
+  <span class="t51-rot">2. Elige la condición del <code>if</code></span>
+  <div class="btns t51-btns" id="t51-guarda" role="group" aria-label="Condición del if"></div>
+  <span class="t51-rot">3. Usa <code>valor</code> en las dos ramas</span>
+  <div class="btns t51-btns" id="t51-op" role="group" aria-label="Operación sobre valor"></div>
+</div>
+<div class="t51-mapa" aria-hidden="true">
+  <div class="t51-col"><h4>Declarado</h4><div class="t51-chips" id="t51-todos"></div></div>
+  <div class="t51-col t51-si"><h4>Rama del if (true)</h4><div class="t51-chips" id="t51-csi"></div></div>
+  <div class="t51-col t51-no"><h4>Rama del else (false)</h4><div class="t51-chips" id="t51-cno"></div></div>
+</div>
+<pre class="t51-cod" id="t51-cod"></pre>
+<pre class="t51-err" id="t51-err" aria-label="Errores del compilador"></pre>
+<div class="readout texto" id="t51-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Pasa el ratón por cada rama en el TypeScript Playground</h3></div><p>Vas a ver en el <a href="https://www.typescriptlang.org/play" target="_blank" rel="noopener">TypeScript Playground</a> el tipo que el compilador calcula en cada punto de una función, y la trampa de <code>typeof null</code>. Pega este código:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">function normalizarId(id: string | number) {</span>
+<span class="ln">  if (typeof id === "string") {</span>
+<span class="ln">    return Number.parseInt(id, 10);</span>
+<span class="ln">  }</span>
+<span class="ln">  return id;</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">function contar(entrada: string[] | number | null) {</span>
+<span class="ln">  if (typeof entrada === "object") {</span>
+<span class="ln">    return entrada.length;</span>
+<span class="ln">  }</span>
+<span class="ln">  return entrada ?? 0;</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps"><li><span>Pasa el ratón sobre cada aparición de <code>id</code>: en la firma, dentro del <code>if</code> y en el último <code>return</code>.</span></li><li><span>Mira la pestaña <b>Errors</b> y lee el error de <code>entrada.length</code>.</span></li><li><span>Cambia la condición por <code>Array.isArray(entrada)</code> y vuelve a mirar los errores y el tipo de <code>entrada</code> en las dos ramas.</span></li><li><span>Abre la pestaña <b>.JS</b>.</span></li></ol><p><b>Qué observar:</b> <code>id</code> vale <code>string | number</code> en la firma, <code>string</code> dentro del <code>if</code> y <code>number</code> en el último <code>return</code>: el mismo nombre tiene tres tipos según el lugar. Con <code>typeof entrada === "object"</code> aparece <code>TS18047: 'entrada' is possibly 'null'</code>, porque <code>typeof null</code> es <code>"object"</code>; con <code>Array.isArray</code> el error desaparece, <code>entrada</code> es <code>string[]</code> dentro del <code>if</code> y <code>number | null</code> después (el orden de los miembros puede variar según la versión de TypeScript que use el Playground). En la pestaña <b>.JS</b> las anotaciones se borraron, pero <code>typeof</code> y <code>Array.isArray</code> siguen ahí: el estrechamiento usa comprobaciones que también se ejecutan.</p></div></section>
+<section><h2>Guardas de tipo propias</h2><div class="prose"><p>Las condiciones de la tabla alcanzan para primitivos, clases y arreglos. Pero hay una pregunta que JavaScript no sabe hacer de una vez: «¿este objeto tiene la forma de una <code>Tarea</code>?». Es justo la que hace falta en el borde del programa, donde llega un JSON que podría traer cualquier cosa. Para eso existen las <b>guardas de tipo</b> (<i>type guards</i>) escritas por uno, que llegaron en TypeScript 1.6: funciones que devuelven un booleano y cuyo tipo de retorno es un <b>predicado de tipo</b> (<i>type predicate</i>), <code>x is Tarea</code>.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">function esTarea(x: unknown): x is Tarea {</span>
+<span class="ln">  return (</span>
+<span class="ln">    typeof x === 'object' &amp;&amp; x !== null &amp;&amp;</span>
+<span class="ln">    'id' in x &amp;&amp; typeof x.id === 'number' &amp;&amp;</span>
+<span class="ln">    'titulo' in x &amp;&amp; typeof x.titulo === 'string' &amp;&amp;</span>
+<span class="ln">    'hecha' in x &amp;&amp; typeof x.hecha === 'boolean'</span>
+<span class="ln">  );</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El cuerpo es JavaScript común que revisa campo por campo; dentro de él, cada condición estrecha la anterior (después de <code>'id' in x</code>, el compilador sabe que <code>x</code> tiene un <code>id</code> y deja leerlo). La parte nueva es la firma: <code>x is Tarea</code> le promete al compilador que, cuando la función devuelva <code>true</code>, el argumento es una <code>Tarea</code>. Desde ese momento la guarda funciona como un <code>typeof</code> hecho a medida:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const datos: unknown = JSON.parse(texto);</span>
+<span class="ln">if (esTarea(datos)) {</span>
+<span class="ln">  console.log(datos.titulo);      // aquí datos es Tarea</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Fíjate en el <code>unknown</code> del capítulo 3: es el tipo honesto para lo que llega de afuera, porque no deja hacer nada con el valor hasta que una comprobación lo estreche. El <code>any</code> que devuelve <code>JSON.parse</code> deja hacer todo sin revisar nada; asignarlo a <code>unknown</code> obliga a pasar por la guarda.</p></div><figure class="fig fig-flujo" id="05-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 330" style="min-width:760px" role="img" aria-label="Una guarda de tipo en el borde del programa. El texto de datos/tareas.json entra a JSON.parse, que devuelve un valor guardado como unknown. La guarda esTarea(x): x is Tarea revisa cada elemento con typeof e in al ejecutar. Si devuelve true, el elemento sigue como Tarea y el programa usa sus campos. Si devuelve false, se rechaza con un mensaje. Nota: el predicado x is Tarea es una promesa que el compilador cree; si la guarda revisa mal, no lo nota.">
+<defs>
+<marker id="f05d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="14" y="110" width="150" height="58" rx="8" class="d-inet"/>
+<text x="89" y="134" class="t t-s t-b k-inet" text-anchor="middle">datos/tareas.json</text>
+<text x="89" y="152" class="t t-xs t-m" text-anchor="middle">TEXTO DE AFUERA</text>
+<path d="M164 139H200" class="ln" marker-end="url(#f05d3-a)"/>
+<rect x="204" y="116" width="120" height="46" rx="8" class="caja"/>
+<text x="264" y="144" class="t t-s t-mono" text-anchor="middle">JSON.parse</text>
+<path d="M324 139H360" class="ln" marker-end="url(#f05d3-a)"/>
+<rect x="364" y="122" width="96" height="34" rx="17" class="c-tra"/>
+<text x="412" y="144" class="t t-s t-b t-mono k-tra" text-anchor="middle">unknown</text>
+<text x="412" y="178" class="t t-xs t-m" text-anchor="middle">NO SE PUEDE USAR</text>
+<path d="M460 139H496" class="ln" marker-end="url(#f05d3-a)"/>
+<rect x="500" y="104" width="190" height="70" rx="10" class="c-red"/>
+<text x="595" y="130" class="t t-s t-b t-mono k-red" text-anchor="middle">esTarea(x)</text>
+<text x="595" y="148" class="t t-s t-mono k-red" text-anchor="middle">: x is Tarea</text>
+<text x="595" y="165" class="t t-xs t-m" text-anchor="middle">typeof · in · al ejecutar</text>
+<path d="M690 124C720 124 720 60 750 60" class="ln" marker-end="url(#f05d3-a)"/>
+<text x="650" y="96" class="t t-xs t-b" style="fill:var(--good)">TRUE</text>
+<rect x="754" y="36" width="134" height="48" rx="8" class="c-apl"/>
+<text x="821" y="57" class="t t-s t-b t-mono k-apl" text-anchor="middle">Tarea</text>
+<text x="821" y="74" class="t t-xs t-m" text-anchor="middle">titulo, hecha…</text>
+<path d="M690 154C720 154 720 218 750 218" class="ln" marker-end="url(#f05d3-a)"/>
+<text x="646" y="190" class="t t-xs t-b" style="fill:var(--warm)">FALSE</text>
+<rect x="754" y="194" width="134" height="48" rx="8" class="caja"/>
+<text x="821" y="215" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">se rechaza</text>
+<text x="821" y="232" class="t t-xs t-m" text-anchor="middle">con un mensaje</text>
+<path d="M14 270H888" class="ln ln-d"/>
+<text x="14" y="294" class="t t-s t-b">Ojo:</text>
+<text x="48" y="294" class="t t-s">el predicado <tspan class="t-mono">x is Tarea</tspan> es una promesa del programador que el compilador cree.</text>
+<text x="48" y="314" class="t t-s t-m">Si el cuerpo de la guarda olvida revisar un campo, tsc no lo nota: la guarda se prueba como cualquier otra función.</text>
+</svg></div><figcaption><b>Una guarda de tipo en el borde del programa.</b> De izquierda a derecha: el texto de <code>datos/tareas.json</code> entra a <code>JSON.parse</code>, que devuelve un valor que se guarda como <code>unknown</code> (el compilador no deja usarlo). La guarda <code>esTarea(x): x is Tarea</code> revisa cada elemento con comprobaciones que se ejecutan (<code>typeof</code>, <code>in</code>). Por el camino de arriba, <code>true</code>: el elemento sigue como <code>Tarea</code> y el resto del programa lo usa con todos sus campos. Por el de abajo, <code>false</code>: el elemento se rechaza con un mensaje, antes de que llegue a ninguna pantalla. Debajo, una nota: el predicado <code>x is Tarea</code> es una promesa del programador que el compilador cree; si la guarda revisa mal, el compilador no lo nota.</figcaption></figure><div class="prose"><p>Esa última advertencia es seria. El compilador <b>cree</b> el predicado; no comprueba que el cuerpo de la función revise de verdad lo que promete. Una guarda que olvida revisar <code>hecha</code> deja pasar objetos incompletos con el sello de <code>Tarea</code>. Por eso las guardas escritas a mano conviene mantenerlas cortas y probarlas, y para formas grandes se usan bibliotecas de validación que generan la guarda y el tipo desde un mismo esquema, como Zod, que se usa en el capítulo 12.</p><p>Las guardas además se combinan con los métodos de los arreglos. <code>filter</code> tiene una versión que acepta un predicado y devuelve el arreglo ya estrechado:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const tareas = datos.filter(esTarea);      // Tarea[], no unknown[]</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Y desde TypeScript 5.5 (junio de 2024), el compilador <b>infiere</b> el predicado de funciones simples: <code>valores.filter((t) =&gt; t !== null)</code> sobre un <code>(Tarea | null)[]</code> ya devuelve <code>Tarea[]</code> sin escribir <code>t is Tarea</code>. Antes había que escribirlo a mano, y era una de las quejas más repetidas.</p></div></section>
+<section><h2>Uniones discriminadas: modelar estados</h2><div class="prose"><p>Ahora el ejemplo central del capítulo. La lista de tareas se pide a la API con <code>fetch</code> (en <a href="https://aaramirez.github.io/aplicaciones-web/06-ajax.html" target="_blank" rel="noopener">Aplicaciones web, cap. 6 «Ajax»</a> está cómo funciona la petición), y la pantalla tiene que mostrar algo distinto según en qué va: un indicador mientras carga, la lista cuando llega, un mensaje con el <code>traceId</code> si falla. La primera forma de modelarlo que se le ocurre a casi todo el mundo es una bolsa de campos opcionales:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">interface EstadoBolsa {</span>
+<span class="ln">  estado: 'cargando' | 'exito' | 'error';</span>
+<span class="ln">  tareas?: Tarea[];</span>
+<span class="ln">  error?: ErrorApi;</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Parece razonable, pero cuenta las combinaciones: <code>estado</code> tiene tres valores, <code>tareas</code> puede estar o no y <code>error</code> también. Son doce formas, y solo tres tienen sentido. Las otras nueve (cargando y con error a la vez, un éxito sin tareas, un error que trae tareas…) son <b>estados imposibles</b> que el tipo permite, y que el código de la pantalla tiene que adivinar cómo mostrar. Cada una es un error esperando su momento: una pantalla que muestra la lista vieja junto al mensaje de error, un indicador que nunca se apaga.</p></div><div class="analogia"><b>Imagínalo así</b><p>Es como un semáforo hecho con tres interruptores independientes, uno por luz. Nada impide encender el rojo y el verde a la vez, o dejar todo apagado. Un semáforo bien hecho tiene una sola perilla con tres posiciones: rojo, amarillo o verde. Elegir una posición apaga las otras, y la pregunta «¿qué pasa si están el rojo y el verde?» deja de existir.</p></div><div class="prose"><p>La perilla, en TypeScript, es una <b>unión discriminada</b> (<i>discriminated union</i>, también llamada <i>tagged union</i>, unión etiquetada), que llegó en la versión 2.0: una unión de objetos en la que todos comparten un campo, el <b>discriminante</b> (<i>discriminant</i>), con un <b>tipo literal</b> (<i>literal type</i>) distinto en cada miembro. Un tipo literal es un tipo con un solo valor: <code>'exito'</code> no es «un texto cualquiera», sino exactamente ese texto.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">type EstadoPeticion =</span>
+<span class="ln">  | { estado: 'cargando' }</span>
+<span class="ln">  | { estado: 'exito'; tareas: Tarea[] }</span>
+<span class="ln">  | { estado: 'error'; error: ErrorApi };</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Cada estado trae <b>solo sus datos</b>: las tareas existen únicamente en el éxito, y el error únicamente en el error. Las combinaciones imposibles ya no se pueden escribir. El archivo <code>cap05-uniones/estados-imposibles-error.ts</code> lo intenta dos veces, y <code>tsc</code> responde:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">error TS2322: Type '{ estado: "exito"; }' is not assignable to type 'EstadoPeticion'.</span>
+<span class="ln">  Property 'tareas' is missing in type '{ estado: "exito"; }' but required in type '{ estado: "exito"; tareas: Tarea[]; }'.</span>
+<span class="ln">error TS2353: Object literal may only specify known properties, and 'error' does not exist in type '{ estado: "cargando"; }'.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El primer mensaje rechaza un éxito sin tareas; el segundo, un «cargando» que trae un error. Fíjate en cómo los escribe: en cuanto lee <code>estado: 'exito'</code>, el compilador elige ese miembro de la unión y compara el objeto con él, no con los tres.</p><p>Y el discriminante es también la mejor forma de estrechar. Preguntar por <code>estado</code> le dice al compilador qué miembro queda, y con él qué campos existen:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">function describir(e: EstadoPeticion): string {</span>
+<span class="ln">  if (e.estado === 'exito') {</span>
+<span class="ln">    return `${e.tareas.length} tareas`;          // aquí existe e.tareas</span>
+<span class="ln">  }</span>
+<span class="ln">  if (e.estado === 'error') {</span>
+<span class="ln">    return `No se pudo cargar: ${e.error.mensaje} (traceId ${e.error.traceId})`;</span>
+<span class="ln">  }</span>
+<span class="ln">  return 'Cargando tareas…';</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Fuera de esos <code>if</code>, leer <code>e.tareas</code> es un error, porque no todos los estados la tienen:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">error TS2339: Property 'tareas' does not exist on type 'EstadoPeticion'.</span>
+<span class="ln">  Property 'tareas' does not exist on type '{ estado: "cargando"; }'.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-flujo" id="05-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 450" style="min-width:760px" role="img" aria-label="La máquina de estados de la petición de las tareas. Tres estados: cargando, sin datos; exito, con tareas; error, con error que trae mensaje y traceId. De cargando a exito cuando llega la respuesta; de cargando a error cuando falla; de error a cargando al reintentar; de exito a cargando al recargar. Una respuesta que llega estando en exito se ignora. Abajo: la bolsa de opcionales permite 12 combinaciones y solo 3 tienen sentido; la unión discriminada permite exactamente esas 3.">
+<defs>
+<marker id="f05d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="40" y="110" width="200" height="66" rx="12" class="c-tra"/>
+<text x="140" y="138" class="t t-b t-mono k-tra" text-anchor="middle">'cargando'</text>
+<text x="140" y="158" class="t t-xs t-m" text-anchor="middle">SIN DATOS</text>
+<rect x="560" y="20" width="300" height="76" rx="12" class="c-apl"/>
+<text x="710" y="46" class="t t-b t-mono k-apl" text-anchor="middle">'exito'</text>
+<text x="710" y="68" class="t t-s t-mono" text-anchor="middle">tareas: Tarea[]</text>
+<text x="710" y="86" class="t t-xs t-m" text-anchor="middle">SOLO AQUÍ EXISTE TAREAS</text>
+<rect x="560" y="196" width="300" height="76" rx="12" class="d-sis"/>
+<text x="710" y="222" class="t t-b t-mono k-sis" text-anchor="middle">'error'</text>
+<text x="710" y="244" class="t t-s t-mono" text-anchor="middle">error: { mensaje, traceId }</text>
+<text x="710" y="262" class="t t-xs t-m" text-anchor="middle">SOLO AQUÍ EXISTE ERROR</text>
+<path d="M240 126C380 80 450 60 556 56" class="ln" style="stroke-width:2" marker-end="url(#f05d4-a)"/>
+<text x="400" y="114" class="t t-s t-b">① llega la respuesta</text>
+<path d="M240 162C380 210 450 230 556 232" class="ln" style="stroke-width:2" marker-end="url(#f05d4-a)"/>
+<text x="330" y="234" class="t t-s t-b">② falla</text>
+<path d="M560 258C420 300 260 260 160 180" class="ln ln-d" marker-end="url(#f05d4-a)"/>
+<text x="300" y="296" class="t t-s">③ reintentar (pedir)</text>
+<path d="M560 40C420 0 220 20 150 106" class="ln ln-d" marker-end="url(#f05d4-a)"/>
+<text x="230" y="22" class="t t-s">④ recargar (pedir)</text>
+<path d="M860 70C885 100 885 120 880 140" class="ln ln-d"/>
+<text x="880" y="160" class="t t-b" text-anchor="middle" style="fill:var(--warm)">✖</text>
+<text x="870" y="180" class="t t-xs t-m" text-anchor="end">LLEGA OTRA RESPUESTA: SE IGNORA</text>
+<path d="M20 322H880" class="ln ln-d"/>
+<text x="20" y="348" class="t t-s t-b">Bolsa de opcionales</text>
+<text x="20" y="366" class="t t-xs t-m">estado × tareas? × error?</text>
+<g>
+<rect x="200" y="336" width="26" height="26" rx="4" style="fill:var(--good-soft);stroke:var(--good)"/>
+<rect x="232" y="336" width="26" height="26" rx="4" class="caja"/>
+<rect x="264" y="336" width="26" height="26" rx="4" class="caja"/>
+<rect x="296" y="336" width="26" height="26" rx="4" class="caja"/>
+<rect x="328" y="336" width="26" height="26" rx="4" class="caja"/>
+<rect x="360" y="336" width="26" height="26" rx="4" style="fill:var(--good-soft);stroke:var(--good)"/>
+<rect x="392" y="336" width="26" height="26" rx="4" class="caja"/>
+<rect x="424" y="336" width="26" height="26" rx="4" class="caja"/>
+<rect x="456" y="336" width="26" height="26" rx="4" class="caja"/>
+<rect x="488" y="336" width="26" height="26" rx="4" class="caja"/>
+<rect x="520" y="336" width="26" height="26" rx="4" style="fill:var(--good-soft);stroke:var(--good)"/>
+<rect x="552" y="336" width="26" height="26" rx="4" class="caja"/>
+</g>
+<text x="596" y="354" class="t t-s">12 combinaciones, solo 3 con sentido</text>
+<text x="20" y="408" class="t t-s t-b">Unión discriminada</text>
+<text x="20" y="426" class="t t-xs t-m">un miembro por estado</text>
+<rect x="200" y="396" width="26" height="26" rx="4" style="fill:var(--good-soft);stroke:var(--good)"/>
+<rect x="232" y="396" width="26" height="26" rx="4" style="fill:var(--good-soft);stroke:var(--good)"/>
+<rect x="264" y="396" width="26" height="26" rx="4" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="302" y="414" class="t t-s">3 combinaciones: las otras 9 no se pueden escribir</text>
+</svg></div><figcaption><b>La máquina de estados de la petición de las tareas.</b> Tres estados en cajas: <code>cargando</code> (sin datos), <code>exito</code> (con <code>tareas: Tarea[]</code>) y <code>error</code> (con <code>error: ErrorApi</code>, que trae <code>mensaje</code> y <code>traceId</code>). Las flechas son los eventos: de <code>cargando</code> a <code>exito</code> cuando llega la respuesta; de <code>cargando</code> a <code>error</code> cuando falla; de <code>error</code> a <code>cargando</code> al reintentar, y de <code>exito</code> a <code>cargando</code> al recargar. Una flecha punteada, «llega la respuesta» desde <code>exito</code>, termina en una cruz: una respuesta que llega cuando no se espera nada se ignora. Abajo, la comparación: la bolsa de opcionales permite 12 combinaciones y solo 3 tienen sentido; la unión discriminada permite exactamente esas 3.</figcaption></figure><div class="prose"><p>El estado cambia con eventos, y la función que calcula el siguiente estado también se escribe con uniones discriminadas. En <code>cap05-uniones/estado.ts</code>, los eventos son otra unión (<code>{ tipo: 'pedir' }</code>, <code>{ tipo: 'llego'; tareas }</code> y <code>{ tipo: 'fallo'; error }</code>) y <code>transicion(actual, evento)</code> devuelve el estado nuevo; una respuesta que llega cuando el estado no es <code>cargando</code> se ignora, que es el caso de una petición vieja que termina tarde.</p></div><div class="lab" id="05-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>La máquina de estados de una petición (cargando, éxito, error) modelada con tipos</h3></div><p class="hint">Envía eventos a la máquina y mira el valor del estado y lo que muestra la pantalla en cada paso. Después agrega al tipo un estado nuevo, <code>inactiva</code>, y quita o agrega <code>case</code> en el <code>switch</code> de <code>describir()</code>: el laboratorio muestra qué miembros llegan al <code>default</code> y el error de <code>tsc</code>. Al final, arma un estado a mano y compara qué acepta la bolsa de opcionales y qué acepta la unión discriminada.</p><style>
+[id="05-lab-2"] .t52-rot{font:600 .74rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+[id="05-lab-2"] .t52-bloque{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+[id="05-lab-2"] .t52-bloque:first-of-type{border-top:0;padding-top:0}
+[id="05-lab-2"] .t52-maq{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+[id="05-lab-2"] .t52-est{border:2px solid var(--line);border-radius:10px;padding:6px 10px;font:600 .82rem var(--f-mono);background:var(--card);transition:background .25s,border-color .25s}
+[id="05-lab-2"] .t52-est.t52-oculto{display:none}
+[id="05-lab-2"] .t52-est.t52-ahora{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 3px var(--accent-soft)}
+[id="05-lab-2"] .t52-flecha{color:var(--muted);font:400 .9rem var(--f-mono)}
+@media (prefers-reduced-motion: reduce){[id="05-lab-2"] .t52-est{transition:none}}
+[id="05-lab-2"] .t52-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;align-items:start}
+[id="05-lab-2"] .t52-caja{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);min-width:0}
+[id="05-lab-2"] .t52-caja b{display:block;font:600 .72rem var(--f-display);color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+[id="05-lab-2"] .t52-mono{font:400 .8rem/1.5 var(--f-mono);white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+[id="05-lab-2"] ol.t52-log{margin:0;padding-left:22px;font:400 .76rem/1.5 var(--f-mono);max-height:130px;overflow:auto}
+[id="05-lab-2"] pre.t52-cod{margin:0;font:400 .78rem/1.55 var(--f-mono);background:var(--paper);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:pre}
+[id="05-lab-2"] .t52-com{color:var(--muted)}
+[id="05-lab-2"] .t52-mal{color:var(--warm);font-weight:600}
+[id="05-lab-2"] .t52-ok{color:var(--good);font-weight:600}
+[id="05-lab-2"] .t52-err{margin:0;font:400 .76rem/1.5 var(--f-mono);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--warm)}
+[id="05-lab-2"] .t52-casillas{display:flex;flex-wrap:wrap;gap:6px 14px;font:500 .84rem var(--f-display)}
+[id="05-lab-2"] .t52-casillas label{display:flex;gap:5px;align-items:center}
+[id="05-lab-2"] .t52-casillas code{font-size:.8rem}
+[id="05-lab-2"] code,[id="05-lab-2"] pre,[id="05-lab-2"] button,[id="05-lab-2"] pre *{font-variant-ligatures:none!important}
+[id="05-lab-2"] .t52-err.t52-limpio{color:var(--good)}
+</style>
+<p class="hint">Verificador simplificado de este laboratorio: conoce solo el tipo <code>EstadoPeticion</code> de abajo y da los mismos veredictos y mensajes que <code>tsc</code> 7.0.2 en estos casos. El de verdad es <code>tsc</code>.</p>
+
+<div class="t52-bloque">
+  <span class="t52-rot">1. La máquina de estados: envía eventos</span>
+  <div class="t52-maq" aria-hidden="true" id="t52-maq">
+    <span class="t52-est t52-oculto" data-e="inactiva">inactiva</span><span class="t52-flecha t52-oculto" data-f="1">→</span>
+    <span class="t52-est" data-e="cargando">cargando</span><span class="t52-flecha">→</span>
+    <span class="t52-est" data-e="exito">exito</span><span class="t52-flecha">o</span>
+    <span class="t52-est" data-e="error">error</span>
+  </div>
+  <div class="btns">
+    <button type="button" id="t52-pedir">Pedir las tareas</button>
+    <button type="button" id="t52-llego">Llega la respuesta</button>
+    <button type="button" id="t52-fallo">Falla la red</button>
+    <button type="button" id="t52-rein">Reiniciar</button>
+  </div>
+  <div class="t52-cols">
+    <div class="t52-caja"><b>El valor de estado</b><pre class="t52-mono" id="t52-valor"></pre></div>
+    <div class="t52-caja"><b>Lo que muestra la pantalla</b><pre class="t52-mono" id="t52-pantalla"></pre></div>
+    <div class="t52-caja"><b>Eventos</b><ol class="t52-log" id="t52-log"></ol></div>
+  </div>
+</div>
+
+<div class="t52-bloque">
+  <span class="t52-rot">2. La exhaustividad: cambia el tipo y los case del switch</span>
+  <div class="t52-casillas">
+    <label><input type="checkbox" id="t52-tipo-ina"> agregar <code>{ estado: 'inactiva' }</code> al tipo</label>
+  </div>
+  <div class="t52-casillas" id="t52-casos" role="group" aria-label="Casos del switch">
+    <label><input type="checkbox" data-c="inactiva"> <code>case 'inactiva'</code></label>
+    <label><input type="checkbox" data-c="cargando" checked> <code>case 'cargando'</code></label>
+    <label><input type="checkbox" data-c="exito" checked> <code>case 'exito'</code></label>
+    <label><input type="checkbox" data-c="error" checked> <code>case 'error'</code></label>
+  </div>
+  <pre class="t52-cod" id="t52-cod"></pre>
+  <pre class="t52-err" id="t52-err2" aria-label="Errores del compilador en el switch"></pre>
+</div>
+
+<div class="t52-bloque">
+  <span class="t52-rot">3. Arma un estado a mano: ¿lo acepta cada tipo?</span>
+  <div class="btns" id="t52-lit-est" role="group" aria-label="Valor de estado">
+    <button type="button" data-e="cargando" aria-pressed="false">'cargando'</button>
+    <button type="button" data-e="exito" aria-pressed="true">'exito'</button>
+    <button type="button" data-e="error" aria-pressed="false">'error'</button>
+  </div>
+  <div class="t52-casillas">
+    <label><input type="checkbox" id="t52-lit-t"> con <code>tareas</code></label>
+    <label><input type="checkbox" id="t52-lit-e" checked> con <code>error</code></label>
+  </div>
+  <div class="t52-cols">
+    <div class="t52-caja"><b>Con una bolsa de opcionales</b><pre class="t52-mono" id="t52-bolsa"></pre></div>
+    <div class="t52-caja"><b>Con la unión discriminada</b><pre class="t52-mono" id="t52-union"></pre></div>
+  </div>
+</div>
+<div class="readout texto" id="t52-out" aria-live="polite"></div></div></section>
+<section><h2>Exhaustividad con <code>never</code></h2><div class="prose"><p>Una unión discriminada resuelve los estados imposibles. Queda un riesgo distinto: que un día el tipo crezca y el código no. Supón que la pantalla necesita un cuarto estado, <code>inactiva</code>, para cuando todavía no se pidió nada (la lista se carga al presionar un botón). Lo agregas al tipo. ¿Cuántos lugares del proyecto hay que cambiar? En un proyecto grande, nadie lo sabe de memoria.</p><p>La <b>verificación de exhaustividad</b> (<i>exhaustiveness checking</i>) le pasa esa pregunta al compilador, y se arma con el tipo <code>never</code>. Cada <code>case</code> de un <code>switch</code> sobre el discriminante le quita un miembro a la unión; después del último, si todos están cubiertos, no queda nada, y lo que queda es <code>never</code>. Entonces se agrega un <code>default</code> que pasa el valor a una función que <b>solo acepta <code>never</code></b>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">function noDeberiaPasar(valor: never): never {</span>
+<span class="ln">  throw new Error(`Caso no previsto: ${JSON.stringify(valor)}`);</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">function describir(e: EstadoPeticion): string {</span>
+<span class="ln">  switch (e.estado) {</span>
+<span class="ln">    case 'cargando': return 'Cargando tareas…';</span>
+<span class="ln">    case 'exito':    return `${e.tareas.length} tareas, …`;</span>
+<span class="ln">    case 'error':    return `No se pudo cargar: ${e.error.mensaje} …`;</span>
+<span class="ln">    default:         return noDeberiaPasar(e);   // aquí e es never</span>
+<span class="ln">  }</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Con los tres casos cubiertos, la llamada compila: <code>e</code> es <code>never</code> y encaja. El día que alguien agrega <code>{ estado: 'inactiva' }</code> al tipo y no toca el <code>switch</code>, en el <code>default</code> aparece un miembro que no es <code>never</code>, y la llamada deja de compilar. Es exactamente lo que hace el archivo <code>cap05-uniones/exhaustivo-error.ts</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">cap05-uniones/exhaustivo-error.ts(20,29): error TS2345: Argument of type '{ estado: "inactiva"; }' is not assignable to parameter of type 'never'.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El mensaje dice qué estado falta y dónde. Y como el error aparece en <b>cada</b> <code>switch</code> del proyecto que use ese patrón, el compilador hace la lista de lugares que hay que cambiar. La función, en cambio, nunca debería ejecutarse; el <code>throw</code> está ahí por si un valor llega desde afuera sin pasar por los tipos (un JSON con un estado que el cliente no conoce todavía).</p></div><figure class="fig fig-esquema" id="05-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="Cómo cada case le quita un miembro a la unión hasta llegar a never. A la izquierda, el tipo con tres estados: entran cargando, exito y error; cada case se lleva uno y al default llega never, así que noDeberiaPasar(e) compila. A la derecha, el mismo switch después de agregar inactiva al tipo: los tres case se llevan lo mismo, al default llega inactiva y la llamada falla con TS2345. Lo que llega al default es lo que el código todavía no atiende.">
+<rect x="10" y="10" width="430" height="350" rx="12" class="caja"/>
+<rect x="460" y="10" width="430" height="350" rx="12" class="caja"/>
+<text x="225" y="36" class="t t-b" text-anchor="middle">Tres estados en el tipo</text>
+<text x="675" y="36" class="t t-b" text-anchor="middle">Se agrega 'inactiva' al tipo</text>
+<text x="30" y="70" class="t t-s t-mono">switch (e.estado)</text>
+<text x="480" y="70" class="t t-s t-mono">switch (e.estado)</text>
+<g>
+<rect x="180" y="56" width="78" height="22" rx="11" class="c-tra"/><text x="219" y="71" class="t t-xs t-mono k-tra" text-anchor="middle">cargando</text>
+<rect x="264" y="56" width="66" height="22" rx="11" class="c-apl"/><text x="297" y="71" class="t t-xs t-mono k-apl" text-anchor="middle">exito</text>
+<rect x="336" y="56" width="66" height="22" rx="11" class="d-sis"/><text x="369" y="71" class="t t-xs t-mono k-sis" text-anchor="middle">error</text>
+</g>
+<text x="30" y="118" class="t t-s t-mono">case 'cargando'</text>
+<rect x="264" y="104" width="66" height="22" rx="11" class="c-apl"/><text x="297" y="119" class="t t-xs t-mono k-apl" text-anchor="middle">exito</text>
+<rect x="336" y="104" width="66" height="22" rx="11" class="d-sis"/><text x="369" y="119" class="t t-xs t-mono k-sis" text-anchor="middle">error</text>
+<text x="30" y="166" class="t t-s t-mono">case 'exito'</text>
+<rect x="336" y="152" width="66" height="22" rx="11" class="d-sis"/><text x="369" y="167" class="t t-xs t-mono k-sis" text-anchor="middle">error</text>
+<text x="30" y="214" class="t t-s t-mono">case 'error'</text>
+<text x="369" y="215" class="t t-xs t-m" text-anchor="middle">(nada)</text>
+<path d="M30 236H420" class="ln ln-d"/>
+<text x="30" y="266" class="t t-s t-mono">default:</text>
+<rect x="250" y="250" width="80" height="24" rx="12" style="fill:var(--good-soft);stroke:var(--good)"/><text x="290" y="267" class="t t-s t-b t-mono" text-anchor="middle" style="fill:var(--good)">never</text>
+<text x="30" y="306" class="t t-s t-mono">noDeberiaPasar(e)</text>
+<text x="250" y="306" class="t t-s t-b" style="fill:var(--good)">✔ compila</text>
+<g>
+<rect x="600" y="56" width="70" height="22" rx="11" class="caja"/><text x="635" y="71" class="t t-xs t-mono t-b" text-anchor="middle" style="fill:var(--warm)">inactiva</text>
+<rect x="674" y="56" width="74" height="22" rx="11" class="c-tra"/><text x="711" y="71" class="t t-xs t-mono k-tra" text-anchor="middle">cargando</text>
+<rect x="752" y="56" width="62" height="22" rx="11" class="c-apl"/><text x="783" y="71" class="t t-xs t-mono k-apl" text-anchor="middle">exito</text>
+<rect x="818" y="56" width="62" height="22" rx="11" class="d-sis"/><text x="849" y="71" class="t t-xs t-mono k-sis" text-anchor="middle">error</text>
+</g>
+<text x="480" y="118" class="t t-s t-mono">case 'cargando'</text>
+<rect x="600" y="104" width="70" height="22" rx="11" class="caja"/><text x="635" y="119" class="t t-xs t-mono t-b" text-anchor="middle" style="fill:var(--warm)">inactiva</text>
+<rect x="752" y="104" width="62" height="22" rx="11" class="c-apl"/><text x="783" y="119" class="t t-xs t-mono k-apl" text-anchor="middle">exito</text>
+<rect x="818" y="104" width="62" height="22" rx="11" class="d-sis"/><text x="849" y="119" class="t t-xs t-mono k-sis" text-anchor="middle">error</text>
+<text x="480" y="166" class="t t-s t-mono">case 'exito'</text>
+<rect x="600" y="152" width="70" height="22" rx="11" class="caja"/><text x="635" y="167" class="t t-xs t-mono t-b" text-anchor="middle" style="fill:var(--warm)">inactiva</text>
+<rect x="818" y="152" width="62" height="22" rx="11" class="d-sis"/><text x="849" y="167" class="t t-xs t-mono k-sis" text-anchor="middle">error</text>
+<text x="480" y="214" class="t t-s t-mono">case 'error'</text>
+<rect x="600" y="200" width="70" height="22" rx="11" class="caja"/><text x="635" y="215" class="t t-xs t-mono t-b" text-anchor="middle" style="fill:var(--warm)">inactiva</text>
+<path d="M480 236H870" class="ln ln-d"/>
+<text x="480" y="266" class="t t-s t-mono">default:</text>
+<rect x="600" y="250" width="160" height="24" rx="12" class="caja"/><text x="680" y="267" class="t t-xs t-b t-mono" text-anchor="middle" style="fill:var(--warm)">{ estado: "inactiva" }</text>
+<text x="480" y="306" class="t t-s t-mono">noDeberiaPasar(e)</text>
+<text x="640" y="306" class="t t-s t-b" style="fill:var(--warm)">✖ TS2345</text>
+<text x="480" y="332" class="t t-s t-mono t-m">Argument of type '{ estado: "inactiva"; }'</text>
+<text x="480" y="348" class="t t-s t-mono t-m">is not assignable to parameter of type 'never'.</text>
+<text x="20" y="388" class="t t-s t-m">La regla: lo que llega al default es lo que el código todavía no atiende. Si no llega nada (never), están todos los casos.</text>
+</svg></div><figcaption><b>Cómo cada <code>case</code> le quita un miembro a la unión hasta llegar a <code>never</code>.</b> Arriba, dos columnas. A la izquierda, el tipo con tres estados: entra <code>cargando | exito | error</code>, el <code>case 'cargando'</code> se lleva el primero, el <code>case 'exito'</code> el segundo, el <code>case 'error'</code> el tercero, y al <code>default</code> llega <code>never</code>: <code>noDeberiaPasar(e)</code> compila (marca verde). A la derecha, el mismo <code>switch</code> después de agregar <code>inactiva</code> al tipo: los tres <code>case</code> se llevan lo mismo, al <code>default</code> llega <code>{ estado: "inactiva" }</code> y la llamada falla con <code>TS2345</code> (marca naranja). Abajo, la regla: lo que llega al <code>default</code> es lo que el código todavía no atiende.</figcaption></figure><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Agrega un estado y deja que el compilador encuentre lo que falta</h3></div><p>Vas a correr la máquina de estados del proyecto, a ver los errores de los archivos que fallan a propósito y a romper tú mismo la exhaustividad. Necesitas el proyecto <code>tareas-ts</code> con <code>npm install</code> hecho, como en el capítulo 1. Desde la carpeta <code>tareas-ts</code>:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>node cap05-uniones/demo.ts</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap05-uniones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap05-uniones/tsconfig.error.json</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Lee la salida de <code>demo.ts</code>: las cuatro últimas líneas son la máquina de estados (cargando, falla, se pide otra vez, llegan las tareas).</span></li><li><span><code>npx tsc -p cap05-uniones</code> no debería imprimir nada. Lee los seis errores del tercer comando y busca en cada archivo <code>-error.ts</code> la línea que señalan.</span></li><li><span>Abre <code>cap05-uniones/tipos.ts</code> y agrega una línea a <code>EstadoPeticion</code>, antes de <code>cargando</code>: <code>| { estado: 'inactiva' }</code>. Guarda y vuelve a correr <code>npx tsc -p cap05-uniones</code>.</span></li><li><span>Agrega en <code>describir()</code>, en <code>cap05-uniones/estado.ts</code>, el caso que falta (<code>case 'inactiva': return 'Todavía no se pidió nada';</code>) y corre <code>tsc</code> otra vez. Al terminar, deshaz los dos cambios.</span></li></ol><p><b>Qué observar:</b> después del paso 3, <code>tsc</code> marca <code>estado.ts</code> en la línea del <code>default</code> de <code>describir()</code> con <code>TS2345: Argument of type '{ estado: "inactiva"; }' is not assignable to parameter of type 'never'</code>. No marca <code>transicion()</code>, porque esa función hace el <code>switch</code> sobre los eventos, no sobre los estados: el compilador señala solo los lugares que de verdad dependen del tipo que cambió. Con el <code>case</code> agregado, vuelve a no imprimir nada. Es el mismo error que muestra el laboratorio al marcar «agregar <code>inactiva</code> al tipo».</p></div><div class="caso"><b>Un caso real</b><p>Las bibliotecas que piden datos al servidor desde el navegador usan exactamente este modelo. TanStack Query, una de las más usadas en React, Vue, Solid y Svelte, devuelve de cada consulta un campo <code>status</code> que vale <code>'pending'</code>, <code>'error'</code> o <code>'success'</code>, y su documentación lo dice así: una consulta solo puede estar en uno de esos estados en cada momento. También explica que TypeScript estrecha el tipo de <code>data</code> cuando el código ya revisó <code>pending</code> y <code>error</code>: el mismo estrechamiento por el discriminante de este capítulo, ahora en una biblioteca que usan millones de proyectos. El nombre de la idea viene de otra comunidad: «hacer imposibles los estados imposibles» es el título de una charla de Richard Feldman en elm-conf, sobre el lenguaje Elm, que tiene uniones etiquetadas y exhaustividad obligatoria desde su origen. Cómo se organiza el estado de una aplicación entera está en <a href="https://aaramirez.github.io/frontend/temario.html" target="_blank" rel="noopener">Frontend, cap. 4 «Estado»</a>.</p></div></section>
+<section><h2>El patrón Result con uniones discriminadas</h2><div class="prose"><p>Con las mismas piezas se arma una forma de manejar errores que no usa excepciones. Una función que puede fallar de una manera esperada (un JSON mal escrito, una tarea que no tiene <code>hecha</code>) normalmente lanza un <code>Error</code> con <code>throw</code>. El problema es que la firma no lo dice: <code>leerTareas(texto: string): Tarea[]</code> promete tareas, y nada obliga a quien la llama a escribir el <code>try</code>/<code>catch</code>. El error queda fuera del contrato.</p><p>El <b>patrón Result</b> (<i>Result pattern</i>) lo mete adentro: la función devuelve una unión discriminada con dos caminos, el bueno y el malo, y el discriminante es <code>ok</code>.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">type ResultadoLectura =</span>
+<span class="ln">  | { ok: true; tareas: Tarea[] }</span>
+<span class="ln">  | { ok: false; error: string };</span>
+<span class="ln"></span>
+<span class="ln">function leerTareas(texto: string): ResultadoLectura {</span>
+<span class="ln">  let datos: unknown;</span>
+<span class="ln">  try {</span>
+<span class="ln">    datos = JSON.parse(texto);</span>
+<span class="ln">  } catch {</span>
+<span class="ln">    return { ok: false, error: 'El texto no es JSON válido.' };</span>
+<span class="ln">  }</span>
+<span class="ln">  if (!Array.isArray(datos)) {</span>
+<span class="ln">    return { ok: false, error: 'Se esperaba una lista de tareas.' };</span>
+<span class="ln">  }</span>
+<span class="ln">  const tareas = datos.filter(esTarea);</span>
+<span class="ln">  if (tareas.length !== datos.length) {</span>
+<span class="ln">    return { ok: false, error: `${datos.length - tareas.length} elemento(s) no son tareas.` };</span>
+<span class="ln">  }</span>
+<span class="ln">  return { ok: true, tareas };</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Quien la llama no puede llegar a las tareas sin pasar por <code>ok</code>, porque <code>tareas</code> solo existe en uno de los miembros:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const r = leerTareas(texto);</span>
+<span class="ln">if (r.ok) {</span>
+<span class="ln">  mostrar(r.tareas);        // aquí existe r.tareas</span>
+<span class="ln">} else {</span>
+<span class="ln">  avisar(r.error);          // y aquí, r.error</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Si intenta leer el resultado sin preguntar, el compilador lo detiene con el mismo <code>TS2339</code> de la sección anterior. Así, la posibilidad de fallar es parte del tipo, igual que el estado de la petición, y la decisión de qué hacer con el error deja de ser opcional. En el proyecto, <code>cap05-uniones/guardas.ts</code> tiene <code>esTarea</code> y <code>leerTareas</code>, y <code>demo.ts</code> la usa dos veces: con <code>datos/tareas.json</code>, que se lee bien, y con un JSON de «Regar las plantas» sin el campo <code>hecha</code>, que vuelve con <code>1 elemento(s) no son tareas.</code></p></div><figure class="fig fig-comparacion" id="05-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="El mismo error con excepción y con Result. Arriba, con throw: la firma leerTareas(texto): Tarea[] no menciona el error; cuando el JSON está mal, la excepción salta por encima de quien llamó y, si nadie escribió un catch, detiene el programa. Abajo, con Result: la firma leerTareas(texto): ResultadoLectura muestra dos vías, ok: true con tareas y ok: false con error; quien llama elige una vía con if (r.ok) y el compilador no lo deja leer tareas sin elegir.">
+<defs>
+<marker id="f05d6-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f05d6-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<text x="20" y="30" class="t t-b">Con una excepción</text>
+<text x="170" y="30" class="t t-s t-m">la firma no dice que puede fallar</text>
+<rect x="20" y="66" width="150" height="44" rx="8" class="caja"/>
+<text x="95" y="93" class="t t-s" text-anchor="middle">quien llama</text>
+<path d="M170 88H226" class="ln" marker-end="url(#f05d6-a)"/>
+<rect x="230" y="66" width="250" height="44" rx="8" class="c-tra"/>
+<text x="355" y="93" class="t t-s t-mono k-tra" text-anchor="middle">leerTareas(texto): Tarea[]</text>
+<path d="M480 88H536" class="ln" marker-end="url(#f05d6-a)"/>
+<rect x="540" y="66" width="130" height="44" rx="8" class="caja"/>
+<text x="605" y="93" class="t t-s" text-anchor="middle">mostrar(tareas)</text>
+<path d="M355 66C355 30 120 26 60 60" class="ln" style="stroke:var(--warm);stroke-width:2" marker-end="url(#f05d6-w)"/>
+<text x="368" y="56" class="t t-s t-b" style="fill:var(--warm)">throw: JSON mal escrito</text>
+<rect x="700" y="58" width="180" height="64" rx="8" class="caja"/>
+<text x="790" y="82" class="t t-s" text-anchor="middle">¿hay un catch?</text>
+<text x="790" y="100" class="t t-s t-m" text-anchor="middle">si no: el programa</text>
+<text x="790" y="112" class="t t-s t-m" text-anchor="middle">se detiene</text>
+<text x="20" y="140" class="t t-s t-m">Nada obliga a escribir el try/catch: el error queda fuera del contrato de la función.</text>
+<path d="M20 162H880" class="ln ln-d"/>
+<text x="20" y="194" class="t t-b">Con Result</text>
+<text x="120" y="194" class="t t-s t-m">la firma muestra los dos caminos</text>
+<rect x="20" y="246" width="150" height="44" rx="8" class="caja"/>
+<text x="95" y="273" class="t t-s" text-anchor="middle">quien llama</text>
+<path d="M170 268H226" class="ln" marker-end="url(#f05d6-a)"/>
+<rect x="230" y="236" width="250" height="64" rx="8" class="c-tra"/>
+<text x="355" y="262" class="t t-s t-mono k-tra" text-anchor="middle">leerTareas(texto)</text>
+<text x="355" y="282" class="t t-s t-mono k-tra" text-anchor="middle">: ResultadoLectura</text>
+<path d="M480 268H530" class="ln" marker-end="url(#f05d6-a)"/>
+<path d="M534 248L584 268L534 288L484 268Z" class="caja" transform="translate(50 0)"/>
+<text x="584" y="272" class="t t-xs t-mono" text-anchor="middle">r.ok</text>
+<path d="M634 268C650 268 650 226 676 226" class="ln" marker-end="url(#f05d6-a)"/>
+<path d="M634 268C650 268 650 310 676 310" class="ln" marker-end="url(#f05d6-a)"/>
+<rect x="680" y="206" width="200" height="40" rx="8" class="c-apl"/>
+<text x="780" y="224" class="t t-s t-mono k-apl" text-anchor="middle">ok: true</text>
+<text x="780" y="239" class="t t-s t-mono" text-anchor="middle">r.tareas</text>
+<rect x="680" y="290" width="200" height="40" rx="8" class="d-sis"/>
+<text x="780" y="308" class="t t-s t-mono k-sis" text-anchor="middle">ok: false</text>
+<text x="780" y="323" class="t t-s t-mono" text-anchor="middle">r.error</text>
+<text x="20" y="364" class="t t-s t-m">Sin el if (r.ok), leer r.tareas no compila (TS2339): el error es parte del tipo y la decisión deja de ser opcional.</text>
+</svg></div><figcaption><b>El mismo error, con excepción y con Result.</b> Arriba, la versión con <code>throw</code>: la firma <code>leerTareas(texto): Tarea[]</code> no menciona el error; cuando el JSON está mal, la excepción salta por encima de quien llamó (la flecha curva) y, si nadie escribió un <code>catch</code>, detiene el programa. Abajo, la versión con Result: la firma <code>leerTareas(texto): ResultadoLectura</code> muestra los dos caminos como dos vías paralelas, <code>ok: true</code> con <code>tareas</code> y <code>ok: false</code> con <code>error</code>; quien llama tiene que elegir una vía con <code>if (r.ok)</code> antes de seguir, y el compilador no lo deja leer <code>tareas</code> sin elegir.</figcaption></figure><div class="prose"><p>El patrón no es de TypeScript: lenguajes como Rust (<code>Result&lt;T, E&gt;</code>), Haskell, OCaml y Swift lo tienen en su biblioteca estándar, y en el ecosistema de TypeScript hay bibliotecas que lo traen listo, como neverthrow. Cuándo conviene una excepción y cuándo un Result, cómo se clasifican los errores esperados e inesperados y cómo se ve en otros lenguajes está en <a href="https://aaramirez.github.io/desarrollo-de-aplicaciones/temario.html" target="_blank" rel="noopener">Ingeniería de software, cap. 7 «Manejo de errores: excepciones y el patrón Result»</a>. Aquí importa la parte de los tipos: un Result es una unión discriminada más, y por eso el compilador puede obligar a mirar los dos caminos. En el capítulo 6, el mismo tipo se vuelve genérico, <code>Resultado&lt;T, E&gt;</code>, para servir con cualquier valor y cualquier error.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Hacer imposibles los estados imposibles.</b> El problema era que los valores de JavaScript pueden ser varias cosas (un número o un texto, una tarea o nada, una petición que carga, termina o falla), y que modelarlas con campos opcionales sueltos deja escribir combinaciones sin sentido que el código tiene que adivinar cómo mostrar. TypeScript responde con tres piezas que trabajan juntas. Las uniones dicen cuáles son las alternativas. El estrechamiento lee las comprobaciones que ya hacía JavaScript (<code>typeof</code>, <code>in</code>, <code>instanceof</code>, una igualdad, una guarda propia) y sigue cada rama para saber qué alternativa queda en cada punto. Y las uniones discriminadas le dan a cada estado solo sus datos, con un campo que dice cuál es, de modo que las combinaciones imposibles no se pueden escribir y, con <code>never</code> en el <code>default</code>, un estado nuevo sin atender no compila. El mismo molde sirve para el estado de una petición y para el resultado de una operación que puede fallar. En el capítulo siguiente, los genéricos permiten escribir ese molde una sola vez para cualquier tipo de dato.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué se puede hacer con un valor de tipo <code>string | number</code> sin estrecharlo?</summary><p>Solo lo que tienen los dos miembros, como <code>toString()</code>. Para usar <code>toUpperCase()</code> o <code>toFixed()</code> hay que estrechar primero, por ejemplo con <code>typeof</code>.</p></details><details><summary>¿Por qué la intersección de dos tipos de objeto tiene más propiedades y la unión, menos?</summary><p>Un valor de <code>A &amp; B</code> tiene que cumplir las dos formas, así que tiene todas las propiedades; uno de <code>A | B</code> puede ser de cualquiera de las dos, así que solo se pueden usar las comunes. La intersección tiene menos valores y más propiedades; la unión, más valores y menos propiedades.</p></details><details><summary>¿Por qué <code>typeof x === 'object'</code> no basta para usar <code>x.length</code> cuando <code>x</code> puede ser <code>null</code>?</summary><p>Porque en JavaScript <code>typeof null</code> es <code>'object'</code>. La rama verdadera conserva <code>null</code>, y <code>tsc</code> responde con <code>TS18047: 'x' is possibly 'null'</code>.</p></details><details><summary>¿Qué promete el tipo de retorno <code>x is Tarea</code> y qué no comprueba el compilador?</summary><p>Promete que, si la función devuelve <code>true</code>, el argumento es una <code>Tarea</code>, y el compilador estrecha el tipo en consecuencia. No comprueba que el cuerpo revise de verdad todos los campos: si la guarda revisa mal, el error pasa.</p></details><details><summary>¿Cuántas combinaciones permite <code>{ estado: 'cargando' | 'exito' | 'error'; tareas?: Tarea[]; error?: ErrorApi }</code> y cuántas tienen sentido?</summary><p>Doce (tres valores de <code>estado</code> por dos de <code>tareas</code> por dos de <code>error</code>), y solo tres tienen sentido: cargando, éxito con tareas y error. La unión discriminada permite exactamente esas tres.</p></details><details><summary>¿Para qué sirve <code>noDeberiaPasar(e)</code> en el <code>default</code> si nunca debería ejecutarse?</summary><p>Para que el compilador avise cuando el tipo crece: si se agrega un estado y falta su <code>case</code>, al <code>default</code> llega un valor que no es <code>never</code> y la llamada no compila (<code>TS2345</code>). El <code>throw</code> cubre el caso de un valor que llega desde afuera sin pasar por los tipos.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Por qué <code>typeof null</code> es <code>"object"</code> en JavaScript y por qué nunca se corrigió?<small>Pista: busca «typeof null history Brendan Eich».</small></li><li>¿Qué es un tipo suma (<i>sum type</i>) y por qué las uniones discriminadas se consideran uno?<small>Pista: busca «algebraic data types sum product types».</small></li><li>¿Qué hace el modificador <code>asserts</code> en una función como <code>function afirmarTarea(x: unknown): asserts x is Tarea</code>, y en qué se diferencia de una guarda?<small>Pista: busca «TypeScript assertion functions 3.7».</small></li><li>¿Qué es la opción <code>noFallthroughCasesInSwitch</code> de <code>tsconfig</code> y qué error evita?<small>Pista: busca «noFallthroughCasesInSwitch».</small></li><li>¿Cómo resuelven los lenguajes con coincidencia de patrones (Rust, Swift, Kotlin) la exhaustividad sin una función como <code>noDeberiaPasar</code>?<small>Pista: busca «Rust match exhaustive», «Kotlin sealed class when».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html" target="_blank" rel="noopener">Narrowing <small>el capítulo del manual oficial sobre estrechamiento, guardas, uniones discriminadas y exhaustividad con <code>never</code>, en inglés</small></a><a class="vid" href="https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-0.html" target="_blank" rel="noopener">TypeScript 2.0: control flow based type analysis, tagged union types y never <small>las notas de la versión que trajo las tres piezas de este capítulo, en inglés</small></a><a class="vid" href="https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-5.html" target="_blank" rel="noopener">TypeScript 5.5: inferred type predicates <small>las notas de la versión que infiere las guardas de funciones como <code>t =&gt; t !== null</code>, en inglés</small></a><a class="vid" href="https://tanstack.com/query/latest/docs/framework/react/guides/queries" target="_blank" rel="noopener">Queries <small>la guía de TanStack Query con los estados <code>pending</code>, <code>error</code> y <code>success</code>, en inglés</small></a><a class="vid" href="https://www.youtube.com/watch?v=IcgmSRJHu_8" target="_blank" rel="noopener">"Making Impossible States Impossible" by Richard Feldman <small>la charla de elm-conf que le puso nombre a la idea, en video, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="05-lab-1"]');
+  const $=s=>raiz.querySelector(s);
+/*VERIFICADOR*/
+const V=(function(){
+  // Miembros posibles de las uniones, con lo que tiene cada uno.
+  const M={
+    'string':{obj:false,props:['toUpperCase','length']},
+    'number':{obj:false,props:['toFixed']},
+    'Tarea[]':{obj:true,props:['length']},
+    'Tarea':{obj:true,props:['titulo']},
+    'Date':{obj:true,props:['getTime']},
+    'null':{nulo:true,props:[]},
+    'undefined':{nulo:true,props:[]}
+  };
+  // Cada declaración, con sus miembros en el orden en que tsc los imprime.
+  const DECL={
+    p1:{texto:'string | number',miembros:['string','number'],guardas:['tstr','tobj','nul','truthy']},
+    p2:{texto:'Tarea | Tarea[] | null',miembros:['Tarea[]','Tarea','null'],guardas:['tstr','tobj','nul','arr','in','truthy']},
+    p3:{texto:'string | Tarea | undefined',miembros:['string','Tarea','undefined'],guardas:['tstr','tobj','und','in','truthy']},
+    p4:{texto:'Date | string',miembros:['string','Date'],guardas:['tstr','tobj','und','date','truthy']}
+  };
+  const GUARDA={
+    tstr:{texto:'typeof valor === "string"',si:m=>m==='string'},
+    tobj:{texto:'typeof valor === "object"',si:m=>!!M[m].obj||m==='null'},
+    nul:{texto:'valor === null',si:m=>m==='null'},
+    und:{texto:'valor === undefined',si:m=>m==='undefined'},
+    arr:{texto:'Array.isArray(valor)',si:m=>m==='Tarea[]'},
+    date:{texto:'valor instanceof Date',si:m=>m==='Date'},
+    in:{texto:'"titulo" in valor',si:m=>!!M[m].obj&&M[m].props.includes('titulo')},
+    // La veracidad no parte la unión en dos: '' y 0 son falsos, así que string y number quedan en las dos ramas.
+    truthy:{texto:'valor',si:m=>!M[m].nulo,no:m=>!M[m].obj}
+  };
+  // Las sugerencias «Did you mean...?» de tsc para un solo tipo (String tiene el viejo método fixed()).
+  const SUG={'string':{toFixed:'fixed'}};
+  const OP={upper:'toUpperCase()',fixed:'toFixed(2)',titulo:'titulo',length:'length',time:'getTime()'};
+  const tipo=l=>l.length?l.join(' | '):'never';
+  function posible(nulos,linea,col){
+    const n=nulos.includes('null'),u=nulos.includes('undefined');
+    if(n&&u)return {linea,col,codigo:'TS18049',msg:"'valor' is possibly 'null' or 'undefined'."};
+    if(n)return {linea,col,codigo:'TS18047',msg:"'valor' is possibly 'null'."};
+    return {linea,col,codigo:'TS18048',msg:"'valor' is possibly 'undefined'."};
+  }
+  // Los errores de usar valor.<op> cuando valor tiene los miembros de la lista l.
+  function usar(l,op,linea){
+    const p=OP[op].replace('()','').replace('(2)','');
+    if(!l.length)return [{linea,col:9,codigo:'TS2339',msg:"Property '"+p+"' does not exist on type 'never'."}];
+    const d=[],nulos=l.filter(m=>M[m].nulo),resto=l.filter(m=>!M[m].nulo);
+    if(nulos.length)d.push(posible(nulos,linea,3));
+    const faltan=resto.filter(m=>!M[m].props.includes(p));
+    if(resto.length===1&&faltan.length&&SUG[resto[0]]&&SUG[resto[0]][p]){
+      d.push({linea,col:9,codigo:'TS2551',msg:"Property '"+p+"' does not exist on type '"+resto[0]+"'. Did you mean '"+SUG[resto[0]][p]+"'?"});
+    }else if(resto.length&&faltan.length){
+      let msg="Property '"+p+"' does not exist on type '"+tipo(resto)+"'.";
+      if(resto.length>1)msg+="\nProperty '"+p+"' does not exist on type '"+faltan[0]+"'.";
+      d.push({linea,col:9,codigo:'TS2339',msg});
+    }
+    return d;
+  }
+  function analizar(dk,gk,op){
+    const D=DECL[dk],G=GUARDA[gk];
+    const si=D.miembros.filter(G.si),no=D.miembros.filter(G.no||(m=>!G.si(m)));
+    const guardaDiag=[];
+    if(gk==='in'){
+      const resto=D.miembros.filter(m=>!M[m].nulo),prim=resto.filter(m=>!M[m].obj),nulos=D.miembros.filter(m=>M[m].nulo);
+      if(prim.length)guardaDiag.push({linea:4,col:17,codigo:'TS2322',msg:"Type '"+tipo(resto)+"' is not assignable to type 'object'."+(resto.length>1?"\nType '"+prim[0]+"' is not assignable to type 'object'.":'')});
+      if(nulos.length)guardaDiag.push(posible(nulos,4,17));
+    }
+    return {si,no,tipoSi:tipo(si),tipoNo:tipo(no),guardaDiag,siDiag:usar(si,op,6),noDiag:usar(no,op,9)};
+  }
+  return {M,DECL,GUARDA,OP,analizar};
+})();
+/*FIN-VERIFICADOR*/
+  let dk='p1',gk='tstr',op='upper';
+  function botones(cont,items,actual,alElegir){
+    cont.textContent='';
+    items.forEach(([k,txt,ok])=>{
+      const b=document.createElement('button');b.type='button';b.textContent=txt;b.dataset.k=k;
+      b.setAttribute('aria-pressed',k===actual?'true':'false');
+      if(ok===false)b.disabled=true;
+      b.addEventListener('click',()=>alElegir(k));
+      cont.appendChild(b);
+    });
+  }
+  function chips(cont,l,todos){
+    cont.textContent='';
+    if(!l.length){const s=document.createElement('span');s.className='t51-chip t51-nunca';s.textContent='never';cont.appendChild(s);return;}
+    l.forEach(m=>{const s=document.createElement('span');s.className='t51-chip';s.textContent=m;cont.appendChild(s);});
+  }
+  function pintar(){
+    const D=V.DECL[dk];
+    if(!D.guardas.includes(gk))gk=D.guardas[0];
+    botones($('#t51-decl'),Object.keys(V.DECL).map(k=>[k,V.DECL[k].texto]),dk,k=>{dk=k;pintar();});
+    botones($('#t51-guarda'),Object.keys(V.GUARDA).map(k=>[k,V.GUARDA[k].texto,D.guardas.includes(k)]),gk,k=>{gk=k;pintar();});
+    botones($('#t51-op'),Object.keys(V.OP).map(k=>[k,'valor.'+V.OP[k]]),op,k=>{op=k;pintar();});
+    const r=V.analizar(dk,gk,op);
+    chips($('#t51-todos'),D.miembros);chips($('#t51-csi'),r.si);chips($('#t51-cno'),r.no);
+    const marca=d=>d.length?'<span class="t51-mal">  ✖ '+d.map(x=>x.codigo).join(', ')+'</span>':'<span class="t51-ok">  ✔</span>';
+    const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    const usar='valor.'+V.OP[op]+';';
+    const lineas=[
+      '<span class="t51-com">// tareas.ts</span>',
+      'interface Tarea { id: number; titulo: string; hecha: boolean }',
+      'declare const valor: '+esc(D.texto)+';',
+      'if ('+esc(V.GUARDA[gk].texto)+') {'+(r.guardaDiag.length?'<span class="t51-mal">  ✖ '+r.guardaDiag.map(x=>x.codigo).join(', ')+'</span>':''),
+      '  <span class="t51-com">// aquí valor es: '+esc(r.tipoSi)+'</span>',
+      '  '+usar+marca(r.siDiag),
+      '} else {',
+      '  <span class="t51-com">// aquí valor es: '+esc(r.tipoNo)+'</span>',
+      '  '+usar+marca(r.noDiag),
+      '}'
+    ];
+    $('#t51-cod').innerHTML=lineas.map((l,i)=>'<span class="t51-com">'+String(i+1).padStart(2,' ')+'</span>  '+l).join('\n');
+    const todos=[...r.guardaDiag,...r.siDiag,...r.noDiag];
+    $('#t51-err').textContent=todos.length?todos.map(d=>'tareas.ts('+d.linea+','+d.col+'): error '+d.codigo+': '+d.msg.replace(/\n/g,'\n  ')).join('\n'):'tsc no encuentra errores.';
+    $('#t51-err').classList.toggle('t51-limpio',!todos.length);
+    let t='';
+    if(!r.si.length)t+='La rama del if queda en never: con esta declaración, esa condición nunca es verdadera y el código de adentro no puede correr. ';
+    if(!r.no.length)t+='La rama del else queda en never: la condición siempre es verdadera. ';
+    if(gk==='tobj'&&D.miembros.includes('null'))t+='Ojo: typeof null es "object" (un error histórico de JavaScript), así que null se va con los objetos a la rama del if. ';
+    if(gk==='truthy'&&r.no.some(m=>m==='string'||m==='number'))t+='En el else siguen string y number: el texto vacío y el 0 también son falsos, así que la condición no los descarta. ';
+    if(gk==='in'&&r.guardaDiag.length)t+='El operador in solo acepta objetos: tsc rechaza la condición misma mientras valor pueda ser '+(D.miembros.includes('string')?'un string o ':'')+(D.miembros.includes('null')?'null':'undefined')+'. ';
+    if(!todos.length)t+='Sin errores: en cada rama, valor.'+V.OP[op]+' existe en todos los tipos que quedan.';
+    else if(!r.siDiag.length&&r.noDiag.length)t+='En la rama del if la operación es válida; en el else, no: el compilador sigue cada rama por separado.';
+    else if(r.siDiag.length&&!r.noDiag.length)t+='En el else la operación es válida; en la rama del if, no.';
+    else t+='Cada error de la lista es uno de los que imprime tsc para este código, con su línea y su columna.';
+    $('#t51-out').textContent=t;
+  }
+  pintar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="05-lab-2"]');
+  const $=s=>raiz.querySelector(s);
+/*VERIFICADOR*/
+const V=(function(){
+  const MIEMBRO={
+    inactiva:'{ estado: "inactiva"; }',
+    cargando:'{ estado: "cargando"; }',
+    exito:'{ estado: "exito"; tareas: Tarea[]; }',
+    error:'{ estado: "error"; error: ErrorApi; }'
+  };
+  const FUENTE={inactiva:"  | { estado: 'inactiva' }",cargando:"  | { estado: 'cargando' }",exito:"  | { estado: 'exito'; tareas: Tarea[] }",error:"  | { estado: 'error'; error: ErrorApi };"};
+  const CUERPO={inactiva:"'Todavía no se pidió nada'",cargando:"'Cargando tareas…'",exito:'`${e.tareas.length} tareas`',error:'`No se pudo cargar: ${e.error.mensaje}`'};
+  const ORDEN=['inactiva','cargando','exito','error'];
+  // El switch de describir(): qué queda para el default y qué dice tsc.
+  function exhaustivo(conInactiva,casos){
+    const miembros=ORDEN.filter(k=>k!=='inactiva'||conInactiva);
+    const lineas=['// estado.ts','interface Tarea { id: number; titulo: string; hecha: boolean }','interface ErrorApi { mensaje: string; traceId: string }','declare function noDeberiaPasar(valor: never): never;','type EstadoPeticion ='];
+    miembros.forEach(k=>lineas.push(FUENTE[k]));
+    lineas.push('export function describir(e: EstadoPeticion): string {','  switch (e.estado) {');
+    const diags=[];
+    const presentes=ORDEN.filter(k=>casos.has(k));
+    if(!presentes.length)lineas.push('');
+    presentes.forEach(k=>{
+      lineas.push("    case '"+k+"':");
+      if(k==='inactiva'&&!conInactiva)diags.push({linea:lineas.length,col:10,codigo:'TS2678',msg:"Type '\"inactiva\"' is not comparable to type '\"cargando\" | \"error\" | \"exito\"'."});
+      lineas.push('      return '+CUERPO[k]+';');
+    });
+    lineas.push('    default:','      return noDeberiaPasar(e);','  }','}');
+    const quedan=miembros.filter(k=>!casos.has(k));
+    if(quedan.length){
+      const arg=quedan.length===miembros.length?'EstadoPeticion':quedan.map(k=>MIEMBRO[k]).join(' | ');
+      let msg="Argument of type '"+arg+"' is not assignable to parameter of type 'never'.";
+      if(quedan.length>1)msg+="\nType '"+MIEMBRO[quedan[0]]+"' is not assignable to type 'never'.";
+      diags.push({linea:lineas.length-2,col:29,codigo:'TS2345',msg});
+    }
+    return {miembros,quedan,lineas,diags};
+  }
+  // Un objeto literal { estado, tareas?, error? } asignado a EstadoPeticion (sin inactiva).
+  const PERMITE={cargando:[],exito:['tareas'],error:['error']};
+  function literal(estado,conTareas,conError){
+    const campos=[];if(conTareas)campos.push('tareas');if(conError)campos.push('error');
+    const sobra=campos.find(c=>!PERMITE[estado].includes(c));
+    if(sobra)return [{codigo:'TS2353',msg:"Object literal may only specify known properties, and '"+sobra+"' does not exist in type '"+MIEMBRO[estado]+"'."}];
+    const falta=PERMITE[estado].find(c=>!campos.includes(c));
+    if(falta)return [{codigo:'TS2322',msg:"Type '{ estado: \""+estado+"\"; }' is not assignable to type 'EstadoPeticion'.\nProperty '"+falta+"' is missing in type '{ estado: \""+estado+"\"; }' but required in type '"+MIEMBRO[estado]+"'."}];
+    return [];
+  }
+  return {exhaustivo,literal};
+})();
+/*FIN-VERIFICADOR*/
+  const TAREAS=[{id:1,titulo:'Comprar pan',hecha:false},{id:2,titulo:'Pagar la luz',hecha:true},{id:3,titulo:'Llamar a la abuela',hecha:false}];
+  const ERR={mensaje:'el servidor no responde',traceId:'7c1e0a93f25b4d68'};
+  let estado,conIna=false;
+  const out=$('#t52-out');
+  function inicial(){return conIna?{estado:'inactiva'}:{estado:'cargando'};}
+  function texto(e){
+    if(e.estado==='exito')return "{\n  estado: 'exito',\n  tareas: [ …3 tareas ]\n}";
+    if(e.estado==='error')return "{\n  estado: 'error',\n  error: {\n    mensaje: '"+e.error.mensaje+"',\n    traceId: '"+e.error.traceId+"'\n  }\n}";
+    return "{ estado: '"+e.estado+"' }";
+  }
+  function describir(e){
+    switch(e.estado){
+      case 'inactiva':return 'Todavía no se pidió nada. [Cargar tareas]';
+      case 'cargando':return 'Cargando tareas… (indicador girando)';
+      case 'exito':return '☐ Comprar pan\n☑ Pagar la luz\n☐ Llamar a la abuela\n3 tareas, 2 pendientes';
+      case 'error':return 'No se pudo cargar: '+e.error.mensaje+'\n(traceId '+e.error.traceId+') [Reintentar]';
+    }
+  }
+  function pintarMaq(){
+    raiz.querySelectorAll('.t52-est').forEach(n=>{n.classList.toggle('t52-ahora',n.dataset.e===estado.estado);if(n.dataset.e==='inactiva')n.classList.toggle('t52-oculto',!conIna);});
+    raiz.querySelector('[data-f="1"]').classList.toggle('t52-oculto',!conIna);
+    $('#t52-valor').textContent=texto(estado);
+    $('#t52-pantalla').textContent=describir(estado);
+  }
+  function log(t,ignorado){const li=document.createElement('li');li.textContent=t;if(ignorado)li.style.color='var(--muted)';$('#t52-log').appendChild(li);li.scrollIntoView({block:'nearest'});}
+  function evento(tipo){
+    const antes=estado.estado;
+    if(tipo==='pedir')estado={estado:'cargando'};
+    else if(antes!=='cargando'){log(tipo+' → ignorado: no se esperaba respuesta en '+antes,true);out.textContent='El evento se ignora: solo se espera una respuesta en el estado cargando. En el código, transicion() pregunta actual.estado === \'cargando\' antes de cambiar.';pintarMaq();return;}
+    else if(tipo==='llego')estado={estado:'exito',tareas:TAREAS};
+    else estado={estado:'error',error:ERR};
+    log(tipo+': '+antes+' → '+estado.estado);
+    out.textContent=estado.estado==='exito'?'Éxito: solo en este estado existe tareas, y la pantalla puede listarlas sin preguntar si están.':estado.estado==='error'?'Error: solo en este estado existe error, con su mensaje y su traceId. tareas no existe aquí, y el compilador no deja leerla.':'Cargando: el valor no trae ni tareas ni error. No hay nada que mostrar todavía, y el tipo lo dice.';
+    pintarMaq();
+  }
+  function reiniciar(){estado=inicial();$('#t52-log').textContent='';pintarMaq();}
+  $('#t52-pedir').addEventListener('click',()=>evento('pedir'));
+  $('#t52-llego').addEventListener('click',()=>evento('llego'));
+  $('#t52-fallo').addEventListener('click',()=>evento('fallo'));
+  $('#t52-rein').addEventListener('click',()=>{reiniciar();out.textContent='Estado inicial: '+estado.estado+'.';});
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  function pintarSwitch(){
+    const casos=new Set([...raiz.querySelectorAll('#t52-casos input')].filter(i=>i.checked).map(i=>i.dataset.c));
+    const r=V.exhaustivo(conIna,casos);
+    const malas=new Map();r.diags.forEach(d=>malas.set(d.linea,(malas.get(d.linea)||[]).concat(d.codigo)));
+    $('#t52-cod').innerHTML=r.lineas.map((l,i)=>{
+      const n=i+1;let h=esc(l);
+      if(n===1)h='<span class="t52-com">'+h+'</span>';
+      if(malas.has(n))h+='<span class="t52-mal">  ✖ '+malas.get(n).join(', ')+'</span>';
+      if(l.includes('noDeberiaPasar(e)')&&!r.quedan.length)h+='<span class="t52-ok">  ✔ aquí e es never</span>';
+      return '<span class="t52-com">'+String(n).padStart(2,' ')+'</span>  '+h;
+    }).join('\n');
+    $('#t52-err2').textContent=r.diags.length?r.diags.map(d=>'estado.ts('+d.linea+','+d.col+'): error '+d.codigo+': '+d.msg.replace(/\n/g,'\n  ')).join('\n'):'tsc no encuentra errores: cada miembro de la unión tiene su case y al default solo llega never.';
+    $('#t52-err2').classList.toggle('t52-limpio',!r.diags.length);
+    return r;
+  }
+  function pintarLiteral(){
+    const est=raiz.querySelector('#t52-lit-est [aria-pressed="true"]').dataset.e;
+    const t=$('#t52-lit-t').checked,e=$('#t52-lit-e').checked;
+    const lit="{ estado: '"+est+"'"+(t?', tareas: lista':'')+(e?', error: falla':'')+' }';
+    $('#t52-bolsa').textContent='interface EstadoBolsa {\n  estado: \'cargando\' | \'exito\' | \'error\';\n  tareas?: Tarea[];\n  error?: ErrorApi;\n}\nconst b: EstadoBolsa = '+lit+';\n\n✔ La bolsa acepta las 12 combinaciones, también las que no tienen sentido.';
+    const d=V.literal(est,t,e);
+    let n=0;['cargando','exito','error'].forEach(x=>[0,1].forEach(a=>[0,1].forEach(b=>{if(!V.literal(x,a,b).length)n++;})));
+    $('#t52-union').textContent='const u: EstadoPeticion = '+lit+';\n\n'+(d.length?'✖ error '+d[0].codigo+': '+d[0].msg:'✔ Aceptado.')+'\n\nLa unión acepta '+n+' de las 12 combinaciones: una por estado.';
+    return d;
+  }
+  raiz.querySelectorAll('#t52-casos input').forEach(i=>i.addEventListener('change',()=>{
+    const r=pintarSwitch();
+    out.textContent=r.quedan.length?'Al default llegan los estados sin case: '+r.quedan.join(', ')+'. Como noDeberiaPasar solo acepta never, tsc marca el error antes de ejecutar nada.':'Todos los estados tienen su case: al default solo llega never y el código compila.';
+  }));
+  $('#t52-tipo-ina').addEventListener('change',ev=>{
+    conIna=ev.target.checked;reiniciar();const r=pintarSwitch();
+    out.textContent=conIna?(r.quedan.includes('inactiva')?'Agregaste un estado al tipo y no tocaste el switch: tsc marca el default de describir() con el miembro que falta. Así encuentra cada switch que hay que actualizar en todo el proyecto.':'El tipo tiene inactiva y el switch ya la atiende.'):(r.diags.some(d=>d.codigo==='TS2678')?'El case \'inactiva\' sobra: ese valor no está en el tipo, y tsc avisa con TS2678.':'Volviste a los tres estados.');
+  });
+  $('#t52-lit-est').addEventListener('click',ev=>{
+    const b=ev.target.closest('button');if(!b)return;
+    $('#t52-lit-est').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
+    const d=pintarLiteral();out.textContent=d.length?'La unión discriminada rechaza esta combinación: el valor de estado decide qué campos van.':'La unión acepta esta combinación: es la única que tiene sentido para ese estado.';
+  });
+  ['#t52-lit-t','#t52-lit-e'].forEach(s=>$(s).addEventListener('change',()=>{const d=pintarLiteral();out.textContent=d.length?'La bolsa la acepta; la unión la rechaza con el mensaje de tsc.':'Las dos la aceptan: es un estado posible.';}));
+  reiniciar();pintarSwitch();pintarLiteral();
+  out.textContent='Envía eventos a la máquina, cambia el tipo y los case del switch, o arma un estado a mano.';
+})();
+</script>
+</body>
+</html>

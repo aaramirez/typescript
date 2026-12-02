@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tipado estructural · TypeScript · TypeScript</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Por qué JavaScript necesitó tipos, cómo funciona el sistema de tipos de TypeScript y cómo ganó en el frontend y en el backend, con laboratorios donde el compilador responde mientras escribes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="tipado-estructural">
+<header class="topbar"><a class="brand" href="index.html">Type<b>Script</b></a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 04 DE 12</span><h1>Tipado estructural, interfaces y alias</h1><p class="lede">En Java o en C#, un objeto sirve donde se pide un tipo si su clase lo declara. En TypeScript basta con que tenga la forma: las propiedades que hacen falta, con los tipos que hacen falta. Este capítulo explica esa regla y sus consecuencias: cuándo usar interface y cuándo type, las propiedades opcionales y de solo lectura, la excepción que el compilador hace con los objetos literales y lo que significan private y # en una clase.</p></header>
+<section><div class="prose"><p>En el capítulo 3 le diste nombre a la forma de una tarea con <code>type Tarea = { id: number; titulo: string; hecha: boolean }</code>. Ahora aparece la pregunta que más sorprende a quien llega de Java o de C#: si en otra parte del programa hay un objeto que nadie declaró como <code>Tarea</code>, pero tiene esas tres propiedades, ¿sirve donde se pide una <code>Tarea</code>? En TypeScript, sí. Este capítulo explica por qué, qué reglas sigue el compilador para decidirlo y qué herramientas tienes para describir formas con precisión.</p></div></section>
+<section><h2>Nominal frente a estructural: si camina como pato</h2><div class="analogia"><b>Imagínalo así</b><p>Un enchufe de la pared no pregunta la marca del aparato: si la clavija tiene la forma correcta, entra, sea de una lámpara, de un cargador o de una licuadora. Una oficina con control de acceso funciona al revés: solo entra quien tiene la credencial emitida por la empresa, aunque otra persona sea idéntica y conozca el edificio. El primer sistema mira la forma; el segundo, el nombre registrado.</p></div><div class="prose"><p>En el <b>tipado nominal</b> (<i>nominal typing</i>), que usan Java, C# y la mayoría de los lenguajes con clases, un valor es compatible con un tipo si su clase lo declara: <code>class Recordatorio implements Tarea</code>. Dos clases con exactamente los mismos campos siguen siendo tipos distintos si nadie dijo que una es la otra. En el <b>tipado estructural</b> (<i>structural typing</i>), que usa TypeScript, un valor es compatible con un tipo si tiene su forma, aunque nadie lo haya declarado. Es la versión con compilador de un refrán que los programadores de JavaScript repiten desde hace años, el del <b>tipado de pato</b> (<i>duck typing</i>): si camina como pato y grazna como pato, es un pato.</p><p>El proyecto del capítulo lo muestra con un <code>Recordatorio</code>, que tiene una propiedad que la tarea no tiene:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export interface Tarea {</span>
+<span class="ln">  readonly id: number;</span>
+<span class="ln">  titulo: string;</span>
+<span class="ln">  hecha: boolean;</span>
+<span class="ln">  vence?: string;</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">export interface Recordatorio {</span>
+<span class="ln">  id: number;</span>
+<span class="ln">  titulo: string;</span>
+<span class="ln">  hecha: boolean;</span>
+<span class="ln">  aviso: string;             // una propiedad de más</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">export function describir(t: Tarea): string { /* ... */ }</span>
+<span class="ln"></span>
+<span class="ln">const abuela: Recordatorio = { id: 3, titulo: 'Llamar a la abuela', hecha: false, aviso: '18:00' };</span>
+<span class="ln">describir(abuela);           // sin error: tiene todo lo que una Tarea necesita</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>Recordatorio</code> no menciona a <code>Tarea</code> en ninguna parte, y <code>describir</code> lo acepta igual. Lo que el compilador comprueba es una sola regla: <b>para asignar un valor de tipo <code>Origen</code> a algo de tipo <code>Destino</code>, cada propiedad obligatoria de <code>Destino</code> tiene que estar en <code>Origen</code>, con un tipo compatible</b>. Las propiedades de más no molestan, porque <code>describir</code> no las va a usar. Las opcionales de <code>Destino</code> pueden faltar. Y cuando una propiedad es a su vez un objeto, la regla se aplica de nuevo, hacia adentro.</p></div><figure class="fig fig-comparacion" id="04-diagrama-1"><div class="lienzo"><svg viewBox="0 0 780 360" style="min-width:680px" role="img" aria-label="La misma pregunta en un lenguaje nominal y en TypeScript. A la izquierda, Java: la clase Recordatorio tiene los mismos campos que Tarea más aviso, pero no declara implements Tarea, y la flecha hacia describir está cortada con el error incompatible types; debajo, la misma clase con implements Tarea y la flecha verde. A la derecha, TypeScript: Recordatorio tampoco nombra a Tarea, pero el compilador compara las propiedades una por una, id, titulo y hecha presentes y vence opcional, y la flecha llega en verde; aviso sobra y no importa">
+<defs>
+<marker id="t4d1-v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker>
+<marker id="t4d1-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker>
+</defs>
+<text x="14" y="22" class="t t-xs t-b t-m">NOMINAL (JAVA, C#): MANDA EL NOMBRE</text>
+<text x="420" y="22" class="t t-xs t-b t-m">ESTRUCTURAL (TYPESCRIPT): MANDA LA FORMA</text>
+<line x1="400" y1="10" x2="400" y2="350" class="ln ln-d"/>
+
+<rect x="14" y="36" width="200" height="74" rx="8" class="caja"/>
+<text x="24" y="56" class="t t-s t-b t-mono">class Recordatorio</text>
+<text x="24" y="76" class="t t-xs t-mono">id, titulo, hecha, aviso</text>
+<text x="24" y="96" class="t t-xs t-m">SIN «IMPLEMENTS TAREA»</text>
+<path d="M216 72L290 72" class="ln s-apl" style="stroke-width:1.8" marker-end="url(#t4d1-r)"/>
+<line x1="246" y1="64" x2="260" y2="80" class="ln s-apl" style="stroke-width:2.2"/><line x1="260" y1="64" x2="246" y2="80" class="ln s-apl" style="stroke-width:2.2"/>
+<rect x="294" y="52" width="96" height="40" rx="8" class="c-red"/><text x="342" y="70" class="t t-xs t-mono" text-anchor="middle">describir</text><text x="342" y="84" class="t t-xs t-mono" text-anchor="middle">(Tarea t)</text>
+<text x="24" y="132" class="t t-xs k-apl t-mono">error: incompatible types</text>
+
+<rect x="14" y="160" width="200" height="74" rx="8" class="caja"/>
+<text x="24" y="180" class="t t-s t-b t-mono">class Recordatorio</text>
+<text x="24" y="200" class="t t-xs t-mono k-enl">implements Tarea</text>
+<text x="24" y="220" class="t t-xs t-mono">id, titulo, hecha, aviso</text>
+<path d="M216 196L290 196" class="ln s-enl" style="stroke-width:1.8" marker-end="url(#t4d1-v)"/>
+<rect x="294" y="176" width="96" height="40" rx="8" class="c-red"/><text x="342" y="194" class="t t-xs t-mono" text-anchor="middle">describir</text><text x="342" y="208" class="t t-xs t-mono" text-anchor="middle">(Tarea t)</text>
+<text x="24" y="262" class="t t-s t-m">Dos clases con los mismos campos</text>
+<text x="24" y="280" class="t t-s t-m">son tipos distintos si nadie</text>
+<text x="24" y="298" class="t t-s t-m">declaró la relación.</text>
+
+<rect x="420" y="36" width="160" height="150" rx="8" class="caja"/>
+<text x="432" y="56" class="t t-s t-b t-mono">Recordatorio</text>
+<text x="432" y="72" class="t t-xs t-m">NO NOMBRA A TAREA</text>
+<text x="432" y="96" class="t t-s t-mono">id: number</text>
+<text x="432" y="118" class="t t-s t-mono">titulo: string</text>
+<text x="432" y="140" class="t t-s t-mono">hecha: boolean</text>
+<text x="432" y="162" class="t t-s t-mono t-m">aviso: string</text>
+<rect x="620" y="36" width="150" height="150" rx="8" class="c-red"/>
+<text x="632" y="56" class="t t-s t-b t-mono">Tarea</text>
+<text x="632" y="72" class="t t-xs t-m">LO QUE PIDE DESCRIBIR</text>
+<text x="632" y="96" class="t t-s t-mono">id: number</text>
+<text x="632" y="118" class="t t-s t-mono">titulo: string</text>
+<text x="632" y="140" class="t t-s t-mono">hecha: boolean</text>
+<text x="632" y="162" class="t t-s t-mono">vence?: string</text>
+<path d="M556 92L616 92" class="ln s-enl" marker-end="url(#t4d1-v)"/>
+<path d="M566 114L616 114" class="ln s-enl" marker-end="url(#t4d1-v)"/>
+<path d="M566 136L616 136" class="ln s-enl" marker-end="url(#t4d1-v)"/>
+<text x="632" y="206" class="t t-xs t-m">VENCE?: PUEDE FALTAR</text>
+<text x="432" y="206" class="t t-xs t-m">AVISO SOBRA: SE IGNORA</text>
+<rect x="420" y="226" width="350" height="44" rx="8" class="c-enl"/>
+<text x="432" y="246" class="t t-s t-b k-enl">describir(recordatorio) compila</text>
+<text x="432" y="262" class="t t-xs">CADA PROPIEDAD OBLIGATORIA ESTÁ, CON SU TIPO</text>
+<text x="420" y="298" class="t t-s t-m">Lo que se compara son las propiedades,</text>
+<text x="420" y="316" class="t t-s t-m">no el nombre ni la declaración.</text>
+</svg></div><figcaption><b>La misma pregunta en un lenguaje nominal y en TypeScript.</b> Dos columnas. A la izquierda, Java: la clase <code>Recordatorio</code> tiene los mismos campos que <code>Tarea</code> más <code>aviso</code>, pero no declara <code>implements Tarea</code>; la flecha hacia <code>describir(Tarea t)</code> está cortada en rosa, con el error «incompatible types». Debajo, la misma clase con <code>implements Tarea</code> y la flecha verde. A la derecha, TypeScript: <code>Recordatorio</code> tampoco nombra a <code>Tarea</code>, pero el compilador compara las propiedades una por una (<code>id</code>, <code>titulo</code>, <code>hecha</code>, todas presentes; <code>vence</code>, opcional, puede faltar) y la flecha llega en verde. <code>aviso</code> queda en gris: sobra, y no importa.</figcaption></figure><div class="prose"><p>¿Por qué TypeScript eligió las formas? Porque su trabajo es describir el JavaScript que ya existe, y en JavaScript los objetos casi nunca vienen de una clase: se escriben como literales, llegan de un <code>JSON.parse</code>, se arman con <code>{ ...t, hecha: true }</code>. Un sistema nominal obligaría a declarar relaciones que el código real no tiene. Go hizo la misma elección para sus interfaces, que se cumplen sin declararlo (<a href="https://aaramirez.github.io/go/temario.html" target="_blank" rel="noopener">Go</a>, capítulo 4, «Interfaces implícitas y genéricos»). La teoría de los dos enfoques, con los subtipos por anchura y por profundidad, está en <a href="https://aaramirez.github.io/lenguajes-de-programacion/temario.html" target="_blank" rel="noopener">Lenguajes de programación</a>, capítulo 11, «Tipos algebraicos, coincidencia de patrones y subtipos».</p><p>Cuando la forma no encaja, el error dice exactamente qué falló. El archivo <code>compatibilidad-error.ts</code> prueba tres formas parecidas a una tarea: una <code>Nota</code> sin <code>hecha</code>, una tarea de otra API con el <code>id</code> como texto y un <code>Borrador</code> donde <code>hecha</code> es opcional:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">interface Nota { id: number; titulo: string }</span>
+<span class="ln">interface TareaDeOtraApi { id: string; titulo: string; hecha: boolean }</span>
+<span class="ln">interface Borrador { id: number; titulo: string; hecha?: boolean }</span>
+<span class="ln"></span>
+<span class="ln">const a: Tarea = nota;        // le falta hecha</span>
+<span class="ln">const b: Tarea = deOtraApi;   // id es string, no number</span>
+<span class="ln">const c: Tarea = borrador;    // hecha es opcional en Borrador y obligatoria en Tarea</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">cap04-tipado-estructural/compatibilidad-error.ts(12,7): error TS2741: Property 'hecha' is missing in type 'Nota' but required in type 'Tarea'.</span>
+<span class="ln">cap04-tipado-estructural/compatibilidad-error.ts(13,7): error TS2322: Type 'TareaDeOtraApi' is not assignable to type 'Tarea'.</span>
+<span class="ln">  Types of property 'id' are incompatible.</span>
+<span class="ln">    Type 'string' is not assignable to type 'number'.</span>
+<span class="ln">cap04-tipado-estructural/compatibilidad-error.ts(14,7): error TS2322: Type 'Borrador' is not assignable to type 'Tarea'.</span>
+<span class="ln">  Property 'hecha' is optional in type 'Borrador' but required in type 'Tarea'.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El orden de las revisiones importa para leer los mensajes. Primero, el compilador busca las propiedades obligatorias que faltan: si falta una, da <code>TS2741</code>; si faltan varias, <code>TS2739</code> con la lista. Si no falta ninguna, recorre las propiedades del destino en orden y se detiene en la primera que no encaja, ya sea por el tipo («Types of property 'id' are incompatible») o porque es opcional en el origen y obligatoria en el destino. El mensaje está en capas: la primera línea dice qué asignación falló y las siguientes, con más sangría, explican por qué.</p></div><figure class="fig fig-esquema" id="04-diagrama-2"><div class="lienzo"><svg viewBox="0 0 780 370" style="min-width:680px" role="img" aria-label="El árbol de una comparación estructural. Arriba, la pregunta: ¿TareaDeOtraApi se puede asignar a Tarea? Debajo, una rama por cada propiedad de Tarea, en su orden. id está en el origen, pero es string y el destino pide number: la rama se pone rosa y la comparación se detiene. titulo y hecha, en gris, no se revisan. vence, opcional, puede faltar. Al pie, el mensaje de tsc con la misma estructura: la línea de la asignación, la de la propiedad y la de los tipos, cada una con más sangría">
+<defs>
+<marker id="t4d2-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="10" y="20" class="t t-xs t-b t-m">PRIMERO LO QUE FALTA; DESPUÉS, PROPIEDAD POR PROPIEDAD HASTA LA PRIMERA QUE FALLA</text>
+<rect x="210" y="34" width="360" height="40" rx="10" class="c-tra" style="stroke-width:2"/>
+<text x="390" y="59" class="t t-s t-b k-tra" text-anchor="middle">¿TareaDeOtraApi → Tarea?</text>
+<text x="600" y="50" class="t t-xs t-m">PASO 0: ¿FALTA ALGUNA</text>
+<text x="600" y="64" class="t t-xs t-m">OBLIGATORIA? NO</text>
+<path d="M300 76L110 118" class="ln" marker-end="url(#t4d2-m)"/>
+<path d="M360 76L300 118" class="ln" marker-end="url(#t4d2-m)"/>
+<path d="M420 76L490 118" class="ln" marker-end="url(#t4d2-m)"/>
+<path d="M480 76L680 118" class="ln" marker-end="url(#t4d2-m)"/>
+
+<rect x="20" y="122" width="176" height="96" rx="8" class="c-apl" style="stroke-width:2"/>
+<text x="32" y="142" class="t t-s t-b k-apl">1 · id</text>
+<text x="32" y="162" class="t t-xs t-mono">origen:  string</text>
+<text x="32" y="178" class="t t-xs t-mono">destino: number</text>
+<text x="32" y="204" class="t t-xs t-b k-apl">NO ENCAJA: SE DETIENE</text>
+
+<g class="apagado">
+<rect x="212" y="122" width="176" height="96" rx="8" class="caja"/>
+<text x="224" y="142" class="t t-s t-b">2 · titulo</text>
+<text x="224" y="162" class="t t-xs t-mono">string → string</text>
+<text x="224" y="204" class="t t-xs">NO SE REVISA</text>
+<rect x="404" y="122" width="176" height="96" rx="8" class="caja"/>
+<text x="416" y="142" class="t t-s t-b">3 · hecha</text>
+<text x="416" y="162" class="t t-xs t-mono">boolean → boolean</text>
+<text x="416" y="204" class="t t-xs">NO SE REVISA</text>
+</g>
+
+<rect x="596" y="122" width="170" height="96" rx="8" class="caja ln-d"/>
+<text x="608" y="142" class="t t-s t-b">4 · vence?</text>
+<text x="608" y="162" class="t t-xs t-mono">origen: (no está)</text>
+<text x="608" y="204" class="t t-xs t-m">OPCIONAL: PUEDE FALTAR</text>
+
+<text x="10" y="254" class="t t-xs t-b t-m">EL MENSAJE DE TSC TIENE LA MISMA FORMA</text>
+<rect x="10" y="264" width="760" height="92" rx="8" class="caja"/>
+<text x="22" y="288" class="t t-s t-mono">error TS2322: Type 'TareaDeOtraApi' is not assignable to type 'Tarea'.</text>
+<text x="38" y="312" class="t t-s t-mono k-apl">Types of property 'id' are incompatible.</text>
+<text x="54" y="336" class="t t-s t-mono k-apl">Type 'string' is not assignable to type 'number'.</text>
+<text x="760" y="288" class="t t-xs t-m" text-anchor="end">LA ASIGNACIÓN</text>
+<text x="760" y="312" class="t t-xs t-m" text-anchor="end">LA PROPIEDAD</text>
+<text x="760" y="336" class="t t-xs t-m" text-anchor="end">LOS TIPOS</text>
+</svg></div><figcaption><b>El árbol de una comparación estructural.</b> Arriba, la pregunta: ¿<code>TareaDeOtraApi</code> se puede asignar a <code>Tarea</code>? Debajo, una rama por cada propiedad de <code>Tarea</code>, en su orden. <code>id</code>: está en el origen, pero es <code>string</code> y el destino pide <code>number</code>: la rama se pone rosa y la comparación se detiene ahí. <code>titulo</code> y <code>hecha</code>, en gris, ni se revisan. <code>vence</code>, opcional, se marca como «puede faltar». Al pie, el mensaje que arma <code>tsc</code> con esa misma estructura: la línea de la asignación, la de la propiedad y la de los tipos, cada una con más sangría que la anterior.</figcaption></figure><div class="lab" id="04-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>¿Son compatibles? Escribe dos tipos y mira el veredicto del compilador</h3></div><p class="hint">Arma dos tipos, <code>Origen</code> y <code>Destino</code>, eligiendo para cada propiedad (<code>id</code>, <code>titulo</code>, <code>hecha</code>, <code>vence</code>) si está, si es opcional, si es de solo lectura y de qué tipo es. Elige también cómo llega el valor: como una variable de tipo <code>Origen</code> o como un objeto literal escrito en la misma línea. El laboratorio dibuja el árbol de la comparación, propiedad por propiedad, y muestra el veredicto con el mensaje que daría <code>tsc</code>. Prueba agregar a <code>Origen</code> una propiedad que <code>Destino</code> no tiene, primero como variable y después como literal: ¿por qué cambia el veredicto? ¿Qué pasa si <code>id</code> es <code>readonly</code> en el origen y no en el destino?</p><style>
+[id="04-lab-1"] .readout.texto{display:block;line-height:1.55}
+[id="04-lab-1"] .ts4a-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:2px 0 6px}
+[id="04-lab-1"] .ts4a-dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:start}
+[id="04-lab-1"] .ts4a-panel{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card)}
+[id="04-lab-1"] .ts4a-panel h4{margin:0 0 8px;font:700 .95rem var(--f-display)}
+[id="04-lab-1"] .ts4a-fila{display:grid;grid-template-columns:4.6em minmax(0,1.25fr) minmax(0,1fr) auto;gap:6px;align-items:center;margin-bottom:6px}
+[id="04-lab-1"] .ts4a-fila b{font:600 .84rem var(--f-mono)}
+[id="04-lab-1"] .ts4a-fila select{font-size:.82rem;padding:4px 5px;width:100%;min-width:0}
+[id="04-lab-1"] .ts4a-fila label{display:flex;align-items:center;gap:3px;font:500 .74rem var(--f-display);color:var(--muted)}
+[id="04-lab-1"] .ts4a-fila input{margin:0;accent-color:var(--accent)}
+[id="04-lab-1"] .ts4a-fila.apagada b{color:var(--muted)}
+[id="04-lab-1"] pre.ts4a-cod{margin:0;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);font:500 .8rem/1.55 var(--f-mono);font-variant-ligatures:none;white-space:pre-wrap;overflow-wrap:anywhere}
+[id="04-lab-1"] .ts4a-arbol{display:grid;gap:5px;padding-left:14px;border-left:2px solid var(--line);margin-left:6px}
+[id="04-lab-1"] .ts4a-nodo{display:grid;grid-template-columns:1.6em 5.2em minmax(0,1fr);gap:6px;align-items:baseline;border:1px solid var(--line);border-radius:7px;padding:5px 9px;background:var(--card);font:500 .84rem var(--f-body)}
+[id="04-lab-1"] .ts4a-nodo .ic{font:700 .95rem var(--f-display);text-align:center}
+[id="04-lab-1"] .ts4a-nodo code{font-size:.8rem}
+[id="04-lab-1"] .ts4a-nodo .p{font:600 .82rem var(--f-mono)}
+[id="04-lab-1"] .ts4a-nodo.ok{border-color:var(--good)} [id="04-lab-1"] .ts4a-nodo.ok .ic{color:var(--good)}
+[id="04-lab-1"] .ts4a-nodo.mal{border-color:var(--warm);background:var(--warm-soft)} [id="04-lab-1"] .ts4a-nodo.mal .ic{color:var(--warm)}
+[id="04-lab-1"] .ts4a-nodo.gris{opacity:.55}
+[id="04-lab-1"] .ts4a-nodo.neutro .ic{color:var(--muted)}
+[id="04-lab-1"] .ts4a-raiz{font:600 .86rem var(--f-display);margin-bottom:6px}
+[id="04-lab-1"] pre.ts4a-ver{margin:0;padding:10px 12px;border-radius:8px;border:1.5px solid var(--line);background:var(--paper);font:500 .8rem/1.5 var(--f-mono);font-variant-ligatures:none;white-space:pre-wrap;overflow-wrap:anywhere}
+[id="04-lab-1"] pre.ts4a-ver.mal{border-color:var(--warm);color:var(--warm)}
+[id="04-lab-1"] pre.ts4a-ver.bien{border-color:var(--good);color:var(--good)}
+</style>
+<span class="ts4a-rot">Cómo llega el valor</span>
+<div class="btns" id="ts4a-modo" role="group" aria-label="Cómo llega el valor">
+  <button type="button" data-m="variable" aria-pressed="true">Una variable de tipo Origen</button>
+  <button type="button" data-m="literal" aria-pressed="false">Un objeto literal escrito ahí</button>
+</div>
+<span class="ts4a-rot">Casos de partida</span>
+<div class="btns" id="ts4a-casos" role="group" aria-label="Casos de partida">
+  <button type="button" data-c="0">Una propiedad de más</button>
+  <button type="button" data-c="1">Nota: le falta hecha</button>
+  <button type="button" data-c="2">Otra API: id es texto</button>
+  <button type="button" data-c="3">Borrador: hecha opcional</button>
+  <button type="button" data-c="4">readonly en el origen</button>
+  <button type="button" data-c="5">Destino con todo opcional</button>
+</div>
+<div class="ts4a-dos">
+  <div class="ts4a-panel"><h4>Origen <span class="hint">(el valor)</span></h4><div id="ts4a-org"></div></div>
+  <div class="ts4a-panel"><h4>Destino <span class="hint">(lo que se pide)</span></h4><div id="ts4a-des"></div></div>
+</div>
+<pre class="ts4a-cod" id="ts4a-cod"></pre>
+<div>
+  <span class="ts4a-rot">El árbol de la comparación, en el orden en que revisa tsc</span>
+  <div class="ts4a-raiz" id="ts4a-raiz"></div>
+  <div class="ts4a-arbol" id="ts4a-arbol" aria-live="polite"></div>
+</div>
+<div><span class="ts4a-rot">El veredicto de tsc</span><pre class="ts4a-ver" id="ts4a-ver" aria-live="polite"></pre></div>
+<div class="readout texto" id="ts4a-out" aria-live="polite"></div>
+<p class="hint">Verificador simplificado de este laboratorio: conoce solo estas cuatro propiedades con tipos primitivos, opcionales y <code>readonly</code>, con <code>strict</code> y <code>exactOptionalPropertyTypes</code> encendidos como en el proyecto del curso. Se comparó con <code>tsc</code> 7.0.2 en miles de combinaciones al azar y da los mismos veredictos y mensajes. El de verdad es <code>tsc</code>.</p></div><div class="prose"><p>El tipado estructural tiene un costo: dos tipos que significan cosas distintas pero tienen la misma forma son intercambiables. Si el <code>id</code> de una tarea y el de un usuario son los dos <code>number</code>, nada impide pasar uno donde va el otro. Para esos casos hay técnicas que agregan una marca a la forma; las verás nombradas en las preguntas para investigar.</p></div></section>
+<section><h2><code>interface</code> y <code>type</code></h2><div class="prose"><p>TypeScript tiene dos formas de ponerle nombre a la forma de un objeto, y casi siempre dan lo mismo. Una <b>interfaz</b> (<i>interface</i>) declara una forma con nombre:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export interface Tarea {</span>
+<span class="ln">  readonly id: number;</span>
+<span class="ln">  titulo: string;</span>
+<span class="ln">  hecha: boolean;</span>
+<span class="ln">  vence?: string;</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Un <b>alias de tipo</b> (<i>type alias</i>), que ya usaste en el capítulo 3, le pone nombre a cualquier tipo, no solo a un objeto:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export type Prioridad = 'alta' | 'media' | 'baja';</span>
+<span class="ln">export type TareaConPrioridad = Tarea &amp; { prioridad: Prioridad };</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Las diferencias están en los bordes. Una interfaz se extiende con <code>extends</code> (<code>interface TareaConPrioridad extends Tarea { prioridad: Prioridad }</code>); un alias combina formas con la <b>intersección</b> (<i>intersection</i>), el <code>&amp;</code>, que pide tener las propiedades de las dos. Solo un alias puede nombrar una unión como <code>Prioridad</code>, una tupla, un tipo de función o un primitivo. Y solo una interfaz se puede <b>reabrir</b>: si declaras dos veces <code>interface Tarea</code> en el mismo ámbito, el compilador junta las propiedades de las dos. Eso se llama <b>fusión de declaraciones</b> (<i>declaration merging</i>), y es lo que permite que una biblioteca agregue propiedades a un tipo que no es suyo, como sumarle un campo a <code>Window</code> en el navegador.</p><p>Hay una diferencia más en cómo se reportan los conflictos. Si una interfaz extiende otra y cambia el tipo de una propiedad por uno incompatible, el error aparece en la declaración: «Interface 'B' incorrectly extends interface 'A'». Con <code>&amp;</code>, la intersección se calcula sin quejarse y la propiedad en conflicto termina con un tipo imposible, <code>never</code>, que recién falla cuando intentas crear un valor.</p></div><figure class="fig fig-comparacion" id="04-diagrama-3"><div class="lienzo"><svg viewBox="0 0 780 360" style="min-width:680px" role="img" aria-label="interface frente a type, lado a lado. Una tabla con una fila por característica. Describir un objeto: las dos. Extender: extends en la interfaz, la intersección con ampersand en el alias. Nombrar uniones, tuplas, funciones y primitivos: solo type. Reabrir y fusionar declaraciones: solo interface. Conflicto al extender: la interfaz da el error en la declaración; la intersección deja la propiedad como never y falla más tarde. Abajo, la regla práctica del manual oficial: usa interface hasta que necesites algo que solo tiene type">
+<text x="10" y="20" class="t t-xs t-b t-m">DOS FORMAS DE NOMBRAR UNA FORMA</text>
+<rect x="10" y="32" width="760" height="34" rx="6" class="caja"/>
+<text x="22" y="54" class="t t-s t-b">Característica</text>
+<text x="330" y="54" class="t t-s t-b t-mono">interface</text>
+<text x="560" y="54" class="t t-s t-b t-mono">type</text>
+
+<text x="22" y="92" class="t t-s">Describir un objeto</text>
+<rect x="320" y="76" width="220" height="26" rx="5" class="c-enl"/><text x="330" y="94" class="t t-xs t-mono">interface Tarea { … }</text>
+<rect x="550" y="76" width="220" height="26" rx="5" class="c-enl"/><text x="560" y="94" class="t t-xs t-mono">type Tarea = { … }</text>
+<text x="22" y="132" class="t t-s">Extender una forma</text>
+<rect x="320" y="116" width="220" height="26" rx="5" class="c-enl"/><text x="330" y="134" class="t t-xs t-mono">interface B extends A</text>
+<rect x="550" y="116" width="220" height="26" rx="5" class="c-enl"/><text x="560" y="134" class="t t-xs t-mono">type B = A &amp; { … }</text>
+<text x="22" y="172" class="t t-s">Uniones, tuplas, funciones, primitivos</text>
+<rect x="320" y="156" width="220" height="26" rx="5" class="caja apagado"/><text x="330" y="174" class="t t-xs t-m">no</text>
+<rect x="550" y="156" width="220" height="26" rx="5" class="c-enl"/><text x="560" y="174" class="t t-xs t-mono">'alta' | 'media' | 'baja'</text>
+<text x="22" y="212" class="t t-s">Reabrir y fusionar declaraciones</text>
+<rect x="320" y="196" width="220" height="26" rx="5" class="c-enl"/><text x="330" y="214" class="t t-xs">SÍ: LAS DOS SE JUNTAN</text>
+<rect x="550" y="196" width="220" height="26" rx="5" class="caja apagado"/><text x="560" y="214" class="t t-xs t-m">no: «Duplicate identifier»</text>
+<text x="22" y="246" class="t t-s">Conflicto en una propiedad</text>
+<text x="22" y="262" class="t t-xs t-m">(A TIENE ID: STRING, B ID: NUMBER)</text>
+<rect x="320" y="236" width="220" height="40" rx="5" class="c-enl"/><text x="330" y="252" class="t t-xs">ERROR EN LA DECLARACIÓN:</text><text x="330" y="268" class="t t-xs t-mono">incorrectly extends</text>
+<rect x="550" y="236" width="220" height="40" rx="5" class="c-fis"/><text x="560" y="252" class="t t-xs">ID QUEDA NEVER;</text><text x="560" y="268" class="t t-xs">FALLA AL CREAR UN VALOR</text>
+<line x1="10" y1="292" x2="770" y2="292" class="ln ln-d"/>
+<text x="390" y="318" class="t t-s t-b" text-anchor="middle">Regla práctica del manual: interface hasta que necesites algo que solo tiene type.</text>
+<text x="390" y="340" class="t t-s t-m" text-anchor="middle">En tareas-ts: las formas de objetos son interfaces; las uniones y combinaciones, alias.</text>
+</svg></div><figcaption><b><code>interface</code> frente a <code>type</code>, lado a lado.</b> Una tabla de dos columnas con una fila por característica. Describir un objeto: las dos (verde). Extender: <code>extends</code> en la interfaz, <code>&amp;</code> en el alias. Nombrar uniones, tuplas, funciones y primitivos: solo <code>type</code>. Reabrir y fusionar declaraciones: solo <code>interface</code>. Conflicto al extender: la interfaz da el error en la declaración (verde); la intersección deja la propiedad como <code>never</code> y falla más tarde (ámbar). Abajo, la regla práctica del manual oficial: usa <code>interface</code> hasta que necesites algo que solo tiene <code>type</code>.</figcaption></figure><div class="prose"><p>El manual de TypeScript lo resume así: la mayoría de las veces puedes elegir según tu preferencia, y si quieres una regla, usa <code>interface</code> hasta que necesites algo que solo tiene <code>type</code>. Lo que importa más que la elección es ser consistente dentro de un proyecto. En <code>tareas-ts</code>, las formas de objetos son interfaces y las uniones y combinaciones son alias.</p></div></section>
+<section><h2>Propiedades opcionales y de solo lectura</h2><div class="prose"><p>No todas las tareas vencen. Una <b>propiedad opcional</b> (<i>optional property</i>) lleva un signo de pregunta, <code>vence?: string</code>, y significa que puede no estar. Al leerla, su tipo es <code>string | undefined</code>, así que el compilador te obliga a contemplar el caso en que falta, igual que con el resultado de <code>find</code> en el capítulo 3:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export function describir(t: Tarea): string {</span>
+<span class="ln">  const vence = t.vence === undefined ? '' : ` (vence ${t.vence})`;</span>
+<span class="ln">  return `${t.hecha ? '✓' : '·'} ${t.titulo}${vence}`;</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Hay un matiz entre «no está» y «está, con el valor <code>undefined</code>». Para JavaScript son casi lo mismo, salvo para <code>Object.keys</code>, el operador <code>in</code> o un <code>JSON.stringify</code>, que sí los distinguen. Por defecto, TypeScript acepta <code>{ vence: undefined }</code> en una propiedad opcional. La opción <b><code>exactOptionalPropertyTypes</code></b>, de TypeScript 4.4 (2021), que el proyecto del curso tiene encendida, no lo acepta: si quieres permitir <code>undefined</code> explícito, tienes que escribirlo en el tipo (<code>vence?: string | undefined</code>).</p><p>Una <b>propiedad de solo lectura</b> (<i>readonly property</i>) lleva <code>readonly</code> delante y no se puede reasignar después de crear el objeto. El <code>id</code> de una tarea es un buen candidato: se fija al crearla y no debería cambiar nunca. Para un arreglo, <code>readonly Tarea[]</code> quita los métodos que lo modifican, como <code>push</code>, <code>pop</code> o <code>sort</code>. El archivo <code>solo-lectura-error.ts</code> reúne los tres casos:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const pan: Tarea = { id: 1, titulo: 'Comprar pan', hecha: false };</span>
+<span class="ln">pan.id = 10;                  // id es de solo lectura</span>
+<span class="ln">pan.hecha = true;             // sin error: hecha no es readonly</span>
+<span class="ln"></span>
+<span class="ln">const sinFecha: Tarea = { id: 2, titulo: 'Pagar la luz', hecha: true, vence: undefined };</span>
+<span class="ln"></span>
+<span class="ln">const lista: readonly Tarea[] = [pan];</span>
+<span class="ln">lista.push(pan);              // un arreglo readonly no tiene push</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">cap04-tipado-estructural/solo-lectura-error.ts(5,5): error TS2540: Cannot assign to 'id' because it is a read-only property.</span>
+<span class="ln">cap04-tipado-estructural/solo-lectura-error.ts(8,7): error TS2375: Type '{ id: number; titulo: string; hecha: true; vence: undefined; }' is not assignable to type 'Tarea' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.</span>
+<span class="ln">  Types of property 'vence' are incompatible.</span>
+<span class="ln">    Type 'undefined' is not assignable to type 'string'.</span>
+<span class="ln">cap04-tipado-estructural/solo-lectura-error.ts(11,7): error TS2339: Property 'push' does not exist on type 'readonly Tarea[]'.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>readonly</code> tiene tres límites que conviene conocer. Es <b>superficial</b>: protege la propiedad, no lo que hay adentro, así que en un <code>readonly etiquetas: string[]</code> no puedes reemplazar el arreglo, pero sí hacerle <code>push</code>. Solo existe <b>en el compilador</b>: al ejecutar, el objeto es un objeto común y cualquiera puede cambiarlo; si necesitas que el motor lo impida, está <code>Object.freeze</code>. Y <b>no cuenta para la compatibilidad</b>: un objeto con <code>readonly id</code> se puede asignar a una variable cuyo tipo tiene <code>id</code> sin <code>readonly</code>, y a través de ella el <code>id</code> se puede cambiar. Es una concesión conocida de TypeScript para no romper el código existente, y el laboratorio te deja comprobarla. La forma de «modificar» un objeto de solo lectura es crear otro, como hace <code>marcar</code>: <code>return { ...t, hecha: !t.hecha }</code>.</p></div></section>
+<section><h2>La verificación de propiedades de más</h2><div class="prose"><p>La regla estructural dice que las propiedades de más no importan. Pero mira esto:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const t: Tarea = { id: 4, titulo: 'Regar las plantas', hecha: false, prioridad: 'alta' };</span>
+<span class="ln"></span>
+<span class="ln">const r: Recordatorio = { id: 3, titulo: 'Llamar a la abuela', hecha: false, aviso: '18:00' };</span>
+<span class="ln">const sinQueja: Tarea = r;    // sin error</span>
+<span class="ln"></span>
+<span class="ln">const v: Tarea = { id: 5, titulo: 'Sacar la basura', hecha: false, vense: '2026-12-05' };</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">cap04-tipado-estructural/de-mas-error.ts(4,70): error TS2353: Object literal may only specify known properties, and 'prioridad' does not exist in type 'Tarea'.</span>
+<span class="ln">cap04-tipado-estructural/de-mas-error.ts(9,68): error TS2561: Object literal may only specify known properties, but 'vense' does not exist in type 'Tarea'. Did you mean to write 'vence'?</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La primera línea y la cuarta fallan; la de <code>sinQueja</code>, con un recordatorio que también tiene una propiedad de más, no. La diferencia es que en la primera y en la cuarta el objeto es un <b>literal fresco</b>: lo escribiste en el mismo lugar donde lo asignas a una <code>Tarea</code>. Ahí, una propiedad que la <code>Tarea</code> no conoce no puede ir a ningún lado: nadie la va a leer, porque la única referencia al objeto tiene tipo <code>Tarea</code>. Lo más probable es que sea un error, y muchas veces lo es: <code>vense</code> en lugar de <code>vence</code>, y el compilador hasta sugiere la corrección. Esta excepción a la regla se llama <b>verificación de propiedades de más</b> (<i>excess property checking</i>) y llegó en TypeScript 1.6 (2015).</p></div><div class="analogia"><b>Imagínalo así</b><p>Si llenas un formulario en papel y escribes algo en una casilla que no existe, al margen, quien lo recibe te avisa: eso no lo va a leer nadie. Pero si entregas tu cédula para un trámite, nadie se queja de que también tenga tu foto y tu fecha de nacimiento, aunque el trámite solo necesite el número. El literal es el formulario que llenas en el momento; la variable es el documento que ya existía.</p></div><div class="prose"><p>Cuando el objeto ya existía en una variable, puede tener otros usos donde sus propiedades extra sí importan, y el compilador aplica la regla estructural normal. Lo mismo pasa con un objeto armado con el operador de propagación, <code>{ ...r }</code>: no se revisa como literal fresco. Hay un caso más, más raro, de la misma familia: si todas las propiedades de un tipo son opcionales, como <code>{ id?: number; vence?: string }</code>, cualquier objeto encajaría, así que desde TypeScript 2.4 (2017) el compilador exige que el valor comparta al menos una propiedad con él (<code>TS2559</code>, «has no properties in common»).</p></div><figure class="fig fig-flujo" id="04-diagrama-4"><div class="lienzo"><svg viewBox="0 0 780 400" style="min-width:680px" role="img" aria-label="Cuándo revisa el compilador las propiedades de más. Un diagrama de decisión que empieza con una asignación a Tarea. Si el valor es una variable o una propagación, el camino va a la regla estructural y las propiedades de más se ignoran. Si es un objeto literal escrito ahí mismo, el compilador revisa primero el tipo de cada propiedad que Tarea conoce; después busca propiedades que Tarea no tiene: si encuentra una, da TS2353, o TS2561 si se parece a una que existe, como vense y vence; si no, sigue con las que faltan, TS2741 o TS2739. Al costado, el tipo débil con todas sus propiedades opcionales: si el valor no comparte ninguna, TS2559">
+<defs>
+<marker id="t4d4-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="t4d4-v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker>
+<marker id="t4d4-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker>
+</defs>
+<rect x="200" y="14" width="300" height="38" rx="8" class="c-tra" style="stroke-width:2"/>
+<text x="350" y="38" class="t t-s t-b k-tra t-mono" text-anchor="middle">const t: Tarea = …</text>
+<path d="M350 54L350 76" class="ln" marker-end="url(#t4d4-m)"/>
+<rect x="200" y="80" width="300" height="46" rx="8" class="caja" style="stroke-width:1.6"/>
+<text x="350" y="100" class="t t-s t-b" text-anchor="middle">1 · ¿Es un objeto literal</text>
+<text x="350" y="117" class="t t-s t-b" text-anchor="middle">escrito ahí mismo?</text>
+
+<path d="M200 103L120 103L120 150" class="ln s-enl" marker-end="url(#t4d4-v)"/>
+<text x="126" y="96" class="t t-xs k-enl">NO</text>
+<rect x="14" y="154" width="212" height="70" rx="8" class="c-enl"/>
+<text x="24" y="174" class="t t-s t-b k-enl">Regla estructural</text>
+<text x="24" y="192" class="t t-xs">VARIABLE O { ...R }:</text>
+<text x="24" y="208" class="t t-xs">LAS DE MÁS SE IGNORAN</text>
+
+<path d="M350 128L350 150" class="ln" marker-end="url(#t4d4-m)"/>
+<text x="358" y="144" class="t t-xs">SÍ</text>
+<rect x="250" y="154" width="250" height="46" rx="8" class="caja"/>
+<text x="375" y="174" class="t t-s" text-anchor="middle">2 · ¿Alguna propiedad conocida</text>
+<text x="375" y="190" class="t t-s" text-anchor="middle">tiene otro tipo?</text>
+<path d="M502 177L556 177" class="ln s-apl" marker-end="url(#t4d4-r)"/>
+<rect x="560" y="158" width="210" height="40" rx="8" class="c-apl"/>
+<text x="570" y="176" class="t t-xs t-b k-apl">TS2322 EN CADA UNA</text>
+<text x="570" y="190" class="t t-xs t-m">SE MARCA EN LA PROPIEDAD</text>
+<path d="M375 202L375 224" class="ln" marker-end="url(#t4d4-m)"/>
+<text x="383" y="218" class="t t-xs">NO</text>
+<rect x="250" y="228" width="250" height="46" rx="8" class="caja"/>
+<text x="375" y="248" class="t t-s" text-anchor="middle">3 · ¿Tiene una propiedad</text>
+<text x="375" y="264" class="t t-s" text-anchor="middle">que Tarea no conoce?</text>
+<path d="M502 251L556 251" class="ln s-apl" marker-end="url(#t4d4-r)"/>
+<rect x="560" y="226" width="210" height="58" rx="8" class="c-apl"/>
+<text x="570" y="244" class="t t-xs t-b k-apl">TS2353 (LA PRIMERA)</text>
+<text x="570" y="260" class="t t-xs">TS2561 SI SE PARECE A UNA:</text>
+<text x="570" y="275" class="t t-xs t-mono">vense → ¿vence?</text>
+<path d="M375 276L375 298" class="ln" marker-end="url(#t4d4-m)"/>
+<text x="383" y="292" class="t t-xs">NO</text>
+<rect x="250" y="302" width="250" height="46" rx="8" class="caja"/>
+<text x="375" y="322" class="t t-s" text-anchor="middle">4 · ¿Falta alguna</text>
+<text x="375" y="338" class="t t-s" text-anchor="middle">obligatoria?</text>
+<path d="M502 325L556 325" class="ln s-apl" marker-end="url(#t4d4-r)"/>
+<rect x="560" y="306" width="210" height="40" rx="8" class="c-apl"/>
+<text x="570" y="324" class="t t-xs t-b k-apl">TS2741 (UNA) · TS2739 (VARIAS)</text>
+<path d="M375 350L375 362" class="ln s-enl" marker-end="url(#t4d4-v)"/>
+<text x="383" y="360" class="t t-xs k-enl">NO</text>
+<rect x="295" y="364" width="160" height="30" rx="8" class="c-enl"/>
+<text x="375" y="384" class="t t-s t-b k-enl" text-anchor="middle">compila</text>
+
+<rect x="14" y="250" width="212" height="88" rx="8" class="caja ln-d"/>
+<text x="24" y="270" class="t t-xs t-b">CASO APARTE: TIPO DÉBIL</text>
+<text x="24" y="288" class="t t-xs t-mono">{ id?: number; vence?: string }</text>
+<text x="24" y="306" class="t t-xs">SI EL VALOR NO COMPARTE</text>
+<text x="24" y="322" class="t t-xs">NINGUNA: <tspan class="k-apl t-b">TS2559</tspan></text>
+</svg></div><figcaption><b>Cuándo revisa el compilador las propiedades de más.</b> Un diagrama de decisión que empieza con una asignación a <code>Tarea</code>. Primera pregunta: ¿el valor es un objeto literal escrito ahí mismo? Si es una variable o una propagación <code>{ ...r }</code>, el camino va directo a la regla estructural (verde): las propiedades de más se ignoran. Si es un literal, el compilador revisa primero el tipo de cada propiedad que la <code>Tarea</code> conoce; después busca propiedades que la <code>Tarea</code> no tiene: si encuentra una, da <code>TS2353</code> (o <code>TS2561</code> si se parece a una que sí existe, como <code>vense</code> y <code>vence</code>); si no, sigue con las que faltan (<code>TS2741</code> o <code>TS2739</code>). Al costado, el caso del tipo débil, con todas sus propiedades opcionales: si el valor no comparte ninguna, <code>TS2559</code>.</figcaption></figure><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Compatibilidad estructural y propiedades de más en el Playground</h3></div><p>Vas a comprobar en el TypeScript Playground las mismas reglas del laboratorio con código real. Abre https://www.typescriptlang.org/play, borra el ejemplo y pega:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">interface Tarea { readonly id: number; titulo: string; hecha: boolean; vence?: string }</span>
+<span class="ln">interface Recordatorio { id: number; titulo: string; hecha: boolean; aviso: string }</span>
+<span class="ln">function describir(t: Tarea) { return t.titulo; }</span>
+<span class="ln">const abuela: Recordatorio = { id: 3, titulo: 'Llamar a la abuela', hecha: false, aviso: '18:00' };</span>
+<span class="ln">describir(abuela);</span>
+<span class="ln">describir({ id: 4, titulo: 'Regar las plantas', hecha: false, aviso: '07:00' });</span>
+<span class="ln">const pan = { id: 1, titulo: 'Comprar pan' };</span>
+<span class="ln">describir(pan);</span>
+<span class="ln">const fija: Tarea = { id: 2, titulo: 'Pagar la luz', hecha: true };</span>
+<span class="ln">const otra: { id: number; titulo: string; hecha: boolean } = fija;</span>
+<span class="ln">otra.id = 99;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps"><li><span>Mira qué líneas quedan subrayadas en rojo y lee cada error en la pestaña <b>Errors</b>.</span></li><li><span>Compara las dos llamadas a <code>describir</code> con un recordatorio: una con la variable <code>abuela</code> y otra con el literal escrito ahí.</span></li><li><span>Agrega <code>hecha: false</code> al objeto <code>pan</code> y mira qué error desaparece.</span></li><li><span>Mira las dos últimas líneas: <code>fija</code> tiene <code>id</code> de solo lectura, y aun así <code>otra.id = 99</code> compila.</span></li></ol><p><b>Qué observar:</b> <code>describir(abuela)</code> no da error: el recordatorio tiene la forma de una tarea y su <code>aviso</code> sobra. El mismo recordatorio escrito como literal en la llamada da <code>TS2353</code> sobre <code>aviso</code>, porque es un literal fresco. <code>describir(pan)</code> da <code>TS2741</code>, «Property 'hecha' is missing in type '{ id: number; titulo: string; }' but required in type 'Tarea'», que desaparece al agregarla. Y las dos últimas líneas no dan error: <code>readonly</code> no cuenta para la compatibilidad, así que a través de <code>otra</code> el <code>id</code> de <code>fija</code> cambia a 99. Es el mismo veredicto que da el laboratorio con un <code>id</code> <code>readonly</code> en el origen y sin <code>readonly</code> en el destino.</p></div></section>
+<section><h2>Clases y modificadores de acceso</h2><div class="prose"><p>Las clases de TypeScript son las clases de JavaScript con tipos encima: la misma sintaxis, la misma cadena de prototipos por debajo y los mismos campos privados con <code>#</code>. Cómo funcionan las clases como azúcar sobre los prototipos está en <a href="https://aaramirez.github.io/javascript/temario.html" target="_blank" rel="noopener">JavaScript</a>, capítulo 4, «Objetos y prototipos». Lo que agrega TypeScript son anotaciones en los campos y los métodos, y tres <b>modificadores de acceso</b> (<i>access modifiers</i>): <code>public</code>, el de siempre, que se puede omitir; <code>protected</code>, visible en la clase y sus subclases; y <code>private</code>, visible solo dentro de la clase.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export class ListaDeTareas {</span>
+<span class="ln">  #tareas: Tarea[] = [];          // privado de JavaScript: lo hace cumplir el motor</span>
+<span class="ln">  private siguienteId = 1;        // privado de TypeScript: lo revisa tsc</span>
+<span class="ln">  protected readonly nombre: string;</span>
+<span class="ln"></span>
+<span class="ln">  constructor(nombre: string, iniciales: readonly Tarea[] = []) {</span>
+<span class="ln">    this.nombre = nombre;</span>
+<span class="ln">    for (const t of iniciales) this.#guardar(t);</span>
+<span class="ln">  }</span>
+<span class="ln"></span>
+<span class="ln">  agregar(titulo: string): Tarea { /* ... */ }</span>
+<span class="ln">  get pendientes(): number { return this.#tareas.filter((t) =&gt; !t.hecha).length; }</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">export class ListaConTitulo extends ListaDeTareas {</span>
+<span class="ln">  encabezado(): string {</span>
+<span class="ln">    return `${this.nombre}: ${this.pendientes} pendientes`;   // protected: aquí sí</span>
+<span class="ln">  }</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La clase usa dos formas de privacidad, y no son lo mismo. <b><code>private</code></b> es una regla del compilador: <code>tsc</code> da <code>TS2341</code> si alguien de afuera lo usa, pero al quitar los tipos queda una propiedad común, que cualquiera puede leer al ejecutar. <b><code>#tareas</code></b>, un <b>campo privado</b> (<i>private field</i>) de JavaScript, estandarizado en ES2022 y soportado por TypeScript desde la versión 3.8 (2020), lo hace cumplir el motor: fuera de la clase, <code>lista.#tareas</code> ni siquiera es sintaxis válida. El programa del capítulo lo muestra al final, cuando imprime las claves que ve JavaScript en una lista: <code>siguienteId, nombre</code>. <code>#tareas</code> no aparece.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">cap04-tipado-estructural/clases-error.ts(6,7): error TS2341: Property 'siguienteId' is private and only accessible within class 'ListaDeTareas'.</span>
+<span class="ln">cap04-tipado-estructural/clases-error.ts(7,19): error TS2445: Property 'nombre' is protected and only accessible within class 'ListaDeTareas' and its subclasses.</span>
+<span class="ln">cap04-tipado-estructural/clases-error.ts(8,19): error TS18013: Property '#tareas' is not accessible outside class 'ListaDeTareas' because it has a private identifier.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-esquema" id="04-diagrama-5"><div class="lienzo"><svg viewBox="0 0 780 360" style="min-width:680px" role="img" aria-label="Quién ve cada miembro de ListaDeTareas. Tres anillos, uno dentro del otro. En el centro, la clase ListaDeTareas, que ve todo. En el anillo del medio, la subclase ListaConTitulo, que ve nombre, protected, y los miembros públicos agregar y pendientes, pero no siguienteId ni #tareas. En el anillo exterior, el resto del programa, que solo ve los públicos. A la derecha, al ejecutar: private siguienteId vuelve a ser una propiedad común, porque lo revisa tsc y desaparece, mientras que #tareas sigue protegido por el motor de JavaScript">
+<text x="10" y="20" class="t t-xs t-b t-m">EN EL COMPILADOR</text>
+<text x="520" y="20" class="t t-xs t-b t-m">AL EJECUTAR</text>
+
+<rect x="10" y="32" width="480" height="316" rx="18" class="caja"/>
+<text x="24" y="54" class="t t-s t-b">Resto del programa</text>
+<text x="24" y="72" class="t t-xs t-m">VE: AGREGAR · MARCAR · PENDIENTES · TODAS</text>
+<rect x="40" y="88" width="420" height="246" rx="16" class="c-red"/>
+<text x="54" y="110" class="t t-s t-b k-red">Subclase ListaConTitulo</text>
+<text x="54" y="128" class="t t-xs">VE ADEMÁS: NOMBRE (PROTECTED)</text>
+<rect x="70" y="144" width="360" height="176" rx="14" class="c-tra" style="stroke-width:2"/>
+<text x="84" y="166" class="t t-s t-b k-tra">Clase ListaDeTareas · ve todo</text>
+<text x="84" y="192" class="t t-s t-mono">#tareas</text><text x="250" y="192" class="t t-xs">PRIVADO DE JAVASCRIPT</text>
+<text x="84" y="216" class="t t-s t-mono">private siguienteId</text><text x="250" y="216" class="t t-xs">PRIVADO DE TYPESCRIPT</text>
+<text x="84" y="240" class="t t-s t-mono">protected nombre</text><text x="250" y="240" class="t t-xs">CLASE Y SUBCLASES</text>
+<text x="84" y="264" class="t t-s t-mono">agregar · marcar</text><text x="250" y="264" class="t t-xs">PÚBLICOS</text>
+<text x="84" y="288" class="t t-s t-mono">get pendientes</text><text x="250" y="288" class="t t-xs">PÚBLICO</text>
+<text x="84" y="310" class="t t-xs t-m">ERRORES DESDE AFUERA: TS2341 · TS2445 · TS18013</text>
+
+<rect x="520" y="40" width="250" height="120" rx="10" class="caja apagado"/>
+<g class="apagado"><text x="532" y="62" class="t t-s t-b t-mono">private siguienteId</text>
+<text x="532" y="84" class="t t-xs">LO REVISA TSC Y DESAPARECE:</text>
+<text x="532" y="100" class="t t-xs">QUEDA UNA PROPIEDAD COMÚN</text>
+<text x="532" y="124" class="t t-xs t-mono">lista.siguienteId → 5</text>
+<text x="532" y="144" class="t t-xs t-mono">Object.keys: sí aparece</text></g>
+<rect x="520" y="176" width="250" height="120" rx="10" class="c-enl" style="stroke-width:2"/>
+<text x="532" y="198" class="t t-s t-b t-mono k-enl">#tareas</text>
+<text x="532" y="220" class="t t-xs">LO HACE CUMPLIR EL MOTOR:</text>
+<text x="532" y="236" class="t t-xs">FUERA DE LA CLASE NO EXISTE</text>
+<text x="532" y="260" class="t t-xs t-mono">lista.#tareas → SyntaxError</text>
+<text x="532" y="280" class="t t-xs t-mono">Object.keys: no aparece</text>
+<text x="645" y="326" class="t t-xs t-m" text-anchor="middle">DEMO.TS IMPRIME:</text>
+<text x="645" y="344" class="t t-xs t-mono" text-anchor="middle">siguienteId, nombre</text>
+</svg></div><figcaption><b>Quién ve cada miembro de <code>ListaDeTareas</code>.</b> Tres anillos, uno dentro del otro. En el centro, la clase <code>ListaDeTareas</code>, que ve todo. En el anillo del medio, la subclase <code>ListaConTitulo</code>, que ve <code>nombre</code> (<code>protected</code>), <code>agregar</code> y <code>pendientes</code>, pero no <code>siguienteId</code> ni <code>#tareas</code>. En el anillo exterior, el resto del programa, que solo ve los miembros públicos. A la derecha, una franja «al ejecutar»: <code>private siguienteId</code> vuelve a ser una propiedad común (gris, con la leyenda «lo revisa tsc y desaparece»), mientras que <code>#tareas</code> sigue protegido por el motor (verde, «lo hace cumplir JavaScript»).</figcaption></figure><div class="prose"><p>Una clase también declara un tipo: el de sus instancias, con sus propiedades y métodos públicos. Y ese tipo se compara por su forma, como cualquier otro. Un objeto literal con los mismos métodos públicos que una clase sin miembros privados se puede asignar a una variable de esa clase, aunque no haya pasado por <code>new</code>. Con un matiz: si la clase tiene miembros <code>private</code>, <code>protected</code> o <code>#</code>, esos miembros también forman parte de la forma, y solo los tiene la propia clase o una subclase. Un objeto literal no puede imitarlos, y dos clases distintas con el mismo <code>private</code> tampoco son compatibles («Types have separate declarations of a private property»). Es el único lugar donde TypeScript se comporta casi como un lenguaje nominal:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">cap04-tipado-estructural/clases-error.ts(11,7): error TS2739: Type '{ agregar: () =&gt; { id: number; titulo: string; hecha: false; }; marcar: () =&gt; void; pendientes: number; todas: () =&gt; never[]; }' is missing the following properties from type 'ListaDeTareas': #tareas, siguienteId, nombre, #guardar</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>implements</code>, por su parte, no cambia la compatibilidad: <code>class Recordatorio implements Tarea</code> le pide al compilador que revise, al declarar la clase, que tiene la forma de <code>Tarea</code>, y que el error aparezca ahí y no donde se use. Pero un recordatorio sin <code>implements</code> con la misma forma sería igual de compatible.</p><h3>Lo que Node no puede quitar</h3><p>Quien llega de C# o de Angular conoce un atajo: escribir los modificadores en los parámetros del constructor, <code>constructor(private aviso: string) {}</code>, para declarar y asignar el campo en una sola línea. Eso es una <b>propiedad de parámetro</b> (<i>parameter property</i>), y tiene un problema: no es solo un tipo, porque genera código (el <code>this.aviso = aviso</code> que no escribiste). Lo mismo pasa con los <code>enum</code> y con los <code>namespace</code> que contienen valores. Node, que ejecuta TypeScript quitando los tipos, no sabe generar ese código: los rechaza con un error de sintaxis no soportada. Por eso TypeScript 5.8 (2025) agregó la opción <b><code>erasableSyntaxOnly</code></b>, que el proyecto del curso tiene encendida: con ella, <code>tsc</code> marca cualquier sintaxis que no se pueda borrar sin dejar un hueco.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">cap04-tipado-estructural/clases-error.ts(15,15): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.</span>
+<span class="ln">cap04-tipado-estructural/clases-error.ts(15,36): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Por eso <code>ListaDeTareas</code> declara <code>nombre</code> en el cuerpo de la clase y lo asigna en el constructor: dos líneas en lugar de una, a cambio de que el archivo corra en Node sin compilar. El capítulo 11 vuelve sobre la ejecución de TypeScript en Node.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Ejecuta el programa de las formas y lee los errores de las clases</h3></div><p>Vas a correr el programa del capítulo con Node y a revisar con <code>tsc</code> los archivos que fallan a propósito, en el proyecto <code>tareas-ts</code> que descargaste en el capítulo 1.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>cd $HOME\tareas-ts</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap04-tipado-estructural/demo.ts</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap04-tipado-estructural</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap04-tipado-estructural/tsconfig.error.json</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd ~/tareas-ts</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap04-tipado-estructural/demo.ts</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap04-tipado-estructural</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap04-tipado-estructural/tsconfig.error.json</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>En la salida de <code>demo.ts</code>, busca la línea de «Llamar a la abuela»: es un <code>Recordatorio</code> que pasó por <code>describir</code>, que pide una <code>Tarea</code>.</span></li><li><span>Mira la última línea, con las claves que ve JavaScript en la lista.</span></li><li><span>En la salida de <code>tsc</code> con <code>tsconfig.error.json</code>, ubica un error de cada sección del capítulo.</span></li><li><span>Abre <code>cap04-tipado-estructural/formas.ts</code>, cambia <code>titulo: string;</code> de <code>Recordatorio</code> por <code>titulo: number;</code> y vuelve a correr <code>npx tsc -p cap04-tipado-estructural</code>.</span></li></ol><p><b>Qué observar:</b> el recordatorio aparece como <code>· Llamar a la abuela</code>: encajó por su forma. La última línea dice <code>Las claves que ve JavaScript: siguienteId, nombre</code>: el campo <code>private</code> sigue ahí al ejecutar y el <code>#tareas</code> no. En los errores ves <code>TS2741</code>, <code>TS2322</code> con sus líneas de explicación, <code>TS2353</code>, <code>TS2561</code> con su «Did you mean», <code>TS2540</code>, <code>TS2375</code>, <code>TS2341</code>, <code>TS2445</code>, <code>TS18013</code> y los dos <code>TS1294</code> de las propiedades de parámetro. Después del paso 4, <code>tsc</code> sobre la carpeta deja de estar en silencio y marca <code>demo.ts</code>: el texto «Llamar a la abuela» ya no cabe en el <code>titulo</code> del recordatorio, y la llamada a <code>describir</code> da <code>TS2345</code> con las líneas «Types of property 'titulo' are incompatible» y «Type 'number' is not assignable to type 'string'». Un cambio en una forma se nota en todos los lugares que la usan. Vuelve a dejar <code>string</code> al terminar.</p></div><div class="ml"><b>En la práctica</b><p><b>Tipos pequeños en lugar de jerarquías.</b> Al diseñar con TypeScript, conviene que cada función pida solo la forma que usa. <code>titulos(cosas: readonly ConTitulo[])</code> pide objetos con un <code>titulo</code> y nada más, así que acepta tareas, recordatorios, notas o lo que venga después, sin que ninguno tenga que heredar de una clase base. Cuando revises código que llega de Java o de C#, busca clases abstractas que solo existen para que varias cosas «sean» lo mismo: en TypeScript, casi siempre basta una interfaz con las propiedades que se comparten, o una unión de formas, que es el tema del capítulo 5. Y cuando un dato viene de afuera (una API, un archivo), recuerda que la forma que declaras es una promesa que el compilador no puede comprobar al ejecutar: un JSON con <code>title</code> en lugar de <code>titulo</code> pasa como <code>Tarea</code> si nadie lo valida, como viste con <code>unknown</code> en el capítulo 3; el capítulo 12 lo resuelve con Zod. Los principios de diseño detrás de esta idea, como preferir la composición a la herencia, están en <a href="https://aaramirez.github.io/desarrollo-de-aplicaciones/temario.html" target="_blank" rel="noopener">Ingeniería de software</a>.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p>En TypeScript, un valor sirve donde se pide un tipo si tiene su forma: cada propiedad obligatoria del destino, con un tipo compatible; las de más se ignoran y las opcionales pueden faltar. Los errores siguen ese orden: primero lo que falta, después la primera propiedad que no encaja. <code>interface</code> y <code>type</code> describen objetos casi igual; el alias nombra además uniones y tuplas, y la interfaz se puede extender y reabrir. Las opcionales obligan a contemplar <code>undefined</code>, <code>readonly</code> impide reasignar en el compilador pero no al ejecutar ni en la compatibilidad, y la verificación de propiedades de más atrapa erratas en los literales frescos. En las clases, <code>private</code> es del compilador y <code>#</code> es del motor, y los miembros privados hacen que la clase solo sea compatible consigo misma. <b>Diseñar con formas (estructuras) en lugar de jerarquías de clases.</b></p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué comprueba el compilador para decidir si un <code>Recordatorio</code> se puede pasar donde se pide una <code>Tarea</code>?</summary><p>Que cada propiedad obligatoria de <code>Tarea</code> esté en <code>Recordatorio</code> con un tipo compatible. No importa que <code>Recordatorio</code> no nombre a <code>Tarea</code> ni que tenga propiedades de más.</p></details><details><summary>Si a un valor le faltan dos propiedades y además tiene una de otro tipo, ¿qué error ves primero?</summary><p>El de las propiedades que faltan: <code>TS2739</code>, con la lista. La comparación de tipos propiedad por propiedad solo ocurre si no falta ninguna.</p></details><details><summary>¿Por qué <code>const t: Tarea = { ..., prioridad: 'alta' }</code> da error y <code>const t: Tarea = r</code>, con un <code>r</code> que también tiene propiedades de más, no?</summary><p>Porque el primero es un literal fresco: la propiedad de más no la podría leer nadie y probablemente es un error, así que se aplica la verificación de propiedades de más (<code>TS2353</code>). La variable <code>r</code> ya existía y puede usarse con su tipo propio, así que rige la regla estructural.</p></details><details><summary>¿Qué puede hacer un alias <code>type</code> que una <code>interface</code> no, y al revés?</summary><p>El alias puede nombrar uniones, tuplas, funciones y primitivos. La interfaz se puede reabrir y fusionar con otra declaración del mismo nombre, y reporta en la declaración un conflicto al extender.</p></details><details><summary>¿Qué diferencia hay entre <code>private siguienteId</code> y <code>#tareas</code> al ejecutar?</summary><p><code>private</code> solo lo revisa <code>tsc</code>: al quitar los tipos queda una propiedad común, visible para <code>Object.keys</code>. <code>#tareas</code> es un campo privado de JavaScript: el motor impide usarlo fuera de la clase y no aparece entre las claves.</p></details><details><summary>¿Por qué <code>constructor(private aviso: string)</code> da <code>TS1294</code> en el proyecto del curso?</summary><p>Porque la propiedad de parámetro genera código (la asignación al campo) y no se puede borrar como un tipo. Con <code>erasableSyntaxOnly</code>, <code>tsc</code> la marca, porque Node, que solo quita tipos, no podría ejecutarla.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué son los tipos con marca (<i>branded types</i>) y cómo imitan el tipado nominal para que un <code>IdTarea</code> y un <code>IdUsuario</code> no se confundan?<small>Pista: busca «TypeScript branded types» y el <i>issue</i> 202 del repositorio de TypeScript.</small></li><li>¿Qué es una firma de índice (<i>index signature</i>), como <code>{ [clave: string]: number }</code>, y cómo se relaciona con la verificación de propiedades de más?<small>Pista: busca «TypeScript index signatures handbook».</small></li><li>¿Qué es la bivarianza de los parámetros de los métodos y qué cambia la opción <code>strictFunctionTypes</code>?<small>Pista: busca «strictFunctionTypes method bivariance».</small></li><li>¿Qué hace el modificador <code>override</code>, de TypeScript 4.3, y qué error evita la opción <code>noImplicitOverride</code>?<small>Pista: busca «TypeScript 4.3 override noImplicitOverride».</small></li><li>¿Qué son las clases y los miembros abstractos (<code>abstract</code>) y en qué se diferencian de una interfaz?<small>Pista: busca «TypeScript abstract classes handbook».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.typescriptlang.org/docs/handbook/type-compatibility.html" target="_blank" rel="noopener">Type Compatibility <small>la regla estructural, con la comparación de funciones y de clases, en inglés</small></a><a class="vid" href="https://www.typescriptlang.org/docs/handbook/2/objects.html" target="_blank" rel="noopener">Object Types <small>propiedades opcionales y de solo lectura, verificación de propiedades de más y extensión de tipos, en inglés</small></a><a class="vid" href="https://www.typescriptlang.org/docs/handbook/2/classes.html" target="_blank" rel="noopener">Classes <small>modificadores de acceso, <code>implements</code>, campos <code>#</code> y propiedades de parámetro, en inglés</small></a><a class="vid" href="https://www.typescriptlang.org/docs/handbook/declaration-merging.html" target="_blank" rel="noopener">Declaration Merging <small>cómo se fusionan las interfaces y para qué sirve, en inglés</small></a><a class="vid" href="https://developer.mozilla.org/es/docs/Web/JavaScript/Reference/Classes/Private_elements" target="_blank" rel="noopener">Elementos privados de las clases <small>los campos <code>#</code> de JavaScript en MDN, en español</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  'use strict';
+/*VERIFICADOR-INICIO*/
+var VER4 = (function(){
+  var P = ['id','titulo','hecha','vence'];
+  function textoLiteral(org){
+    var ps = P.filter(function(p){return org[p].estado!=='no';});
+    if(!ps.length) return '{}';
+    return '{ '+ps.map(function(p){return p+': '+(org[p].tipo==='boolean'?'false':org[p].tipo)+';';}).join(' ')+' }';
+  }
+  function faltantes(nombre, org, des){
+    var f = P.filter(function(p){return des[p].estado==='req' && org[p].estado==='no';});
+    if(f.length===1) return [{codigo:2741, en:null, msg:"Property '"+f[0]+"' is missing in type '"+nombre+"' but required in type 'Destino'."}];
+    if(f.length>1) return [{codigo:2739, en:null, msg:"Type '"+nombre+"' is missing the following properties from type 'Destino': "+f.join(', ')}];
+    return [];
+  }
+  function verificar(org, des, modo){
+    var desP = P.filter(function(p){return des[p].estado!=='no';});
+    var orgP = P.filter(function(p){return org[p].estado!=='no';});
+    if(modo==='literal'){
+      var errs = [];
+      orgP.forEach(function(p){
+        if(des[p].estado!=='no' && org[p].tipo!==des[p].tipo)
+          errs.push({codigo:2322, en:p, msg:"Type '"+org[p].tipo+"' is not assignable to type '"+des[p].tipo+"'."});
+      });
+      if(errs.length) return errs;
+      if(desP.length){
+        for(var i=0;i<orgP.length;i++){ var q=orgP[i];
+          if(des[q].estado==='no') return [{codigo:2353, en:q, msg:"Object literal may only specify known properties, and '"+q+"' does not exist in type 'Destino'."}];
+        }
+      }
+      return faltantes(textoLiteral(org), org, des);
+    }
+    if(desP.length && desP.every(function(p){return des[p].estado==='opc';}) && orgP.length && !orgP.some(function(p){return des[p].estado!=='no';}))
+      return [{codigo:2559, en:null, msg:"Type 'Origen' has no properties in common with type 'Destino'."}];
+    var f = faltantes('Origen', org, des); if(f.length) return f;
+    var det = null;
+    for(var j=0;j<desP.length;j++){ var p=desP[j]; if(org[p].estado==='no') continue;
+      if(org[p].tipo!==des[p].tipo){ det="  Types of property '"+p+"' are incompatible.\n    Type '"+org[p].tipo+"' is not assignable to type '"+des[p].tipo+"'."; break; }
+      if(org[p].estado==='opc' && des[p].estado==='req'){ det="  Property '"+p+"' is optional in type 'Origen' but required in type 'Destino'."; break; }
+    }
+    if(!det) return [];
+    var exacta = P.some(function(p){return des[p].estado==='opc' && org[p].estado==='opc';});
+    var cab = exacta ? "Type 'Origen' is not assignable to type 'Destino' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties."
+                     : "Type 'Origen' is not assignable to type 'Destino'.";
+    return [{codigo: exacta?2375:2322, en:null, msg: cab+'\n'+det}];
+  }
+  return {P:P, verificar:verificar, textoLiteral:textoLiteral};
+})();
+/*VERIFICADOR-FIN*/
+  var raiz=document.querySelector('[id="04-lab-1"]');
+  var $=function(s){return raiz.querySelector(s);};
+  var esc=function(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');};
+  var P=VER4.P, TIPOS=['number','string','boolean'];
+  var BASE={id:'number',titulo:'string',hecha:'boolean',vence:'string'};
+  function lado(estados,tipos,ro){var s={};P.forEach(function(p,i){s[p]={estado:estados[i],tipo:(tipos&&tipos[i])||BASE[p],ro:!!(ro&&ro[i])};});return s;}
+  var TAREA=function(){return lado(['req','req','req','opc'],null,[1,0,0,0]);};
+  var CASOS=[
+    function(){return {org:lado(['req','req','req','req']),des:lado(['req','req','req','no'],null,[1,0,0,0]),modo:'variable'};},
+    function(){return {org:lado(['req','req','no','no']),des:TAREA(),modo:'variable'};},
+    function(){return {org:lado(['req','req','req','no'],['string']),des:TAREA(),modo:'variable'};},
+    function(){return {org:lado(['req','req','opc','no']),des:TAREA(),modo:'variable'};},
+    function(){return {org:lado(['req','req','req','no'],null,[1,0,0,0]),des:lado(['req','req','req','opc']),modo:'variable'};},
+    function(){return {org:lado(['no','no','req','no']),des:lado(['opc','no','no','opc']),modo:'variable'};}
+  ];
+  var est={org:null,des:null,modo:'variable'};
+  function cargar(c){var x=CASOS[c]();est.org=x.org;est.des=x.des;est.modo=x.modo;construir();pintar();}
+  function construir(){
+    ['org','des'].forEach(function(l){
+      var cont=$('#ts4a-'+l);cont.textContent='';
+      P.forEach(function(p){
+        var s=est[l][p], f=document.createElement('div');f.className='ts4a-fila';
+        var lit=(l==='org'&&est.modo==='literal');
+        var opts=lit?[['no','no está'],['req','está']]:[['no','no está'],['req','obligatoria'],['opc','opcional (?)']];
+        if(lit&&s.estado==='opc')s.estado='req';
+        f.innerHTML='<b>'+p+'</b><select aria-label="'+p+' en '+(l==='org'?'Origen':'Destino')+': estado">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(s.estado===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>'+
+          '<select aria-label="'+p+': tipo">'+TIPOS.map(function(t){return '<option'+(s.tipo===t?' selected':'')+'>'+t+'</option>';}).join('')+'</select>'+
+          '<label><input type="checkbox"'+(s.ro?' checked':'')+(lit?' disabled':'')+'> readonly</label>';
+        var sels=f.querySelectorAll('select'), chk=f.querySelector('input');
+        sels[0].addEventListener('change',function(){s.estado=this.value;pintar();});
+        sels[1].addEventListener('change',function(){s.tipo=this.value;pintar();});
+        chk.addEventListener('change',function(){s.ro=this.checked;pintar();});
+        f._s=s;f._sels=sels;f._chk=chk;cont.appendChild(f);
+      });
+    });
+    Array.prototype.forEach.call($('#ts4a-modo').children,function(b){b.setAttribute('aria-pressed',b.dataset.m===est.modo?'true':'false');});
+  }
+  function iface(nom,s){
+    var ps=P.filter(function(p){return s[p].estado!=='no';});
+    if(!ps.length)return 'interface '+nom+' {}';
+    return 'interface '+nom+' {\n'+ps.map(function(p){return '  '+(s[p].ro?'readonly ':'')+p+(s[p].estado==='opc'?'?':'')+': '+s[p].tipo+';';}).join('\n')+'\n}';
+  }
+  var VAL={number:'1',string:"'Comprar pan'",boolean:'false'};
+  function arbol(org,des,modo,errs){
+    var cod=errs.length?errs[0].codigo:0, filas=[];
+    var desP=P.filter(function(p){return des[p].estado!=='no';});
+    var parada=null;
+    if(modo==='variable' && (cod===2322||cod===2375)){var m=errs[0].msg.match(/property '(\w+)'/i);parada=m&&m[1];}
+    var tiposMal=modo==='literal'&&cod===2322?errs.map(function(e){return e.en;}):[];
+    var visto=false;
+    P.forEach(function(p){
+      var o=org[p].estado, d=des[p].estado, f={p:p};
+      var notaRo=(o!=='no'&&d!=='no'&&org[p].ro&&!des[p].ro)?' <code>readonly</code> en el origen no cuenta para la compatibilidad.':'';
+      if(o==='no'&&d==='no'){return;}
+      if(d==='no'){
+        if(modo==='literal'&&cod===2353&&errs[0].en===p){f.c='mal';f.t='sobra, y en un literal fresco eso es un error: nadie podría leerla.';}
+        else if(modo==='literal'&&desP.length===0){f.c='neutro';f.t='sobra; con un destino vacío (<code>{}</code>) no se revisan las de más.';}
+        else if(modo==='literal'&&cod===2353){f.c='gris';f.t='también sobra, pero tsc solo reporta la primera.';}
+        else if(modo==='literal'&&tiposMal.length){f.c='gris';f.t='sobra; no se llega a revisar porque ya hay propiedades de otro tipo.';}
+        else if(cod===2559){f.c='mal';f.t='no está en Destino, y Origen no comparte ninguna propiedad con él.';}
+        else {f.c='neutro';f.t='sobra: Destino no la pide, así que se ignora.';}
+      } else if(o==='no'){
+        if(d==='opc'){f.c=cod===2559?'neutro':'ok';f.t='falta, pero es opcional en Destino: puede faltar.';}
+        else if(cod===2741||cod===2739){f.c='mal';f.t='falta, y Destino la pide obligatoria.';}
+        else {f.c='gris';f.t='falta, pero tsc todavía no llegó a buscar las que faltan.';}
+      } else {
+        var mismo=org[p].tipo===des[p].tipo;
+        if(modo==='literal'){
+          if(!mismo){f.c='mal';f.t='es <code>'+org[p].tipo+'</code> y Destino pide <code>'+des[p].tipo+'</code>: el error se marca en esta propiedad.';}
+          else {f.c='ok';f.t='está, con el tipo que pide Destino.';}
+        } else if(cod===2741||cod===2739){f.c='gris';f.t='no se revisa: primero se buscan las que faltan.';}
+        else if(parada&&visto){f.c='gris';f.t='no se revisa: tsc se detuvo en la primera que no encaja.';}
+        else if(parada===p){visto=true;f.c='mal';f.t=!mismo?'es <code>'+org[p].tipo+'</code> y Destino pide <code>'+des[p].tipo+'</code>.':'es opcional en Origen y obligatoria en Destino: podría no estar.';}
+        else {f.c='ok';f.t=(o==='opc'&&d==='opc'?'opcional en los dos, ':'está, ')+'con el tipo que pide Destino.'+notaRo;}
+      }
+      filas.push(f);
+    });
+    return filas;
+  }
+  function pintar(){
+    var org=est.org, des=est.des, modo=est.modo;
+    var errs=VER4.verificar(org,des,modo);
+    var asign=modo==='literal'
+      ? 'const destino: Destino = { '+P.filter(function(p){return org[p].estado!=='no';}).map(function(p){return p+': '+VAL[org[p].tipo];}).join(', ')+' };'
+      : 'declare const origen: Origen;\nconst destino: Destino = origen;';
+    $('#ts4a-cod').textContent=(modo==='literal'?'':iface('Origen',org)+'\n')+iface('Destino',des)+'\n\n'+asign;
+    $('#ts4a-raiz').innerHTML='¿'+(modo==='literal'?'El objeto literal':'Un valor de tipo <code>Origen</code>')+' se puede asignar a <code>Destino</code>?';
+    var IC={ok:'✓',mal:'✗',gris:'·',neutro:'–'};
+    $('#ts4a-arbol').innerHTML=arbol(org,des,modo,errs).map(function(f){return '<div class="ts4a-nodo '+f.c+'"><span class="ic" aria-hidden="true">'+IC[f.c]+'</span><span class="p">'+f.p+'</span><span>'+f.t+'</span></div>';}).join('')||'<div class="ts4a-nodo neutro"><span class="ic">–</span><span class="p">(nada)</span><span>Ni Origen ni Destino tienen propiedades.</span></div>';
+    var v=$('#ts4a-ver');
+    if(errs.length){v.className='ts4a-ver mal';v.textContent=errs.map(function(e){return (e.en?'(en la propiedad '+e.en+') ':'')+'error TS'+e.codigo+': '+e.msg;}).join('\n');}
+    else{v.className='ts4a-ver bien';v.textContent='Sin errores: es compatible.';}
+    var c=errs.length?errs[0].codigo:0, t;
+    if(!c){
+      var ro=P.some(function(p){return org[p].estado!=='no'&&des[p].estado!=='no'&&org[p].ro&&!des[p].ro;});
+      var sobra=P.some(function(p){return org[p].estado!=='no'&&des[p].estado==='no';});
+      t='<b>Compatible.</b> '+(ro?'Fíjate en el <code>readonly</code>: un origen de solo lectura se acepta en un destino que permite escribir, y a través de <code>destino</code> la propiedad se podría cambiar. Es una concesión conocida de TypeScript. ':'')+(sobra&&modo==='variable'?'Las propiedades de más no molestan cuando el valor llega en una variable. Cambia a «objeto literal» y mira qué pasa. ':'')+(!ro&&!sobra?'Cada propiedad obligatoria de Destino está en el origen con su tipo.':'');
+    } else if(c===2353) t='<b>Propiedad de más en un literal fresco.</b> Como variable, esa propiedad se ignoraría. Escrita ahí mismo, solo la podría leer alguien con el tipo <code>Destino</code>, que no la conoce: lo más probable es una errata.';
+    else if(c===2741||c===2739) t='<b>Faltan propiedades obligatorias.</b> Es lo primero que revisa <code>tsc</code>: si falta alguna, ni siquiera compara los tipos de las demás. '+(c===2739?'Con más de una, el código pasa de TS2741 a TS2739 y el mensaje las lista.':'');
+    else if(c===2559) t='<b>Tipo débil.</b> Todas las propiedades de Destino son opcionales, así que cualquier objeto encajaría. Para atrapar ese caso, <code>tsc</code> exige que el origen comparta al menos una.';
+    else if(c===2375) t='<b>El mismo error, con otra primera línea.</b> Como hay una propiedad opcional en los dos tipos, <code>tsc</code> agrega la sugerencia de <code>exactOptionalPropertyTypes</code>. La causa real está en las líneas de abajo.';
+    else if(modo==='literal') t='<b>Tipos distintos en el literal.</b> En un objeto literal, <code>tsc</code> marca cada propiedad que no encaja, una por una, en el lugar donde está escrita.';
+    else t='<b>Una propiedad no encaja.</b> <code>tsc</code> recorre Destino en orden y se detiene en la primera que falla: el mensaje tiene una línea por nivel del árbol.';
+    $('#ts4a-out').innerHTML=t;
+  }
+  Array.prototype.forEach.call($('#ts4a-modo').children,function(b){b.addEventListener('click',function(){est.modo=b.dataset.m;construir();pintar();});});
+  Array.prototype.forEach.call($('#ts4a-casos').children,function(b){b.addEventListener('click',function(){cargar(+b.dataset.c);});});
+  cargar(0);
+})();
+</script>
+</body>
+</html>

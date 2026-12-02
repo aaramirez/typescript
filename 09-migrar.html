@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Migrar desde JavaScript · TypeScript · TypeScript</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Por qué JavaScript necesitó tipos, cómo funciona el sistema de tipos de TypeScript y cómo ganó en el frontend y en el backend, con laboratorios donde el compilador responde mientras escribes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="migrar">
+<header class="topbar"><a class="brand" href="index.html">Type<b>Script</b></a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 09 DE 12</span><h1>Migrar de JavaScript a TypeScript</h1><p class="lede">Nadie detiene un proyecto que funciona para reescribirlo en otro lenguaje. Por eso TypeScript se diseñó para entrar de a poco: primero revisa el JavaScript que ya tienes, después acepta tipos escritos en comentarios y al final deja que cada archivo cambie de extensión cuando esté listo. Este capítulo migra la lista de tareas en cinco etapas, mira subir y bajar la cuenta de errores, enciende el modo estricto bandera por bandera y termina con la pregunta que conviene hacerse antes de empezar: si vale la pena.</p></header>
+<section><h2><code>allowJs</code> y <code>checkJs</code>: empezar sin reescribir</h2><div class="prose"><p>Imagina la lista de tareas escrita hace dos años en JavaScript. Funciona, la usa gente todos los días y tiene cuatro archivos: <code>tareas.js</code> con las funciones que crean, buscan y alternan tareas; <code>formato.js</code>, que decide cómo se ve cada una en la terminal; <code>almacen.js</code>, que lee las tres tareas iniciales de un archivo JSON; y <code>main.js</code>, que junta todo. El equipo quiere tipos. La tentación es reescribir los cuatro archivos en TypeScript un fin de semana y publicar el lunes. Casi siempre sale mal: un proyecto real no tiene cuatro archivos sino cuatrocientos, y mientras se reescribe, el resto del equipo sigue cambiando el código viejo.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en cambiar las cañerías de un edificio con la gente viviendo adentro. Nadie desaloja a los vecinos para cambiar todo de golpe: se corta el agua de un departamento a la vez, se cambia su tramo, se prueba y se vuelve a abrir. El edificio nunca deja de funcionar, y si un tramo nuevo pierde, se sabe exactamente cuál fue. Migrar a TypeScript se hace igual: un archivo a la vez, con el programa funcionando entre un cambio y el siguiente.</p></div><div class="prose"><p>TypeScript se diseñó para eso. Es un <b>superconjunto</b> (<i>superset</i>) de JavaScript: todo JavaScript válido es TypeScript válido, y los tipos se borran antes de ejecutar. Eso permite un camino con estaciones intermedias, donde cada paso deja el proyecto funcionando y le da al compilador un poco más de información.</p></div><figure class="fig fig-esquema" id="09-diagrama-1"><div class="lienzo"><svg viewBox="0 0 820 330" style="min-width:680px" role="img" aria-label="Las cinco estaciones de una migración gradual, de izquierda a derecha: JavaScript sin revisar, JavaScript revisado con checkJs o el comentario @ts-check, JavaScript con tipos en comentarios JSDoc, archivos .ts migrados de las hojas a la raíz y, al final, el modo estricto completo. Debajo de cada estación, qué cambia en los archivos y qué sabe el compilador: de nada, a lo que puede inferir, a los tipos escritos, a todo. Una franja abajo recuerda que en todas las estaciones el programa se sigue ejecutando igual, porque los tipos no cambian lo que hace.">
+<defs><marker id="c09d1-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m">UNA MIGRACIÓN GRADUAL: CINCO ESTACIONES</text>
+<rect x="20" y="40" width="136" height="56" rx="8" class="c-fis"/>
+<text x="88" y="64" text-anchor="middle" class="t t-b k-fis">JavaScript</text>
+<text x="88" y="82" text-anchor="middle" class="t t-s">sin revisar</text>
+<rect x="183" y="40" width="136" height="56" rx="8" class="c-tra"/>
+<text x="251" y="64" text-anchor="middle" class="t t-b k-tra">checkJs</text>
+<text x="251" y="82" text-anchor="middle" class="t t-s t-mono">// @ts-check</text>
+<rect x="346" y="40" width="136" height="56" rx="8" class="c-tra"/>
+<text x="414" y="64" text-anchor="middle" class="t t-b k-tra">JSDoc</text>
+<text x="414" y="82" text-anchor="middle" class="t t-s">tipos en comentarios</text>
+<rect x="509" y="40" width="136" height="56" rx="8" class="c-red"/>
+<text x="577" y="64" text-anchor="middle" class="t t-b k-red">.js → .ts</text>
+<text x="577" y="82" text-anchor="middle" class="t t-s">de las hojas a la raíz</text>
+<rect x="672" y="40" width="136" height="56" rx="8" class="c-enl"/>
+<text x="740" y="64" text-anchor="middle" class="t t-b k-enl">strict</text>
+<text x="740" y="82" text-anchor="middle" class="t t-s">bandera por bandera</text>
+<path d="M158 68H180" class="ln" marker-end="url(#c09d1-m)"/><path d="M321 68H343" class="ln" marker-end="url(#c09d1-m)"/><path d="M484 68H506" class="ln" marker-end="url(#c09d1-m)"/><path d="M647 68H669" class="ln" marker-end="url(#c09d1-m)"/>
+<text x="20" y="124" class="t t-xs t-b t-m">QUÉ CAMBIA EN LOS ARCHIVOS</text>
+<text x="88" y="146" text-anchor="middle" class="t t-s">nada</text>
+<text x="251" y="146" text-anchor="middle" class="t t-s">una opción en</text>
+<text x="251" y="161" text-anchor="middle" class="t t-s t-mono">tsconfig.json</text>
+<text x="414" y="146" text-anchor="middle" class="t t-s">comentarios</text>
+<text x="414" y="161" text-anchor="middle" class="t t-s t-mono">@param {number} id</text>
+<text x="577" y="146" text-anchor="middle" class="t t-s">la extensión y</text>
+<text x="577" y="161" text-anchor="middle" class="t t-s t-mono">id: number</text>
+<text x="740" y="146" text-anchor="middle" class="t t-s">el código que el</text>
+<text x="740" y="161" text-anchor="middle" class="t t-s">compilador objeta</text>
+<path d="M20 178H808" class="ln ln-d"/>
+<text x="20" y="200" class="t t-xs t-b t-m">QUÉ SABE EL COMPILADOR</text>
+<text x="88" y="222" text-anchor="middle" class="t t-s">nada: acepta</text>
+<text x="88" y="237" text-anchor="middle" class="t t-s">el archivo y calla</text>
+<text x="251" y="222" text-anchor="middle" class="t t-s">lo que puede</text>
+<text x="251" y="237" text-anchor="middle" class="t t-s">inferir; el resto, any</text>
+<text x="414" y="222" text-anchor="middle" class="t t-s">los tipos que</text>
+<text x="414" y="237" text-anchor="middle" class="t t-s">escribiste</text>
+<text x="577" y="222" text-anchor="middle" class="t t-s">lo mismo, con</text>
+<text x="577" y="237" text-anchor="middle" class="t t-s">sintaxis de TypeScript</text>
+<text x="740" y="222" text-anchor="middle" class="t t-s">todo, incluidos</text>
+<text x="740" y="237" text-anchor="middle" class="t t-s">null y undefined</text>
+<rect x="20" y="264" width="788" height="44" rx="8" class="caja"/>
+<text x="414" y="284" text-anchor="middle" class="t t-s t-b">En todas las estaciones el programa se ejecuta igual:</text>
+<text x="414" y="299" text-anchor="middle" class="t t-s">los tipos se borran antes de correr, así que el proyecto nunca se detiene.</text>
+</svg></div><figcaption><b>Una migración gradual: cinco estaciones.</b> De izquierda a derecha, el proyecto pasa de JavaScript sin revisar a JavaScript revisado (<code>checkJs</code>), a JavaScript con tipos en comentarios (JSDoc), a archivos <code>.ts</code> migrados de las hojas a la raíz y, al final, al modo estricto completo. La primera fila dice qué cambia en los archivos; la segunda, qué sabe el compilador en cada estación. La franja de abajo es lo más importante: en todas las estaciones el programa se ejecuta igual, porque los tipos no cambian lo que hace.</figcaption></figure><div class="prose"><p>La primera estación no toca ningún archivo del proyecto: solo agrega un <code>tsconfig.json</code>. La opción que abre la puerta es <b><code>allowJs</code></b> (<i>allow JavaScript</i>, permitir JavaScript), que existe desde TypeScript 1.8. Con ella, <code>tsc</code> acepta archivos <code>.js</code> dentro del programa: un <code>.ts</code> nuevo puede importar un <code>.js</code> viejo, y el compilador infiere los tipos de lo que exporta. Sin <code>allowJs</code>, un <code>.ts</code> que importa un <code>.js</code> recibe todo como <code>any</code> o directamente no lo encuentra.</p><p><code>allowJs</code> deja entrar los <code>.js</code>, pero no los revisa. Para eso está <b><code>checkJs</code></b> (<i>check JavaScript</i>, revisar JavaScript), que llegó en TypeScript 2.3: con ella encendida, <code>tsc</code> busca errores también en los <code>.js</code>, con lo que puede inferir. Si no quieres revisar todo el proyecto a la vez, deja <code>checkJs</code> apagada y pon el comentario <code>// @ts-check</code> en la primera línea de los archivos que sí quieres revisar. El camino inverso también existe: con <code>checkJs</code> encendida, <code>// @ts-nocheck</code> excluye un archivo que todavía no estás listo para mirar.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">{</span>
+<span class="ln">  "compilerOptions": {</span>
+<span class="ln">    "allowJs": true,   // los .js entran al programa</span>
+<span class="ln">    "checkJs": true,   // y además se revisan</span>
+<span class="ln">    "noEmit": true     // solo revisar: Node ejecuta los archivos tal como están</span>
+<span class="ln">  },</span>
+<span class="ln">  "include": ["*.js"]</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-flujo" id="09-diagrama-2"><div class="lienzo"><svg viewBox="0 0 820 360" style="min-width:680px" role="img" aria-label="Qué hace tsc con los archivos de un proyecto mixto. A la izquierda entran cuatro archivos: main.js y almacen.js en JavaScript, tareas.ts y formato.ts en TypeScript. En el centro, tsc con tres opciones: allowJs deja entrar los .js al programa, checkJs los revisa y, sin checkJs, un archivo puede pedir revisión con el comentario @ts-check o saltarla con @ts-nocheck. Los .ts siempre se revisan. A la derecha salen los errores de los archivos revisados y, abajo, Node ejecuta todos los archivos sin mirar los tipos.">
+<defs><marker id="c09d2-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="c09d2-f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-fis)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m">UN PROYECTO MIXTO: QUÉ REVISA TSC Y QUÉ EJECUTA NODE</text>
+<rect x="20" y="44" width="150" height="40" rx="8" class="c-fis"/><text x="95" y="69" text-anchor="middle" class="t t-s t-mono">main.js</text>
+<rect x="20" y="94" width="150" height="40" rx="8" class="c-fis"/><text x="95" y="119" text-anchor="middle" class="t t-s t-mono">almacen.js</text>
+<rect x="20" y="144" width="150" height="40" rx="8" class="c-red"/><text x="95" y="169" text-anchor="middle" class="t t-s t-mono">tareas.ts</text>
+<rect x="20" y="194" width="150" height="40" rx="8" class="c-red"/><text x="95" y="219" text-anchor="middle" class="t t-s t-mono">formato.ts</text>
+<path d="M172 64H262" class="ln" marker-end="url(#c09d2-m)"/><path d="M172 114H262" class="ln" marker-end="url(#c09d2-m)"/><path d="M172 164H262" class="ln" marker-end="url(#c09d2-m)"/><path d="M172 214H262" class="ln" marker-end="url(#c09d2-m)"/>
+<rect x="266" y="40" width="300" height="200" rx="10" class="c-tra"/>
+<text x="416" y="62" text-anchor="middle" class="t t-b k-tra">tsc</text>
+<text x="282" y="88" class="t t-s"><tspan class="t-mono t-b">allowJs</tspan>: los .js entran al programa</text>
+<text x="282" y="104" class="t t-s">(se pueden importar y dan tipos inferidos)</text>
+<text x="282" y="130" class="t t-s"><tspan class="t-mono t-b">checkJs</tspan>: además, los .js se revisan</text>
+<text x="282" y="156" class="t t-s">sin checkJs, cada .js decide:</text>
+<text x="294" y="174" class="t t-s t-mono">// @ts-check   pide revisión</text>
+<text x="294" y="190" class="t t-s t-mono">// @ts-nocheck la salta</text>
+<text x="282" y="216" class="t t-s">los <tspan class="t-b">.ts</tspan> se revisan siempre</text>
+<path d="M568 110H648" class="s-fis" style="stroke-width:1.8;fill:none" marker-end="url(#c09d2-f)"/>
+<rect x="652" y="70" width="156" height="84" rx="8" class="c-fis"/>
+<text x="730" y="94" text-anchor="middle" class="t t-s t-b k-fis">errores</text>
+<text x="730" y="112" text-anchor="middle" class="t t-s">solo de los archivos</text>
+<text x="730" y="127" text-anchor="middle" class="t t-s">revisados</text>
+<text x="730" y="144" text-anchor="middle" class="t t-s t-mono">TS2345, TS18048…</text>
+<path d="M568 200H648" class="ln ln-d" marker-end="url(#c09d2-m)"/>
+<rect x="652" y="172" width="156" height="58" rx="8" class="caja"/>
+<text x="730" y="196" text-anchor="middle" class="t t-s">JavaScript de salida</text>
+<text x="730" y="212" text-anchor="middle" class="t t-s">(o nada, con <tspan class="t-mono">noEmit</tspan>)</text>
+<path d="M95 236V290" class="ln ln-d"/>
+<rect x="20" y="270" width="788" height="64" rx="10" class="c-enl"/>
+<text x="414" y="294" text-anchor="middle" class="t t-b k-enl">node main.js</text>
+<text x="414" y="314" text-anchor="middle" class="t t-s">ejecuta los cuatro archivos; a los .ts les quita los tipos al cargarlos y no mira si tsc encontró errores</text>
+</svg></div><figcaption><b>Un proyecto mixto: qué revisa <code>tsc</code> y qué ejecuta Node.</b> A la izquierda entran dos <code>.js</code> (ámbar) y dos <code>.ts</code> (azul). En el centro, las tres reglas de <code>tsc</code>: <code>allowJs</code> deja entrar los <code>.js</code>, <code>checkJs</code> los revisa y, sin <code>checkJs</code>, cada archivo decide con <code>// @ts-check</code> o <code>// @ts-nocheck</code>; los <code>.ts</code> se revisan siempre. A la derecha salen los errores, solo de los archivos revisados. Abajo, en verde, Node ejecuta los cuatro archivos sin mirar lo que dijo <code>tsc</code>.</figcaption></figure><div class="prose"><p>¿Qué encuentra <code>checkJs</code> en la lista de tareas? Depende de cuánto le exijas. Con el modo estricto, que en TypeScript 7 viene encendido si no dices nada, encuentra doce errores. Once son el mismo: <code>error TS7006: Parameter 'id' implicitly has an 'any' type.</code>, uno por cada parámetro de función que no tiene tipo. En un archivo JavaScript sin anotaciones, ningún parámetro lo tiene. El duodécimo es el que importa:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">cap09-migrar/etapa1-checkjs/main.js(9,32): error TS2551: Property 'titlo' does not exist on type '{ id: any; titulo: any; hecha: boolean; }'. Did you mean 'titulo'?</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>main.js</code> imprime <code>nueva.titlo</code> en lugar de <code>nueva.titulo</code>. Al ejecutar, eso no falla: imprime <code>Agregada: undefined</code> y sigue, que es peor que fallar. <code>tsc</code> lo encontró sin que nadie escribiera un solo tipo, porque <code>crearTarea</code> devuelve un objeto literal y el compilador sabe qué propiedades tiene. Fíjate en el tipo que muestra el mensaje: <code>id</code> y <code>titulo</code> son <code>any</code> (vienen de parámetros sin tipo) y <code>hecha</code> es <code>boolean</code> (es el literal <code>false</code>).</p><p>Hay un detalle que sorprende: si apagas el modo estricto, <code>checkJs</code> encuentra cero errores, ni siquiera <code>titlo</code>. En un archivo <code>.js</code>, sin <code>noImplicitAny</code>, el compilador trata los objetos literales como abiertos, porque en JavaScript es normal agregarles propiedades después. Es una decisión de diseño: <code>checkJs</code> sin modo estricto casi no protesta, para que encenderlo en un proyecto grande no entierre al equipo en avisos. Lo usarás en la última sección.</p><p>El otro error del programa, el que lo hace caer, <code>checkJs</code> no lo ve. <code>main.js</code> toma el id de la línea de comandos (<code>process.argv[2]</code>, que siempre es un texto), se lo pasa a <code>buscar</code> y <code>buscar</code> compara con <code>===</code> contra ids numéricos. <code>"1" === 1</code> es falso, <code>buscar</code> devuelve <code>undefined</code> y la línea siguiente intenta leer <code>undefined.hecha</code>. El compilador no puede avisar porque <code>JSON.parse</code> devuelve <code>any</code>: la lista de tareas entera es <code>any</code>, y todo lo que sale de ella también. Para que lo vea, hay que decirle qué es una tarea. Eso es la siguiente estación.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Ejecuta el JavaScript original y enciende <code>checkJs</code></h3></div><p>Vas a usar la carpeta <code>cap09-migrar</code> del proyecto de ejemplo <code>tareas-ts</code>, que bajaste e instalaste con <code>npm install</code> en la primera práctica del capítulo 1 (si no lo tienes, sigue esos pasos: necesitas Node 22.18 o más nuevo). Abre una terminal en la carpeta <code>tareas-ts</code>. Cada etapa de la migración es una carpeta con su propio <code>tsconfig.json</code>.</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>node cap09-migrar/etapa0-js/main.js</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap09-migrar/etapa0-js</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap09-migrar/etapa1-checkjs</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap09-migrar/etapa1-checkjs --strict false --exactOptionalPropertyTypes false</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Mira la salida de <code>node</code>: la primera línea y cómo termina.</span></li><li><span>Compara las dos carpetas: los cuatro <code>.js</code> son iguales; solo cambia <code>checkJs</code> en el <code>tsconfig.json</code>.</span></li><li><span>Cuenta los errores del tercer comando y busca el que no es <code>TS7006</code>.</span></li><li><span>El cuarto comando apaga el modo estricto (y <code>exactOptionalPropertyTypes</code>, que no puede ir sin él) desde la línea de comandos, sin tocar el archivo.</span></li></ol><p><b>Qué observar:</b> <code>node</code> imprime <code>Agregada: undefined</code>, la lista con <code>3 pendientes</code> y se cae con <code>TypeError: Cannot read properties of undefined (reading 'hecha')</code>. La etapa 0 da cero errores porque <code>tsc</code> acepta los <code>.js</code> sin revisarlos. La etapa 1 da doce: once parámetros sin tipo y el <code>TS2551</code> de <code>titlo</code>. Sin modo estricto, cero otra vez. El <code>TypeError</code> no aparece en ninguna de las tres: con los datos como <code>any</code>, el compilador no tiene cómo saber que el id es un texto.</p></div></section>
+<section><h2>JSDoc como paso intermedio</h2><div class="prose"><p>Para que el compilador sepa qué es una tarea hay que escribirlo en algún lado. La forma obvia es cambiar <code>tareas.js</code> por <code>tareas.ts</code> y usar la sintaxis de TypeScript. Pero eso exige que todo el proyecto ya sepa compilar o ejecutar <code>.ts</code>, y en un proyecto viejo, con su empaquetador, sus pruebas y su despliegue, no siempre es así. Hay un camino intermedio que no cambia ni una extensión: escribir los tipos en comentarios.</p><p><b>JSDoc</b> (<i>JSDoc</i>, comentarios de documentación de JavaScript) es una convención de comentarios <code>/** ... */</code> con etiquetas como <code>@param</code> y <code>@returns</code>, mucho más vieja que TypeScript, que los editores ya usaban para mostrar ayuda al pasar el ratón. TypeScript la lee como una fuente de tipos: en un archivo <code>.js</code> revisado, un comentario JSDoc vale lo mismo que una anotación.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">/**</span>
+<span class="ln"> * Una tarea de la lista.</span>
+<span class="ln"> * @typedef {{ id: number, titulo: string, hecha: boolean }} Tarea</span>
+<span class="ln"> */</span>
+<span class="ln"></span>
+<span class="ln">/**</span>
+<span class="ln"> * @param {Tarea[]} tareas</span>
+<span class="ln"> * @param {number} id</span>
+<span class="ln"> * @returns {Tarea | undefined}</span>
+<span class="ln"> */</span>
+<span class="ln">export function buscar(tareas, id) {</span>
+<span class="ln">  return tareas.find((t) =&gt; t.id === id);</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>@typedef</code> define un tipo con nombre, <code>@param</code> le pone tipo a un parámetro y <code>@returns</code>, al valor devuelto. Entre llaves va un tipo de TypeScript cualquiera: uniones, arreglos, objetos. Para usar <code>Tarea</code> en otro archivo, <code>formato.js</code> la importa con otra etiqueta, <code>@import</code>, que TypeScript acepta desde la versión 5.5:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">/** @import { Tarea } from "./tareas.js" */</span>
+<span class="ln"></span>
+<span class="ln">/** @returns {Tarea[]} */</span>
+<span class="ln">export function cargarTareas() {</span>
+<span class="ln">  const url = new URL("../../datos/tareas.json", import.meta.url);</span>
+<span class="ln">  return JSON.parse(readFileSync(url, "utf8"));</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El <code>@returns {Tarea[]}</code> de <code>cargarTareas</code> es una promesa que el compilador cree sin verificar: <code>JSON.parse</code> devuelve <code>any</code>, y <code>any</code> se deja asignar a cualquier cosa. Es el punto débil de cualquier migración, y la etapa final lo corrige con una guarda de tipo como las del capítulo 5. Pero la promesa basta para que el resto del programa deje de ser <code>any</code>. Con las hojas y <code>almacen.js</code> anotadas, la cuenta de errores baja de doce a cuatro:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">main.js(9,32): error TS2551: Property 'titlo' does not exist on type 'Tarea'. Did you mean 'titulo'?</span>
+<span class="ln">main.js(16,32): error TS2345: Argument of type 'string' is not assignable to parameter of type 'number'.</span>
+<span class="ln">main.js(17,46): error TS2345: Argument of type 'Tarea | undefined' is not assignable to parameter of type 'Tarea'.</span>
+<span class="ln">  Type 'undefined' is not assignable to type 'Tarea'.</span>
+<span class="ln">main.js(17,60): error TS18048: 'elegida' is possibly 'undefined'.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Los once <code>TS7006</code> desaparecieron, porque cada parámetro tiene tipo en su comentario. Y aparecieron tres errores nuevos, que no son nuevos: son el <code>TypeError</code> del programa, visto desde tres ángulos. El id es un texto donde se espera un número (<code>TS2345</code>), <code>buscar</code> puede devolver <code>undefined</code> y se lo pasan a <code>alternar</code>, que espera una tarea (el otro <code>TS2345</code>), y leer <code>elegida.titulo</code> sin comprobar puede fallar (<code>TS18048</code>). Ninguno se veía antes porque todo era <code>any</code>. Esto pasa en todas las migraciones: <b>al escribir los primeros tipos, la cuenta de errores puede subir</b>, porque el compilador empieza a ver lo que antes tapaba <code>any</code>. No es retroceder. Cada error nuevo es uno que ya estaba en el código.</p><p>JSDoc tiene límites. Los tipos complicados (genéricos, tipos condicionales, sobrecargas) se pueden escribir, pero se leen peor que en un <code>.ts</code>. Y en TypeScript 7 el soporte de JavaScript se rehízo para analizar los <code>.js</code> igual que los <code>.ts</code>, lo que eliminó varias formas viejas heredadas del Closure Compiler de Google: ya no se reconocen <code>@enum</code> ni <code>@class</code>, ni la sintaxis de funciones <code>function(string): void</code>, ni <code>?</code> solo como tipo, y un valor no se puede usar como tipo sin <code>typeof</code>. Si un proyecto usaba esas formas, la migración a TypeScript 7 empieza por cambiarlas. La lista completa está en las notas de la versión.</p><p>Algunos equipos se quedan en esta estación para siempre: código JavaScript, sin paso de compilación, con tipos en comentarios que <code>tsc --noEmit</code> revisa en la integración continua. Es una opción legítima, y la última sección vuelve sobre ella.</p></div></section>
+<section><h2>Archivo por archivo, de las hojas a la raíz</h2><div class="prose"><p>Con los tipos en comentarios, el siguiente paso es cambiar extensiones: <code>.js</code> a <code>.ts</code>, archivo por archivo. ¿Por cuál empezar? La respuesta sale del <b>grafo de dependencias</b> (<i>dependency graph</i>): quién importa a quién.</p></div><figure class="fig fig-esquema" id="09-diagrama-3"><div class="lienzo"><svg viewBox="0 0 820 340" style="min-width:680px" role="img" aria-label="El grafo de dependencias de la lista de tareas y el orden de la migración. Abajo están las hojas, tareas.js y formato.js, que no importan nada del proyecto; formato usa el tipo Tarea de tareas. En el medio, almacen.js, que lee el archivo de datos y usa el tipo Tarea. Arriba, la raíz main.js, que importa a las otras tres. Las flechas van de quien importa a quien es importado. Los números indican el orden de migración: primero tareas, después formato, después almacen y al final main, de las hojas a la raíz. A la derecha, por qué: cuando se migra un archivo, todo lo que importa ya tiene tipos.">
+<defs><marker id="c09d3-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m">DE LAS HOJAS A LA RAÍZ</text>
+<text x="20" y="62" class="t t-xs t-m">RAÍZ</text>
+<rect x="250" y="40" width="190" height="46" rx="8" class="c-fis"/>
+<text x="345" y="62" text-anchor="middle" class="t t-b t-mono">main.js</text>
+<text x="345" y="78" text-anchor="middle" class="t t-s">usa a los otros tres</text>
+<circle cx="432" cy="40" r="13" class="c-enl"/><text x="432" y="45" text-anchor="middle" class="t t-s t-b k-enl">4</text>
+<text x="20" y="128" class="t t-xs t-m">MEDIO</text>
+<rect x="20" y="138" width="180" height="46" rx="8" class="c-fis"/>
+<text x="110" y="160" text-anchor="middle" class="t t-b t-mono">almacen.js</text>
+<text x="110" y="176" text-anchor="middle" class="t t-s">lee datos/tareas.json</text>
+<circle cx="192" cy="138" r="13" class="c-enl"/><text x="192" y="143" text-anchor="middle" class="t t-s t-b k-enl">3</text>
+<text x="20" y="262" class="t t-xs t-m">HOJAS</text>
+<rect x="150" y="240" width="220" height="46" rx="8" class="c-red"/>
+<text x="260" y="262" text-anchor="middle" class="t t-b t-mono">tareas.js</text>
+<text x="260" y="278" text-anchor="middle" class="t t-s">define Tarea; no importa nada</text>
+<circle cx="362" cy="240" r="13" class="c-enl"/><text x="362" y="245" text-anchor="middle" class="t t-s t-b k-enl">1</text>
+<rect x="400" y="240" width="180" height="46" rx="8" class="c-red"/>
+<text x="490" y="262" text-anchor="middle" class="t t-b t-mono">formato.js</text>
+<text x="490" y="278" text-anchor="middle" class="t t-s">solo usa el tipo Tarea</text>
+<circle cx="572" cy="240" r="13" class="c-enl"/><text x="572" y="245" text-anchor="middle" class="t t-s t-b k-enl">2</text>
+<path d="M290 88L130 136" class="ln" marker-end="url(#c09d3-m)"/>
+<path d="M330 88L280 238" class="ln" marker-end="url(#c09d3-m)"/>
+<path d="M390 88L470 238" class="ln" marker-end="url(#c09d3-m)"/>
+<path d="M120 186L190 238" class="ln ln-d" marker-end="url(#c09d3-m)"/>
+<path d="M400 263H374" class="ln ln-d" marker-end="url(#c09d3-m)"/>
+<text x="20" y="318" class="t t-s t-m">Flecha llena: importa funciones. Punteada: solo importa el tipo Tarea.</text>
+<rect x="608" y="60" width="200" height="200" rx="10" class="caja"/>
+<text x="620" y="84" class="t t-s t-b">Por qué en este orden</text>
+<text x="620" y="108" class="t t-s">Una hoja no depende de nada:</text>
+<text x="620" y="124" class="t t-s">se migra sola y sus tipos quedan</text>
+<text x="620" y="140" class="t t-s">listos para quien la importa.</text>
+<text x="620" y="166" class="t t-s">Si empiezas por main, todo lo</text>
+<text x="620" y="182" class="t t-s">que importa llega como any y el</text>
+<text x="620" y="198" class="t t-s">compilador no puede ayudarte.</text>
+<text x="620" y="224" class="t t-s">Cada número es un cambio chico</text>
+<text x="620" y="240" class="t t-s">que se puede revisar y publicar.</text>
+</svg></div><figcaption><b>De las hojas a la raíz.</b> Abajo, las hojas: <code>tareas.js</code>, que define <code>Tarea</code> y no importa nada, y <code>formato.js</code>, que solo usa el tipo. En el medio, <code>almacen.js</code>, que lee el JSON. Arriba, la raíz <code>main.js</code>, que importa a las tres. Las flechas van de quien importa a quien es importado: llenas si importa funciones, punteadas si solo importa el tipo. Los círculos verdes numeran el orden de la migración. A la derecha, por qué conviene ese orden.</figcaption></figure><div class="prose"><p>Una <b>hoja</b> (<i>leaf</i>) es un archivo que no importa nada del proyecto: solo usa bibliotecas o nada. La <b>raíz</b> (<i>root</i>) es el punto de entrada, el que importa a los demás. Se migra de las hojas a la raíz por una razón práctica: cuando conviertes un archivo, todo lo que importa ya tiene tipos. Si empiezas por <code>main.ts</code>, sus importaciones vienen de <code>.js</code> sin anotar y llegan como <code>any</code>, y el archivo nuevo no gana casi nada. Si empiezas por <code>tareas.ts</code>, el tipo <code>Tarea</code> queda listo y cada archivo que lo importe después lo recibe completo.</p><p>Cambiar la extensión de una hoja que ya tenía JSDoc es casi mecánico. Los comentarios se vuelven sintaxis:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">// tareas.js, con JSDoc</span>
+<span class="ln">/**</span>
+<span class="ln"> * @typedef {{ id: number, titulo: string, hecha: boolean }} Tarea</span>
+<span class="ln"> */</span>
+<span class="ln"></span>
+<span class="ln">/**</span>
+<span class="ln"> * @param {number} id</span>
+<span class="ln"> * @param {string} titulo</span>
+<span class="ln"> * @returns {Tarea}</span>
+<span class="ln"> */</span>
+<span class="ln">export function crearTarea(id, titulo) {</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">// tareas.ts, el mismo contenido con sintaxis de TypeScript</span>
+<span class="ln">export interface Tarea {</span>
+<span class="ln">  id: number;</span>
+<span class="ln">  titulo: string;</span>
+<span class="ln">  hecha: boolean;</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">export function crearTarea(id: number, titulo: string): Tarea {</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Durante la transición conviven <code>.js</code> y <code>.ts</code> en el mismo proyecto, y eso funciona en las dos direcciones. Un <code>.ts</code> puede importar un <code>.js</code> gracias a <code>allowJs</code>. Y un <code>.js</code> puede importar un <code>.ts</code>: en la etapa 3 del proyecto, <code>main.js</code> todavía es JavaScript y escribe <code>import { buscar } from "./tareas.ts"</code>. Node 22.18 o más nuevo lo ejecuta sin problema, porque quita los tipos al cargar el <code>.ts</code> (el capítulo 8 explica cómo, y el 11 vuelve sobre la ejecución nativa de tipos). <code>tsc</code> también lo acepta, con la opción <code>allowImportingTsExtensions</code> que el proyecto ya trae. Si tu proyecto usa un empaquetador o compila con <code>tsc</code> hacia una carpeta de salida, las reglas de las extensiones cambian; el capítulo 8 las cuenta.</p><p>En la misma etapa se corrigen los errores de <code>main.js</code> que encontró JSDoc: <code>nueva.titulo</code>, <code>Number(process.argv[2] ?? "1")</code> para convertir el id y un <code>if (elegida === undefined)</code> antes de usarla. Con eso la cuenta llega a cero y el programa deja de caerse. La etapa 4 termina el trabajo: <code>almacen.ts</code> y <code>main.ts</code>, sin <code>allowJs</code>. <code>almacen.ts</code> ya no le cree a <code>JSON.parse</code>: revisa cada elemento con una guarda <code>esTarea(valor: unknown): valor is Tarea</code> y lanza un error claro si el archivo de datos no tiene la forma esperada.</p></div><figure class="fig fig-comparacion" id="09-diagrama-4"><div class="lienzo"><svg viewBox="0 0 820 360" style="min-width:680px" role="img" aria-label="Barras con la cuenta de errores de tsc en cada etapa de la migración del proyecto del capítulo: etapa 0, JavaScript sin revisar, 0 errores; etapa 1, checkJs con modo estricto, 12 errores, de los cuales 11 son parámetros sin tipo y 1 es el nombre mal escrito titlo; etapa 2, JSDoc en las hojas, 4 errores; etapa 3, hojas en TypeScript y main corregido, 0; etapa 4, todo TypeScript, 0. Debajo, una fila con los errores reales que nadie ve: 2 en la etapa 0, 1 en la etapa 1, ninguno desde la etapa 2. La cuenta de tsc primero sube y después baja; la de errores escondidos solo baja.">
+<text x="20" y="22" class="t t-xs t-b t-m">LA CUENTA DE ERRORES, ETAPA POR ETAPA (npx tsc -p cap09-migrar/etapaN)</text>
+<path d="M60 230H800" class="ln"/>
+<text x="52" y="234" text-anchor="end" class="t t-xs t-m">0</text>
+<path d="M60 110H800" class="ln ln-d"/>
+<text x="52" y="114" text-anchor="end" class="t t-xs t-m">12</text>
+<rect x="98" y="227" width="84" height="3" class="c-enl"/>
+<text x="140" y="218" text-anchor="middle" class="t t-b">0</text>
+<rect x="246" y="110" width="84" height="120" rx="4" class="c-fis"/>
+<text x="288" y="102" text-anchor="middle" class="t t-b">12</text>
+<text x="288" y="170" text-anchor="middle" class="t t-xs k-fis">11 × TS7006</text>
+<text x="288" y="186" text-anchor="middle" class="t t-xs k-fis">1 × TS2551</text>
+<rect x="394" y="190" width="84" height="40" rx="4" class="c-fis"/>
+<text x="436" y="182" text-anchor="middle" class="t t-b">4</text>
+<text x="436" y="207" text-anchor="middle" class="t t-xs k-fis">todos en</text><text x="436" y="221" text-anchor="middle" class="t t-xs k-fis">main.js</text>
+<rect x="542" y="227" width="84" height="3" class="c-enl"/>
+<text x="584" y="218" text-anchor="middle" class="t t-b">0</text>
+<rect x="690" y="227" width="84" height="3" class="c-enl"/>
+<text x="732" y="218" text-anchor="middle" class="t t-b">0</text>
+<text x="140" y="252" text-anchor="middle" class="t t-s t-b">etapa 0</text>
+<text x="140" y="267" text-anchor="middle" class="t t-xs t-m">JS sin revisar</text>
+<text x="288" y="252" text-anchor="middle" class="t t-s t-b">etapa 1</text>
+<text x="288" y="267" text-anchor="middle" class="t t-xs t-m">checkJs + strict</text>
+<text x="436" y="252" text-anchor="middle" class="t t-s t-b">etapa 2</text>
+<text x="436" y="267" text-anchor="middle" class="t t-xs t-m">JSDoc</text>
+<text x="584" y="252" text-anchor="middle" class="t t-s t-b">etapa 3</text>
+<text x="584" y="267" text-anchor="middle" class="t t-xs t-m">hojas en .ts</text>
+<text x="732" y="252" text-anchor="middle" class="t t-s t-b">etapa 4</text>
+<text x="732" y="267" text-anchor="middle" class="t t-xs t-m">todo en .ts</text>
+<text x="20" y="300" class="t t-xs t-b t-m">ERRORES REALES QUE NADIE VE</text>
+<rect x="110" y="312" width="60" height="28" rx="6" class="c-apl"/><text x="140" y="331" text-anchor="middle" class="t t-b k-apl">2</text>
+<rect x="258" y="312" width="60" height="28" rx="6" class="c-apl"/><text x="288" y="331" text-anchor="middle" class="t t-b k-apl">1</text>
+<rect x="406" y="312" width="60" height="28" rx="6" class="c-enl"/><text x="436" y="331" text-anchor="middle" class="t t-b k-enl">0</text>
+<rect x="554" y="312" width="60" height="28" rx="6" class="c-enl"/><text x="584" y="331" text-anchor="middle" class="t t-b k-enl">0</text>
+<rect x="702" y="312" width="60" height="28" rx="6" class="c-enl"/><text x="732" y="331" text-anchor="middle" class="t t-b k-enl">0</text>
+</svg></div><figcaption><b>La cuenta de errores, etapa por etapa.</b> Cada barra es la salida de <code>npx tsc -p cap09-migrar/etapaN</code>: 0 en la etapa 0 (nadie revisa), 12 en la etapa 1 (once parámetros sin tipo y <code>titlo</code>), 4 en la etapa 2 (JSDoc destapa el id de texto y el posible <code>undefined</code>) y 0 en las etapas 3 y 4. Abajo, en rosa, los errores reales que nadie ve: 2 al principio, 1 cuando <code>checkJs</code> encuentra <code>titlo</code> y ninguno desde que hay tipos. La cuenta de <code>tsc</code> sube y después baja; la de errores escondidos solo baja.</figcaption></figure><div class="prose"><p>En un proyecto grande, el paso de JSDoc a <code>.ts</code> se automatiza. <b>ts-migrate</b>, la herramienta que Airbnb publicó como código abierto en 2020, convierte un proyecto entero de un tirón: cambia las extensiones, agrega anotaciones donde puede inferirlas y, donde no puede, deja <code>any</code> o un comentario <code>// @ts-expect-error</code> en cada línea con error, para que el proyecto compile desde el primer día. Después el equipo va quitando esos comentarios. La idea es la misma de este capítulo, con otra granularidad: el código queda en TypeScript enseguida, y el trabajo pendiente queda marcado en el propio código.</p><p>Ese comentario merece un párrafo. <b><code>// @ts-expect-error</code></b> (desde TypeScript 3.9) le dice a <code>tsc</code> que en la línea siguiente espera un error y que no lo informe. Su primo viejo, <code>// @ts-ignore</code>, hace lo mismo con una diferencia importante: si la línea deja de tener error, <code>@ts-expect-error</code> avisa que sobra (<code>TS2578: Unused '@ts-expect-error' directive.</code>) y <code>@ts-ignore</code> se queda callado para siempre. En una migración, donde cada comentario es una deuda que se va a pagar, el que avisa es el que conviene.</p></div><div class="caso"><b>Un caso real</b><p><b>Stripe y sus 3,7 millones de líneas.</b> El domingo 6 de marzo de 2022, Stripe migró su base de código de frontend más grande, la del panel que usan sus clientes, que usaba Flow (el verificador de tipos de Facebook del capítulo 2), a TypeScript: más de 3,7 millones de líneas en un solo <i>pull request</i>. No fue una migración gradual archivo por archivo; fue un salto preparado durante meses con un <b>codemod</b> (un programa que reescribe código automáticamente), basado en uno que Airtable había publicado, que traducía la sintaxis de Flow a la de TypeScript. Una segunda pasada del codemod marcaba con <code>// @ts-expect-error</code> cada error que no se podía resolver en el momento, para corregirlo después. Funcionó porque el código ya tenía tipos (los de Flow) y porque el codemod se probó muchas veces antes del día del cambio. La lección para un proyecto sin tipos es otra: allí no hay nada que traducir, y el camino gradual de este capítulo suele ser el único razonable.</p></div><div class="lab" id="09-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Migra un archivo paso a paso y mira bajar la cuenta de errores</h3></div><p class="hint">Un archivo pequeño con los dos errores escondidos de la lista de tareas. Aplica los cambios en orden con «Siguiente paso» o marca y desmarca las casillas en el orden que quieras: agregar <code>// @ts-check</code>, escribir los tipos, corregir <code>titlo</code>, convertir el id con <code>Number(...)</code>, comprobar si <code>elegida</code> existe y renombrar a <code>.ts</code>. Después de cada cambio ves el archivo, los errores de <code>tsc</code> con su línea y su código, lo que imprime <code>node</code> y una barra con la cuenta. Prueba a comprobar <code>elegida</code> antes de convertir el id: los errores bajan, pero ¿se arregló el programa? Prueba también a apagar el modo estricto con y sin tipos escritos.</p><style>
+[id="09-lab-1"] .c09l1-pasos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:6px 14px}
+[id="09-lab-1"] .c09l1-pasos label{display:flex;gap:8px;align-items:flex-start;font:500 .88rem var(--f-display);padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);cursor:pointer}
+[id="09-lab-1"] .c09l1-pasos label.c09l1-off{opacity:.55;cursor:not-allowed}
+[id="09-lab-1"] .c09l1-pasos input{accent-color:var(--accent);margin-top:3px;flex:none}
+[id="09-lab-1"] .c09l1-cod{margin:0;font:400 .78rem/1.5 var(--f-mono);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 0;overflow-x:auto}
+[id="09-lab-1"] .c09l1-cod div{display:grid;grid-template-columns:2.6em max-content;white-space:pre;padding-right:10px;border-left:3px solid transparent}
+[id="09-lab-1"] .c09l1-cod div span:first-child{color:var(--muted);text-align:right;padding-right:10px;user-select:none}
+[id="09-lab-1"] .c09l1-cod div.c09l1-err{background:var(--warm-soft);border-left-color:var(--warm)}
+[id="09-lab-1"] .c09l1-cod div.c09l1-nuevo span:last-child{color:var(--accent)}
+[id="09-lab-1"] .c09l1-cab{font:600 .8rem var(--f-display);color:var(--muted);margin:0 0 6px}
+[id="09-lab-1"] .c09l1-hist{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:8px}
+[id="09-lab-1"] .c09l1-hist .c09l1-b0{fill:var(--good)}
+[id="09-lab-1"] .c09l1-hist .c09l1-b1{fill:var(--warm)}
+[id="09-lab-1"] .c09l1-hist text{fill:var(--ink);font:600 14px var(--f-mono)}
+[id="09-lab-1"] .c09l1-hist text.c09l1-r{fill:var(--muted);font:500 12px var(--f-display)}
+[id="09-lab-1"] .c09l1-hist line{stroke:var(--line)}
+[id="09-lab-1"] .c09l1-cifras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+[id="09-lab-1"] .c09l1-cifras div{background:var(--paper);border-radius:8px;padding:8px;font:500 .8rem var(--f-display);color:var(--muted)}
+[id="09-lab-1"] .c09l1-cifras b{display:block;font:700 1.4rem var(--f-mono);color:var(--ink)}
+</style>
+<p class="hint">Verificador simplificado de este laboratorio; el de verdad es <code>tsc</code>. Para este archivo y estos cambios da los mismos errores que <code>tsc</code> 7.0.2, con su línea, su columna y su código.</p>
+<div class="c09l1-pasos" role="group" aria-label="Cambios de la migración">
+  <label><input type="checkbox" data-k="A"> <span>① Agregar <code>// @ts-check</code> arriba</span></label>
+  <label><input type="checkbox" data-k="B"> <span>② Escribir los tipos (JSDoc en <code>.js</code>, anotaciones en <code>.ts</code>)</span></label>
+  <label><input type="checkbox" data-k="C"> <span>③ Corregir <code>nueva.titlo</code></span></label>
+  <label><input type="checkbox" data-k="D"> <span>④ Convertir el id con <code>Number(...)</code></span></label>
+  <label><input type="checkbox" data-k="E"> <span>⑤ Comprobar si <code>elegida</code> existe</span></label>
+  <label><input type="checkbox" data-k="ts"> <span>⑥ Renombrar a <code>tareas.ts</code></span></label>
+  <label><input type="checkbox" data-k="S" checked> <span>Modo estricto (<code>"strict": true</code>, lo normal en TypeScript 7)</span></label>
+</div>
+<div class="btns">
+  <button type="button" class="primary" id="c09l1-sig">Siguiente paso</button>
+  <button type="button" id="c09l1-rei">Volver al JavaScript original</button>
+</div>
+<div class="split">
+  <div>
+    <p class="c09l1-cab" id="c09l1-nombre">tareas.js</p>
+    <div class="c09l1-cod" id="c09l1-cod" role="region" aria-label="El archivo que se migra" tabindex="0"></div>
+  </div>
+  <div>
+    <p class="c09l1-cab">Errores de tsc después de cada cambio</p>
+    <svg class="c09l1-hist" id="c09l1-hist" viewBox="0 0 400 160" role="img" aria-label="Barras con la cuenta de errores después de cada cambio"></svg>
+    <div class="c09l1-cifras">
+      <div><b id="c09l1-n">0</b>errores que muestra tsc</div>
+      <div><b id="c09l1-h">2</b>errores reales que nadie ve</div>
+    </div>
+  </div>
+</div>
+<div class="readout" id="c09l1-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>De JSDoc a TypeScript, etapa por etapa</h3></div><p>Vas a seguir la cuenta de errores de la figura en el proyecto real, con la misma terminal abierta en <code>tareas-ts</code>.</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx tsc -p cap09-migrar/etapa2-jsdoc</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap09-migrar/etapa3-hojas</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap09-migrar/etapa3-hojas/main.js</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap09-migrar/etapa4-ts</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap09-migrar/etapa4-ts/main.ts 7</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node --test tests/cap09.test.mjs</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Abre <code>etapa2-jsdoc/tareas.js</code> y <code>etapa3-hojas/tareas.ts</code> lado a lado: compara los comentarios con las anotaciones.</span></li><li><span>Abre <code>etapa3-hojas/main.js</code> y busca la línea que importa desde <code>./tareas.ts</code>.</span></li><li><span>En <code>etapa4-ts/almacen.ts</code>, busca <code>esTarea</code> y lee qué revisa.</span></li><li><span>La prueba del último comando recorre todas las etapas y comprueba cada cuenta.</span></li></ol><p><b>Qué observar:</b> la etapa 2 da cuatro errores, todos en <code>main.js</code>, y ya no hay ningún <code>TS7006</code>. Las etapas 3 y 4 dan cero. <code>main.js</code>, que todavía es JavaScript, importa un <code>.ts</code> y Node lo ejecuta igual: imprime <code>Agregada: Regar las plantas</code> y termina con <code>Alternada: [x] 1. Comprar pan (Comprar pan)</code>. Con <code>7</code>, la versión final responde <code>No hay una tarea con id 7</code> en lugar de caerse. Las cinco pruebas pasan.</p></div></section>
+<section><h2>Subir el modo estricto por etapas</h2><div class="prose"><p>En las etapas anteriores el modo estricto estuvo encendido desde el principio, porque el proyecto del curso es chico. En un proyecto de miles de archivos eso no siempre es posible: encender <code>strict</code> de golpe puede producir miles de errores, y una lista así no la corrige nadie. La salida es tratar el modo estricto como otra migración gradual.</p><p><code>strict</code> no es una regla: es un interruptor que enciende una familia de banderas, cada una con su propio nombre. Se puede empezar con <code>"strict": false</code> y encenderlas de a una, en el orden que más convenga, corrigiendo lo que cada una encuentra antes de pasar a la siguiente. El capítulo 3 presentó la más importante, <code>strictNullChecks</code>; aquí importa lo que encuentra cada una en un archivo recién migrado.</p></div><div class="analogia"><b>Imagínalo así</b><p>Es como subir el volumen de un equipo de música que estuvo apagado mucho tiempo. Si lo pones al máximo de una vez, solo oyes ruido y no sabes qué parlante zumba. Si lo subes de a una rayita, oyes el primer zumbido, lo arreglas y sigues. Al final llegas al mismo volumen, pero sabiendo qué arreglaste en cada paso.</p></div><div class="prose"><p>El archivo <code>cap09-migrar/estricto/panel-error.ts</code> es un ejemplo de lo que queda al renombrar un <code>.js</code> sin pensar mucho: un parámetro sin tipo, una búsqueda que puede no encontrar nada, una variable inicializada en <code>null</code>, una clase con una propiedad que nadie asigna y un <code>catch</code> que da por hecho que siempre llega un <code>Error</code>. Con <code>"strict": false</code> no da ningún error. Cada bandera encuentra lo suyo:</p><ul><li><b><code>noImplicitAny</code></b> marca los parámetros y variables cuyo tipo sería <code>any</code> sin que nadie lo haya pedido: <code>TS7006</code> en <code>function formatear(tarea)</code>. Es la primera que conviene encender, porque cada <code>any</code> implícito es un agujero por donde no pasa ninguna otra revisión.</li><li><b><code>strictNullChecks</code></b> saca a <code>null</code> y <code>undefined</code> de todos los tipos: un <code>Tarea</code> ya no puede valer <code>null</code>. Encuentra <code>buscar(7).titulo</code> (<code>TS2532: Object is possibly 'undefined'.</code>) y <code>let seleccionada: Tarea = null</code> (<code>TS2322: Type 'null' is not assignable to type 'Tarea'.</code>). Suele ser la que más errores produce y la que más errores reales encuentra: es la que habría atrapado el <code>TypeError</code> de la lista de tareas.</li><li><b><code>strictPropertyInitialization</code></b> exige que cada propiedad de una clase reciba un valor en su declaración o en el constructor: <code>TS2564</code> en <code>titulo: string;</code>. Solo funciona junto con <code>strictNullChecks</code>.</li><li><b><code>useUnknownInCatchVariables</code></b> (desde TypeScript 4.4) hace que la variable de un <code>catch</code> sea <code>unknown</code> en lugar de <code>any</code>, porque en JavaScript se puede lanzar cualquier cosa, no solo un <code>Error</code>: <code>TS18046: 'error' is of type 'unknown'.</code> en <code>error.message</code>. La forma correcta es comprobar antes con <code>error instanceof Error</code>.</li></ul></div><figure class="fig fig-esquema" id="09-diagrama-5"><div class="lienzo"><svg viewBox="0 0 820 380" style="min-width:680px" role="img" aria-label="Escalera del modo estricto sobre el archivo panel-error.ts. Peldaño 0, strict false: 0 errores. Peldaño 1, noImplicitAny: 1 error TS7006, un parámetro sin tipo. Peldaño 2, strictNullChecks: 2 errores, TS2532 objeto posiblemente undefined y TS2322 null no es una Tarea. Peldaño 3, strictPropertyInitialization: 1 error TS2564, una propiedad que el constructor no asigna. Peldaño 4, useUnknownInCatchVariables: 1 error TS18046, la variable del catch es unknown. Arriba, strict: los cinco errores juntos. A la derecha, las otras banderas que strict enciende y que este archivo no dispara.">
+<defs><marker id="c09d5-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m">SUBIR EL MODO ESTRICTO, UNA BANDERA A LA VEZ (cap09-migrar/estricto/panel-error.ts)</text>
+<rect x="20" y="300" width="170" height="52" rx="8" class="c-enl"/>
+<text x="105" y="322" text-anchor="middle" class="t t-s t-b t-mono">"strict": false</text>
+<text x="105" y="340" text-anchor="middle" class="t t-s">0 errores</text>
+<rect x="110" y="238" width="190" height="52" rx="8" class="c-fis"/>
+<text x="205" y="260" text-anchor="middle" class="t t-s t-b t-mono">noImplicitAny</text>
+<text x="205" y="278" text-anchor="middle" class="t t-s">+1 · TS7006</text>
+<rect x="200" y="176" width="190" height="52" rx="8" class="c-fis"/>
+<text x="295" y="198" text-anchor="middle" class="t t-s t-b t-mono">strictNullChecks</text>
+<text x="295" y="216" text-anchor="middle" class="t t-s">+2 · TS2532, TS2322</text>
+<rect x="290" y="114" width="220" height="52" rx="8" class="c-fis"/>
+<text x="400" y="136" text-anchor="middle" class="t t-s t-b t-mono">strictPropertyInitialization</text>
+<text x="400" y="154" text-anchor="middle" class="t t-s">+1 · TS2564 (pide strictNullChecks)</text>
+<rect x="380" y="52" width="220" height="52" rx="8" class="c-fis"/>
+<text x="490" y="74" text-anchor="middle" class="t t-s t-b t-mono">useUnknownInCatchVariables</text>
+<text x="490" y="92" text-anchor="middle" class="t t-s">+1 · TS18046</text>
+<text x="230" y="330" class="t t-s t-m">Cada peldaño es un cambio que se corrige y se publica antes del siguiente.</text>
+<text x="230" y="346" class="t t-s t-m">Al final, "strict": true enciende todos: 5 errores en este archivo.</text>
+<rect x="630" y="52" width="178" height="236" rx="10" class="caja"/>
+<text x="644" y="76" class="t t-s t-b">strict también enciende</text>
+<text x="644" y="100" class="t t-s t-mono">strictFunctionTypes</text>
+<text x="644" y="120" class="t t-s t-mono">strictBindCallApply</text>
+<text x="644" y="140" class="t t-s t-mono">noImplicitThis</text>
+<text x="644" y="160" class="t t-s t-mono">alwaysStrict</text>
+<text x="644" y="180" class="t t-s t-mono">strictBuiltin-</text>
+<text x="644" y="196" class="t t-s t-mono">  IteratorReturn</text>
+<text x="644" y="222" class="t t-s">Este archivo no las</text>
+<text x="644" y="238" class="t t-s">dispara. En TypeScript 7,</text>
+<text x="644" y="254" class="t t-s">strict viene encendido</text>
+<text x="644" y="270" class="t t-s">si no dices nada.</text>
+</svg></div><figcaption><b>Subir el modo estricto, una bandera a la vez.</b> Una escalera sobre <code>panel-error.ts</code>. Abajo, en verde, <code>"strict": false</code> con cero errores. Cada peldaño ámbar enciende una bandera y dice cuántos errores agrega y con qué código: <code>noImplicitAny</code> uno, <code>strictNullChecks</code> dos, <code>strictPropertyInitialization</code> uno (necesita la anterior) y <code>useUnknownInCatchVariables</code> uno. A la derecha, las otras banderas de la familia, que este archivo no dispara. En TypeScript 7, <code>strict</code> viene encendido si el <code>tsconfig.json</code> no dice nada.</figcaption></figure><div class="prose"><p>Las demás banderas de la familia son <code>strictFunctionTypes</code> (compara los parámetros de las funciones con más rigor; el capítulo 6 lo cuenta como varianza), <code>strictBindCallApply</code> (revisa los argumentos de <code>bind</code>, <code>call</code> y <code>apply</code>), <code>noImplicitThis</code> (un <code>this</code> cuyo tipo sería <code>any</code>), <code>alwaysStrict</code> (agrega el <code>"use strict"</code> de JavaScript a cada archivo) y <code>strictBuiltinIteratorReturn</code> (el valor final de los iteradores de la biblioteca estándar). La familia crece: cada versión de TypeScript puede agregar una bandera nueva a <code>strict</code>, y por eso un proyecto que actualiza el compilador puede encontrarse con errores nuevos sin haber tocado su código.</p><p>Hay una diferencia con versiones anteriores que importa en una migración. Hasta TypeScript 5.x, <code>strict</code> venía apagado si el <code>tsconfig.json</code> no lo nombraba. En TypeScript 7 viene encendido. Un proyecto viejo que no lo mencionaba y actualiza el compilador pasa de golpe a estricto. Si no está listo, la primera línea de su migración es escribir <code>"strict": false</code> a propósito y empezar a subir desde ahí. Además, TypeScript 7 convirtió en errores algunas opciones que la 6.0 había marcado como obsoletas, como <code>target: es5</code> o <code>"alwaysStrict": false</code>; un proyecto viejo puede tener que limpiar su <code>tsconfig.json</code> antes de poder revisar una sola línea.</p><p>En la práctica, los equipos combinan dos estrategias. La primera, la de esta sección: banderas de a una para todo el proyecto. La segunda: estricto para el código nuevo y laxo para el viejo, con dos configuraciones, o con <code>// @ts-expect-error</code> en las líneas viejas que fallan. Las dos llegan al mismo lugar: un proyecto donde <code>strict</code> está encendido y nadie lo apaga. Con eso, el siguiente paso natural es que el lint y la integración continua impidan que vuelva a bajar; cómo se configura eso está en <a href="https://aaramirez.github.io/devops/temario.html" target="_blank" rel="noopener">DevOps</a>.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Enciende las banderas estrictas de a una</h3></div><p>Vas a reproducir la escalera de la figura sobre <code>panel-error.ts</code>, sin editar ningún archivo: las banderas se pasan en la línea de comandos y pisan las del <code>tsconfig.json</code>.</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx tsc -p cap09-migrar/estricto</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap09-migrar/estricto --noImplicitAny</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap09-migrar/estricto --strictNullChecks</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap09-migrar/estricto --strictNullChecks --strictPropertyInitialization</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap09-migrar/estricto --useUnknownInCatchVariables</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap09-migrar/estricto --strict</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Abre <code>cap09-migrar/estricto/panel-error.ts</code> y su <code>tsconfig.json</code> y lee los comentarios.</span></li><li><span>Corre los comandos en orden y anota cuántos errores da cada uno y en qué líneas.</span></li><li><span>Compara el error de la línea 42 en el quinto comando y en el sexto.</span></li></ol><p><b>Qué observar:</b> el primer comando da cero errores; el segundo, un <code>TS7006</code>; el tercero, <code>TS2532</code> y <code>TS2322</code>; el cuarto agrega <code>TS2564</code>; el último junta cinco. En la línea 42 pasa algo curioso: con <code>--useUnknownInCatchVariables</code> solo, el error es <code>TS2339: Property 'message' does not exist on type 'unknown'.</code>, y con <code>--strict</code> es <code>TS18046: 'error' is of type 'unknown'.</code>. Es el mismo problema, pero el mensaje cambia porque <code>strictNullChecks</code> también está encendida y el compilador explica la causa en lugar del síntoma. Las banderas no son independientes: lo que una encuentra depende de las otras.</p></div></section>
+<section><h2>Cuándo no conviene migrar</h2><div class="prose"><p>Todo el capítulo dio por hecho que migrar vale la pena. No siempre. Migrar cuesta horas de trabajo, revisiones y cambios en las herramientas, y esas horas se pagan con algo: menos errores en producción, cambios de nombre sin miedo, un editor que completa y avisa. Si nadie va a cobrar ese beneficio, la cuenta no cierra.</p></div><figure class="fig fig-esquema" id="09-diagrama-6"><div class="lienzo"><svg viewBox="0 0 820 400" style="min-width:680px" role="img" aria-label="Árbol de decisión: ¿conviene migrar este proyecto a TypeScript? Primera pregunta: ¿el proyecto va a seguir vivo y cambiando? Si no, por ejemplo un script de una vez o un sistema que se va a apagar, no conviene. Si sí, segunda pregunta: ¿lo tocan varias personas o es grande? Si no, basta con checkJs y JSDoc, sin paso de compilación. Si sí, tercera pregunta: ¿hay pruebas y tiempo para hacerlo por partes? Si sí, migración gradual de las hojas a la raíz. Si no, empezar por checkJs y JSDoc en lo que se toca y escribir pruebas antes de mover archivos.">
+<defs><marker id="c09d6-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m">¿CONVIENE MIGRAR ESTE PROYECTO?</text>
+<rect x="250" y="38" width="320" height="48" rx="10" class="c-tra"/>
+<text x="410" y="60" text-anchor="middle" class="t t-s t-b k-tra">¿Va a seguir vivo y cambiando?</text>
+<text x="410" y="76" text-anchor="middle" class="t t-s">meses o años de cambios por delante</text>
+<path d="M300 88L170 136" class="ln" marker-end="url(#c09d6-m)"/><text x="214" y="106" class="t t-xs t-b t-m">NO</text>
+<path d="M520 88L600 136" class="ln" marker-end="url(#c09d6-m)"/><text x="572" y="106" class="t t-xs t-b t-m">SÍ</text>
+<rect x="20" y="140" width="260" height="62" rx="10" class="c-fis"/>
+<text x="150" y="162" text-anchor="middle" class="t t-s t-b k-fis">No migres</text>
+<text x="150" y="178" text-anchor="middle" class="t t-s">un script de una vez, un sistema</text>
+<text x="150" y="194" text-anchor="middle" class="t t-s">que se apaga, un prototipo</text>
+<rect x="450" y="140" width="320" height="48" rx="10" class="c-tra"/>
+<text x="610" y="162" text-anchor="middle" class="t t-s t-b k-tra">¿Es grande o lo tocan varias personas?</text>
+<text x="610" y="178" text-anchor="middle" class="t t-s">nadie recuerda todas las formas de los datos</text>
+<path d="M500 190L400 238" class="ln" marker-end="url(#c09d6-m)"/><text x="430" y="208" class="t t-xs t-b t-m">NO</text>
+<path d="M700 190L700 238" class="ln" marker-end="url(#c09d6-m)"/><text x="710" y="216" class="t t-xs t-b t-m">SÍ</text>
+<rect x="220" y="242" width="300" height="62" rx="10" class="c-enl"/>
+<text x="370" y="264" text-anchor="middle" class="t t-s t-b k-enl">checkJs y JSDoc alcanzan</text>
+<text x="370" y="280" text-anchor="middle" class="t t-s">revisión de tipos sin paso de compilación</text>
+<text x="370" y="296" text-anchor="middle" class="t t-s">y sin cambiar la extensión</text>
+<rect x="560" y="242" width="248" height="48" rx="10" class="c-tra"/>
+<text x="684" y="264" text-anchor="middle" class="t t-s t-b k-tra">¿Hay pruebas y tiempo</text>
+<text x="684" y="280" text-anchor="middle" class="t t-s t-b k-tra">para ir por partes?</text>
+<path d="M620 292L560 330" class="ln" marker-end="url(#c09d6-m)"/><text x="572" y="312" class="t t-xs t-b t-m">NO</text>
+<path d="M760 292L760 330" class="ln" marker-end="url(#c09d6-m)"/><text x="770" y="316" class="t t-xs t-b t-m">SÍ</text>
+<rect x="300" y="334" width="300" height="58" rx="10" class="c-fis"/>
+<text x="450" y="356" text-anchor="middle" class="t t-s t-b k-fis">Primero pruebas y checkJs</text>
+<text x="450" y="372" text-anchor="middle" class="t t-s">en lo que se toca; después, mover archivos</text>
+<rect x="620" y="334" width="188" height="58" rx="10" class="c-red"/>
+<text x="714" y="356" text-anchor="middle" class="t t-s t-b k-red">Migración gradual</text>
+<text x="714" y="372" text-anchor="middle" class="t t-s">de las hojas a la raíz</text>
+</svg></div><figcaption><b>¿Conviene migrar este proyecto?</b> Un árbol de tres preguntas en morado. Si el proyecto no va a seguir cambiando, no migres (ámbar). Si va a seguir, pero es chico y lo toca una sola persona, <code>checkJs</code> y JSDoc alcanzan (verde). Si es grande o lo tocan varios, la última pregunta es si hay pruebas y tiempo para ir por partes: si los hay, migración gradual de las hojas a la raíz (azul); si no, primero pruebas y <code>checkJs</code> en lo que se toca.</figcaption></figure><div class="prose"><p>Hay casos claros en que no conviene:</p><ul><li><b>El código no va a cambiar.</b> Un script que se corre una vez para limpiar datos, un sistema que se apaga en seis meses, un prototipo para probar una idea. Los tipos se pagan en cada cambio futuro; sin cambios futuros, no hay retorno.</li><li><b>El proyecto es chico y lo entiende una persona.</b> Doscientas líneas que su autor conoce de memoria ganan poco con un paso de compilación. Ahí, <code>// @ts-check</code> y unos comentarios JSDoc dan la mitad del beneficio por una fracción del costo, y el editor ayuda igual.</li><li><b>El equipo no quiere y no hay un problema que resolver.</b> Una migración impuesta, en un código que no da problemas, termina llena de <code>any</code> y de <code>@ts-expect-error</code> que nadie quita. Peor que no tener tipos es tener tipos que mienten.</li><li><b>Se trabaja en contra del lenguaje.</b> Código muy dinámico (objetos que cambian de forma en tiempo de ejecución, mucha metaprogramación) se tipa con dificultad, y a veces el resultado es más difícil de leer que el original.</li></ul><p>También hay decisiones públicas en el sentido contrario al de este capítulo. El 6 de septiembre de 2023, David Heinemeier Hansson anunció que Turbo 8, la biblioteca de Hotwire para aplicaciones web, dejaba TypeScript y volvía a JavaScript: para su equipo, los tipos agregaban más trabajo del que ahorraban en ese código. El anuncio provocó una discusión enorme, y es útil leerlo con la pregunta de la figura en la mano: una biblioteca chica, mantenida por un equipo que la conoce a fondo, es justo el caso en que el beneficio es menor. La opción intermedia, JavaScript con tipos en JSDoc revisados por <code>tsc</code>, existe precisamente para esos casos.</p><p>Y hay señales de que sí conviene: un proyecto que va a vivir años, que tocan varias personas o varios equipos, con datos que cruzan muchas capas (la tarea que viaja del JSON a la pantalla, pasando por la API), con errores en producción del tipo <code>undefined is not a function</code>, o con un cambio grande por delante, como una refactorización o una actualización de dependencias. En esos proyectos, el camino de este capítulo (<code>checkJs</code>, JSDoc, de las hojas a la raíz, el modo estricto por etapas) deja que el beneficio empiece el primer día y que el costo se reparta en cambios pequeños.</p></div><div class="ml"><b>En la práctica</b><p><b>Migrar sin congelar el trabajo.</b> Un equipo mantiene una aplicación de unos trescientos archivos JavaScript. En lugar de un proyecto aparte, la migración se vuelve una regla: el <code>tsconfig.json</code> entra con <code>allowJs</code>, <code>checkJs</code> apagado y <code>"strict": false</code>; cada archivo que alguien toca por otro motivo recibe <code>// @ts-check</code> y JSDoc en sus funciones públicas; y cada semana se convierte una hoja a <code>.ts</code>. La integración continua corre <code>tsc --noEmit</code> y falla si la cuenta de errores sube. Los primeros meses la cuenta sube varias veces, cada vez que una hoja con tipos destapa un <code>any</code> río abajo, y el equipo aprende a leer esa subida como errores encontrados. Al año, los archivos que más cambian son <code>.ts</code>, las hojas viejas que nadie toca siguen en <code>.js</code> con JSDoc, y el modo estricto está encendido bandera por bandera. Nadie dejó de publicar ni un solo día.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>La migración gradual.</b> TypeScript entra a un proyecto JavaScript sin detenerlo, porque los tipos se borran antes de ejecutar y cada estación deja el programa funcionando. <code>allowJs</code> deja convivir <code>.js</code> y <code>.ts</code>, y <code>checkJs</code> (o <code>// @ts-check</code>) revisa el JavaScript con lo que el compilador puede inferir. JSDoc agrega tipos sin cambiar extensiones, y con ellos aparecen errores que siempre estuvieron ahí: la cuenta sube antes de bajar. Los archivos pasan a <code>.ts</code> de las hojas a la raíz, para que cada uno reciba tipos completos de lo que importa, y las herramientas como ts-migrate marcan con <code>@ts-expect-error</code> la deuda que queda. El modo estricto se sube bandera por bandera, empezando por <code>noImplicitAny</code> y <code>strictNullChecks</code>. Y antes de todo eso, la pregunta de si el proyecto va a cobrar el beneficio: un código que no cambia, o que una persona conoce de memoria, puede quedarse en JavaScript con JSDoc.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué hace <code>allowJs</code> y qué agrega <code>checkJs</code>?</summary><p><code>allowJs</code> deja que los archivos <code>.js</code> formen parte del programa de <code>tsc</code> (se pueden importar desde <code>.ts</code> y dan tipos inferidos), pero no los revisa. <code>checkJs</code> además los revisa y reporta errores. Sin <code>checkJs</code>, un archivo puede pedir revisión con <code>// @ts-check</code>; con <code>checkJs</code>, puede saltarla con <code>// @ts-nocheck</code>.</p></details><details><summary>¿Por qué, con <code>checkJs</code> y sin modo estricto, <code>nueva.titlo</code> no da error en un <code>.js</code>?</summary><p>Porque sin <code>noImplicitAny</code> el compilador trata los objetos literales de un <code>.js</code> como abiertos (en JavaScript es normal agregarles propiedades) y no reporta las propiedades desconocidas. Con el modo estricto, el mismo código da <code>TS2551</code>.</p></details><details><summary>Al agregar JSDoc a las hojas, la cuenta de errores de la etapa 2 tiene tres errores que la etapa 1 no tenía. ¿Son errores nuevos?</summary><p>No. Son el <code>TypeError</code> que ya tenía el programa (un id de texto comparado con números y un <code>undefined</code> que se usa como tarea). Antes no se veían porque los datos eran <code>any</code>; con tipos, el compilador los encuentra.</p></details><details><summary>¿Por qué se migra de las hojas a la raíz?</summary><p>Porque una hoja no importa nada del proyecto y se puede convertir sola, y sus tipos quedan disponibles para quien la importa. Si se empieza por la raíz, todo lo que importa llega como <code>any</code> y el archivo convertido gana poco.</p></details><details><summary>¿Qué diferencia hay entre <code>// @ts-expect-error</code> y <code>// @ts-ignore</code>?</summary><p>Los dos silencian el error de la línea siguiente, pero <code>@ts-expect-error</code> avisa con <code>TS2578</code> cuando la línea ya no tiene error y el comentario sobra. En una migración, eso evita que los comentarios de supresión se queden para siempre.</p></details><details><summary>Un proyecto que nunca mencionó <code>strict</code> en su <code>tsconfig.json</code> actualiza de TypeScript 5 a TypeScript 7. ¿Qué cambia?</summary><p>En TypeScript 7 <code>strict</code> viene encendido por omisión, así que el proyecto pasa a modo estricto y puede aparecer una gran cantidad de errores. Si no está listo, conviene escribir <code>"strict": false</code> explícitamente y subir las banderas de a una.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es un <i>codemod</i> y cómo usan herramientas como jscodeshift el árbol de sintaxis abstracta para reescribir miles de archivos de una vez?<small>Pista: busca «jscodeshift codemod AST».</small></li><li>¿Qué son las referencias de proyecto (<i>project references</i>) de TypeScript y por qué <code>tsc --build</code> ayuda a migrar un monorepo grande paquete por paquete?</li><li>¿Qué mide una herramienta de «cobertura de tipos» como <code>type-coverage</code> y por qué algunos equipos la usan como meta durante una migración?<small>Pista: busca «type-coverage npm any percentage».</small></li><li>¿Por qué <code>noUncheckedIndexedAccess</code>, que el proyecto del curso usa, no forma parte de la familia <code>strict</code>?</li><li>¿Qué hace el modo estricto de JavaScript (<code>"use strict"</code>) y en qué se diferencia del <code>strict</code> de TypeScript, aunque se llamen igual?<small>Pista: busca «JavaScript strict mode MDN».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.typescriptlang.org/docs/handbook/migrating-from-javascript.html" target="_blank" rel="noopener">Migrating from JavaScript <small>la guía oficial para migrar un proyecto, en inglés</small></a><a class="vid" href="https://www.typescriptlang.org/docs/handbook/intro-to-js-ts.html" target="_blank" rel="noopener">JS Projects Utilizing TypeScript <small><code>checkJs</code>, <code>// @ts-check</code> y JSDoc en la documentación oficial, en inglés</small></a><a class="vid" href="https://www.typescriptlang.org/docs/handbook/jsdoc-supported-types.html" target="_blank" rel="noopener">JSDoc Reference <small>las etiquetas de JSDoc que TypeScript entiende, en inglés</small></a><a class="vid" href="https://stripe.dev/blog/migrating-to-typescript" target="_blank" rel="noopener">Migrating millions of lines of code to TypeScript <small>cómo Stripe pasó de Flow a TypeScript en un solo cambio, en inglés</small></a><a class="vid" href="https://github.com/airbnb/ts-migrate" target="_blank" rel="noopener">ts-migrate <small>la herramienta de Airbnb para migrar proyectos grandes, en inglés</small></a><a class="vid" href="https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/" target="_blank" rel="noopener">Announcing TypeScript 7.0 <small>el compilador nativo, los nuevos valores por omisión y los cambios en el soporte de JavaScript, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="09-lab-1"]');
+  const $=s=>raiz.querySelector(s);
+/* Verificador simplificado del laboratorio 09-lab-1 (el de verdad es tsc). */
+function codigoDe(o){
+  const L=[];const ts=o.ts;
+  if(!ts&&o.A)L.push('// @ts-check');
+  L.push('import { readFileSync } from "node:fs";','');
+  if(o.B){
+    if(ts){L.push('interface Tarea {','  id: number;','  titulo: string;','  hecha: boolean;','}','','function crearTarea(id: number, titulo: string): Tarea {');}
+    else{L.push('/** @typedef {{ id: number, titulo: string, hecha: boolean }} Tarea */','','/**',' * @param {number} id',' * @param {string} titulo',' * @returns {Tarea}',' */','function crearTarea(id, titulo) {');}
+  }else L.push('function crearTarea(id, titulo) {');
+  L.push('  return { id, titulo, hecha: false };','}','');
+  if(o.B){
+    if(ts)L.push('function buscar(tareas: Tarea[], id: number) {');
+    else L.push('/**',' * @param {Tarea[]} tareas',' * @param {number} id',' */','function buscar(tareas, id) {');
+  }else L.push('function buscar(tareas, id) {');
+  L.push('  return tareas.find((t) => t.id === id);','}','');
+  if(o.B&&ts)L.push('const tareas: Tarea[] = JSON.parse(readFileSync("tareas.json", "utf8"));');
+  else{if(o.B)L.push('/** @type {Tarea[]} */');L.push('const tareas = JSON.parse(readFileSync("tareas.json", "utf8"));');}
+  L.push('const nueva = crearTarea(4, "Regar las plantas");');
+  L.push('console.log(`Agregada: ${nueva.'+(o.C?'titulo':'titlo')+'}`);');
+  L.push('const id = '+(o.D?'Number(process.argv[2] ?? "1")':'process.argv[2] ?? "1"')+';');
+  L.push('const elegida = buscar(tareas, id);');
+  L.push('console.log(`Elegida: ${'+(o.E?'elegida?.titulo ?? "ninguna"':'elegida.titulo')+'}`);');
+  return L;
+}
+function verificar(o){
+  const L=codigoDe(o);const E=[];
+  const revisa=o.ts||o.A;
+  if(!revisa)return {lineas:L,errores:E};
+  const pos=(pred,tok,desde)=>{for(let i=0;i<L.length;i++){if(pred(L[i])){const c=L[i].indexOf(tok,desde||0);return [i+1,c+1];}}return [0,0];};
+  const noImplicitAny=o.S, strictNull=o.S;
+  if(!o.B&&noImplicitAny){
+    let [l,c]=pos(s=>s.startsWith('function crearTarea'),'id');E.push([l,c,'TS7006',"Parameter 'id' implicitly has an 'any' type."]);
+    [l,c]=pos(s=>s.startsWith('function crearTarea'),'titulo');E.push([l,c,'TS7006',"Parameter 'titulo' implicitly has an 'any' type."]);
+    [l,c]=pos(s=>s.startsWith('function buscar'),'tareas');E.push([l,c,'TS7006',"Parameter 'tareas' implicitly has an 'any' type."]);
+    [l,c]=pos(s=>s.startsWith('function buscar'),'id');E.push([l,c,'TS7006',"Parameter 'id' implicitly has an 'any' type."]);
+    [l,c]=pos(s=>s.includes('tareas.find'),'(t)');E.push([l,c+1,'TS7006',"Parameter 't' implicitly has an 'any' type."]);
+  }
+  /* En un .js sin noImplicitAny, un objeto literal admite propiedades nuevas: titlo no es error. */
+  if(!o.C&&(o.B||o.ts||noImplicitAny)){
+    const tipo=o.B?"'Tarea'":"'{ id: any; titulo: any; hecha: boolean; }'";
+    const [l,c]=pos(s=>s.includes('nueva.titlo'),'titlo');E.push([l,c,'TS2551',"Property 'titlo' does not exist on type "+tipo+". Did you mean 'titulo'?"]);
+  }
+  if(o.B&&!o.D){const [l,c]=pos(s=>s.startsWith('const elegida'),'id)');E.push([l,c,'TS2345',"Argument of type 'string' is not assignable to parameter of type 'number'."]);}
+  if(o.B&&!o.E&&strictNull){const [l,c]=pos(s=>s.includes('${elegida.titulo'),'elegida');E.push([l,c,'TS18048',"'elegida' is possibly 'undefined'."]);}
+  return {lineas:L,errores:E};
+}
+  const ORDEN=['A','B','C','D','E','ts'];
+  const NOMBRE={A:"check",B:'tipos',C:'titulo',D:'Number',E:'¿existe?',ts:'.ts',S:'strict'};
+  const INICIO={ts:0,A:0,B:0,C:0,D:0,E:0,S:1};
+  let o=Object.assign({},INICIO),antes=[],hist=[];
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  /* Lo que imprime node al ejecutar el archivo (los tipos no cambian lo que pasa al ejecutar). */
+  function ejecutar(){
+    const r=[];
+    r.push(o.C?['ok','Agregada: Regar las plantas']:['warn','Agregada: undefined']);
+    if(o.D)r.push(['ok','Elegida: Comprar pan']);
+    else if(o.E)r.push(['warn','Elegida: ninguna   (el id "1" es un texto y no encuentra nada: el error sigue, ahora callado)']);
+    else r.push(['warn',"TypeError: Cannot read properties of undefined (reading 'titulo')"]);
+    return r;
+  }
+  function dibujar(){
+    const v=verificar(o);const nombre='tareas.'+(o.ts?'ts':'js');
+    $('#c09l1-nombre').textContent=nombre+(o.ts||o.A?'':' (tsc no lo revisa)');
+    const conErr=new Set(v.errores.map(e=>e[0]));
+    $('#c09l1-cod').innerHTML=v.lineas.map((l,i)=>{const n=i+1;const cl=conErr.has(n)?' class="c09l1-err"':(antes.length&&antes.indexOf(l)<0?' class="c09l1-nuevo"':'');return '<div'+cl+'><span>'+n+'</span><span>'+(esc(l)||' ')+'</span></div>';}).join('');
+    antes=v.lineas.slice();
+    raiz.querySelectorAll('.c09l1-pasos input').forEach(i=>{const k=i.dataset.k;i.checked=!!o[k];if(k==='A'){i.disabled=!!o.ts;i.parentNode.classList.toggle('c09l1-off',!!o.ts);}});
+    const n=v.errores.length;
+    const codigos=v.errores.map(e=>e[2]);
+    const reales=(o.C?0:1)+(o.D?0:1);
+    const vistos=(o.C?0:(codigos.indexOf('TS2551')>=0?1:0))+(o.D?0:(codigos.indexOf('TS2345')>=0?1:0));
+    $('#c09l1-n').textContent=n;$('#c09l1-h').textContent=reales-vistos;
+    let h='<span>npx tsc  →  <b class="big">'+n+(n===1?' error':' errores')+'</b></span>';
+    if(!o.ts&&!o.A)h+='<span>Sin <code>// @ts-check</code> ni <code>checkJs</code>, tsc acepta el .js sin revisarlo.</span>';
+    v.errores.forEach(e=>{h+='<span class="warn">'+nombre+'('+e[0]+','+e[1]+'): error '+e[2]+': '+esc(e[3])+'</span>';});
+    if(!o.S&&(o.ts||o.A)&&!o.B)h+='<span>Sin modo estricto no hay <code>noImplicitAny</code>: los parámetros sin tipo son <code>any</code> en silencio'+(o.ts?'.':' y, en un .js, un objeto literal admite propiedades nuevas (por eso <code>titlo</code> no es error).')+'</span>';
+    h+='<span>&nbsp;</span><span>node '+nombre+(o.ts?'   (Node quita los tipos y lo ejecuta aunque tsc tenga errores)':'')+'</span>';
+    ejecutar().forEach(r=>{h+='<span class="'+r[0]+'">'+esc(r[1])+'</span>';});
+    $('#c09l1-out').innerHTML=h;
+    pintarHist();
+  }
+  function pintarHist(){
+    const svg=$('#c09l1-hist');const W=400,base=114,max=Math.max(6,...hist.map(x=>x.n));
+    const vis=hist.slice(-8);const ancho=W/8;
+    let s='<line x1="0" y1="'+base+'" x2="'+W+'" y2="'+base+'"/>';
+    vis.forEach((x,i)=>{const alto=x.n?Math.max(4,(x.n/max)*86):3;const X=i*ancho+6,cx=X+(ancho-12)/2;
+      s+='<rect class="c09l1-b'+(x.n?1:0)+'" x="'+X+'" y="'+(base-alto)+'" width="'+(ancho-12)+'" height="'+alto+'" rx="3"/>';
+      s+='<text x="'+cx+'" y="'+(base-alto-4)+'" text-anchor="middle">'+x.n+'</text>';
+      s+='<text class="c09l1-r" x="'+cx+'" y="'+(base+14)+'" text-anchor="middle">'+esc(x.r)+'</text>';
+      s+='<text class="c09l1-r" x="'+cx+'" y="'+(base+32)+'" text-anchor="middle">'+(hist.length-vis.length+i)+'</text>';});
+    svg.innerHTML=s;
+    svg.setAttribute('aria-label','Errores de tsc después de cada cambio: '+hist.map(x=>x.r+' '+x.n).join(', '));
+  }
+  function registrar(rotulo){hist.push({n:verificar(o).errores.length,r:rotulo});dibujar();}
+  raiz.querySelectorAll('.c09l1-pasos input').forEach(i=>i.addEventListener('change',()=>{const k=i.dataset.k;o[k]=i.checked?1:0;registrar((i.checked?'+':'−')+NOMBRE[k]);}));
+  $('#c09l1-sig').addEventListener('click',()=>{const k=ORDEN.find(k=>!o[k]&&!(k==='A'&&o.ts));if(!k){$('#c09l1-out').insertAdjacentHTML('afterbegin','<span class="ok">Ya no quedan pasos: el archivo está migrado.</span>');return;}o[k]=1;registrar('+'+NOMBRE[k]);});
+  $('#c09l1-rei').addEventListener('click',()=>{o=Object.assign({},INICIO);antes=[];hist=[];registrar('inicio');});
+  registrar('inicio');
+})();
+</script>
+</body>
+</html>

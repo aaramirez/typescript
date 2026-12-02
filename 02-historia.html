@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Historia · TypeScript · TypeScript</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Por qué JavaScript necesitó tipos, cómo funciona el sistema de tipos de TypeScript y cómo ganó en el frontend y en el backend, con laboratorios donde el compilador responde mientras escribes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="historia">
+<header class="topbar"><a class="brand" href="index.html">Type<b>Script</b></a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 02 DE 12</span><h1>Historia: de Closure Compiler a TypeScript</h1><p class="lede">El problema del capítulo 1 lo vio mucha gente a la vez, y cada uno propuso un remedio distinto: tipos escritos en comentarios, lenguajes nuevos que compilan a JavaScript, un verificador aparte o un JavaScript con tipos que se borran. Este capítulo cuenta esa carrera, de Closure Compiler en 2009 a TypeScript 7 en 2026, por qué ganó el superconjunto gradual y hacia dónde va: un compilador escrito en Go y tipos que el propio JavaScript podría ignorar.</p></header>
+<section><h2>Google Closure Compiler y los tipos en comentarios</h2><div class="prose"><p>A mediados de la década de 2000, la web cambió de tamaño. Gmail (2004) y Google Maps (2005) mostraron que el navegador podía mover aplicaciones enteras, y con ellas llegaron programas JavaScript de decenas de miles de líneas, escritos por equipos grandes y mantenidos durante años. El capítulo 1 mostró lo que pasa con un programa así cuando nada revisa los tipos. Las empresas que estaban construyendo esas aplicaciones lo vivían todos los días, y cada una buscó su propia salida. Cómo se pasó de las páginas con formularios a esas aplicaciones, y los patrones que dejaron, está en <a href="https://aaramirez.github.io/aplicaciones-web/temario.html" target="_blank" rel="noopener">Aplicaciones web</a>.</p><p>Este capítulo recorre esas salidas en orden. Son cuatro ideas distintas, y conviene tenerlas a la vista desde el principio, porque la historia es la competencia entre ellas:</p></div><figure class="fig fig-esquema" id="02-diagrama-1"><div class="lienzo"><svg viewBox="0 0 860 470" style="min-width:720px" role="img" aria-label="Cuatro caminos para tener tipos en JavaScript, en cuatro carriles. Uno, tipos en comentarios, Closure Compiler, 2009: escribes JavaScript con comentarios @param {number}; el compilador los lee y entrega JavaScript optimizado; no cambia el lenguaje pero los comentarios son largos. Dos, un lenguaje nuevo que compila a JavaScript, GWT, CoffeeScript y Dart: escribes otro lenguaje y un compilador lo traduce; hay que reescribir todo. Tres, un superconjunto con tipos que se borran, TypeScript, 2012: escribes JavaScript con anotaciones, tsc las revisa y las quita; se adopta de a un archivo. Cuatro, un verificador aparte, Flow, 2014: escribes lo mismo que en tres, Flow revisa y Babel borra; dos herramientas.">
+<defs><marker id="t2d1-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<g class="t t-xs t-b t-m"><text x="200" y="22">LO QUE ESCRIBES</text><text x="440" y="22">LA HERRAMIENTA</text><text x="610" y="22">LO QUE CORRE</text></g>
+
+<rect x="20" y="34" width="820" height="96" rx="12" class="c-enl" style="fill-opacity:.35"/>
+<text x="34" y="58" class="t t-b k-enl">① Tipos en</text><text x="34" y="74" class="t t-b k-enl">comentarios</text><text x="34" y="94" class="t t-s t-m">Closure, 2009</text>
+<rect x="190" y="46" width="200" height="56" rx="8" class="caja"/><text x="200" y="68" class="t t-s t-mono">/** @param {number} id */</text><text x="200" y="86" class="t t-s t-mono">function buscar(id) {…}</text>
+<path d="M392 74H426" class="ln" marker-end="url(#t2d1-fl)"/>
+<rect x="430" y="52" width="130" height="44" rx="8" class="c-tra"/><text x="495" y="72" class="t t-s t-b" text-anchor="middle">Closure Compiler</text><text x="495" y="88" class="t t-s t-m" text-anchor="middle">lee los comentarios</text>
+<path d="M562 74H596" class="ln" marker-end="url(#t2d1-fl)"/>
+<rect x="600" y="52" width="110" height="44" rx="8" class="caja"/><text x="655" y="72" class="t t-s" text-anchor="middle">JavaScript</text><text x="655" y="88" class="t t-s t-m" text-anchor="middle">optimizado</text>
+<text x="722" y="66" class="t t-s">no cambia el</text><text x="722" y="82" class="t t-s">lenguaje; notas</text><text x="722" y="98" class="t t-s">largas y tediosas</text>
+
+<rect x="20" y="142" width="820" height="96" rx="12" class="c-fis" style="fill-opacity:.35"/>
+<text x="34" y="166" class="t t-b k-fis">② Otro lenguaje</text><text x="34" y="182" class="t t-b k-fis">que compila a JS</text><text x="34" y="202" class="t t-s t-m">GWT, CoffeeScript,</text><text x="34" y="216" class="t t-s t-m">Dart (2006–2011)</text>
+<rect x="190" y="154" width="200" height="56" rx="8" class="caja"/><text x="200" y="176" class="t t-s t-mono">List&lt;Tarea&gt; pendientes(…)</text><text x="200" y="194" class="t t-s t-mono">pendientes = (ts) -&gt; …</text>
+<path d="M392 182H426" class="ln" marker-end="url(#t2d1-fl)"/>
+<rect x="430" y="160" width="130" height="44" rx="8" class="c-tra"/><text x="495" y="180" class="t t-s t-b" text-anchor="middle">su compilador</text><text x="495" y="196" class="t t-s t-m" text-anchor="middle">traduce todo</text>
+<path d="M562 182H596" class="ln" marker-end="url(#t2d1-fl)"/>
+<rect x="600" y="160" width="110" height="44" rx="8" class="caja"/><text x="655" y="180" class="t t-s" text-anchor="middle">JavaScript</text><text x="655" y="196" class="t t-s t-m" text-anchor="middle">generado</text>
+<text x="722" y="174" class="t t-s t-b k-warm">hay que reescribir</text><text x="722" y="190" class="t t-s">todo el código</text><text x="722" y="206" class="t t-s">existente</text>
+
+<rect x="20" y="250" width="820" height="96" rx="12" class="c-red" style="fill-opacity:.35"/>
+<text x="34" y="274" class="t t-b k-red">③ Superconjunto</text><text x="34" y="290" class="t t-b k-red">que se borra</text><text x="34" y="310" class="t t-s t-m">TypeScript, 2012</text>
+<rect x="190" y="262" width="200" height="56" rx="8" class="caja"/><text x="200" y="284" class="t t-s t-mono">function buscar(</text><text x="200" y="302" class="t t-s t-mono">  id: number) {…}</text>
+<path d="M392 290H426" class="ln" marker-end="url(#t2d1-fl)"/>
+<rect x="430" y="268" width="130" height="44" rx="8" class="c-tra"/><text x="495" y="288" class="t t-s t-b" text-anchor="middle">tsc</text><text x="495" y="304" class="t t-s t-m" text-anchor="middle">revisa y borra</text>
+<path d="M562 290H596" class="ln" marker-end="url(#t2d1-fl)"/>
+<rect x="600" y="268" width="110" height="44" rx="8" class="caja"/><text x="655" y="288" class="t t-s" text-anchor="middle">tu JavaScript</text><text x="655" y="304" class="t t-s t-m" text-anchor="middle">sin anotaciones</text>
+<text x="722" y="282" class="t t-s t-b k-enl">se adopta de a</text><text x="722" y="298" class="t t-s">un archivo; todo</text><text x="722" y="314" class="t t-s">JS ya es TS</text>
+
+<rect x="20" y="358" width="820" height="96" rx="12" class="c-apl" style="fill-opacity:.35"/>
+<text x="34" y="382" class="t t-b k-apl">④ Verificador</text><text x="34" y="398" class="t t-b k-apl">aparte</text><text x="34" y="418" class="t t-s t-m">Flow, 2014</text>
+<rect x="190" y="370" width="200" height="56" rx="8" class="caja"/><text x="200" y="392" class="t t-s t-mono">// @flow</text><text x="200" y="410" class="t t-s t-mono">function buscar(id: number)</text>
+<path d="M392 398H426" class="ln" marker-end="url(#t2d1-fl)"/>
+<rect x="430" y="364" width="130" height="30" rx="8" class="c-tra"/><text x="495" y="384" class="t t-s t-b" text-anchor="middle">Flow revisa</text>
+<rect x="430" y="402" width="130" height="30" rx="8" class="c-tra"/><text x="495" y="422" class="t t-s t-b" text-anchor="middle">Babel borra</text>
+<path d="M562 417H596" class="ln" marker-end="url(#t2d1-fl)"/>
+<rect x="600" y="376" width="110" height="44" rx="8" class="caja"/><text x="655" y="396" class="t t-s" text-anchor="middle">tu JavaScript</text><text x="655" y="412" class="t t-s t-m" text-anchor="middle">sin anotaciones</text>
+<text x="722" y="390" class="t t-s">como ③, pero con</text><text x="722" y="406" class="t t-s">dos herramientas</text><text x="722" y="422" class="t t-s">y un solo dueño</text>
+<text x="20" y="466" class="t t-s t-m">Cada carril es una idea; el texto de la derecha, lo que le cuesta al equipo adoptarla.</text>
+</svg></div><figcaption><b>Cuatro caminos para tener tipos en JavaScript.</b> Cuatro carriles horizontales, uno por idea, con lo que escribe el programador a la izquierda, la herramienta en el centro y lo que llega al navegador a la derecha. ① Tipos en comentarios (Closure Compiler, 2009): escribes JavaScript con comentarios <code>@param {number}</code>; el compilador los lee y entrega JavaScript optimizado. ② Un lenguaje nuevo que compila a JavaScript (GWT, CoffeeScript, Dart): escribes otro lenguaje y un compilador lo traduce. ③ Un superconjunto con tipos que se borran (TypeScript, 2012): escribes JavaScript con anotaciones; el compilador las revisa y las quita. ④ Un verificador aparte (Flow, 2014): escribes lo mismo que en ③, pero un programa revisa y otro, como Babel, borra. Debajo de cada carril, lo que le cuesta al equipo adoptarlo.</figcaption></figure><div class="prose"><p>El primer camino fue el de Google. Desde mediados de la década, Google usaba por dentro un conjunto de herramientas para sus aplicaciones JavaScript, y el 5 de noviembre de 2009 las publicó como código abierto con el nombre de <b>Closure Tools</b>: una biblioteca (Closure Library), un sistema de plantillas y la pieza central, <b>Closure Compiler</b>. Su trabajo principal era optimizar: quitar código muerto, acortar nombres y entregar un JavaScript mucho más chico. Pero para optimizar en serio necesitaba saber qué era cada cosa, y por eso también revisaba los tipos.</p><p>La idea de fondo de Closure es elegante: <b>no cambiar el lenguaje</b>. El código seguía siendo JavaScript puro, que cualquier navegador ejecutaba tal cual. Los tipos iban en comentarios con el formato de <b>JSDoc</b>, la convención para documentar JavaScript que existía desde principios de los 2000:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">/**</span>
+<span class="ln"> * @param {!Array&lt;!Tarea&gt;} tareas</span>
+<span class="ln"> * @return {!Array&lt;!Tarea&gt;}</span>
+<span class="ln"> */</span>
+<span class="ln">function pendientes(tareas) {</span>
+<span class="ln">  return tareas.filter(function (t) { return !t.hecha; });</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El <code>!</code> delante de un tipo quería decir «nunca es <code>null</code>», una forma temprana de lo que TypeScript llamaría años después <code>strictNullChecks</code>. Para JavaScript esas líneas eran comentarios y no hacían nada; para Closure Compiler eran contratos que revisaba en todo el programa.</p></div><div class="analogia"><b>Imagínalo así</b><p>Es como poner notas adhesivas en los frascos de una cocina sin cambiar los frascos: «azúcar, no sal», «nunca vacío». Quien no lee las notas sigue cocinando igual que antes, y quien las lee (el supervisor) puede revisar cada receta. El problema es que las notas son largas, se despegan y nadie las escribe con gusto.</p></div><div class="prose"><p>Ese fue el límite de los tipos en comentarios: escribirlos era tedioso, el bloque de comentario solía ser más largo que la función y las herramientas de la época (editores, autocompletado) apenas los aprovechaban fuera del ecosistema de Google. Closure Compiler sigue existiendo y Google lo usa, pero fuera de la empresa nunca se volvió la forma común de trabajar. La idea, en cambio, sobrevivió: TypeScript lee hoy los comentarios JSDoc de los archivos JavaScript para revisarlos, y el capítulo 9 la usa como paso intermedio para migrar un proyecto. Con una curiosidad: TypeScript 7 dejó de aceptar justamente la sintaxis propia de Closure para los tipos de función en esos comentarios.</p></div></section>
+<section><h2>CoffeeScript y Dart: otros lenguajes que compilan a JavaScript</h2><div class="prose"><p>El segundo camino fue más radical: si JavaScript es incómodo, escribir en otro lenguaje y <b>traducirlo</b> a JavaScript. Una herramienta que traduce de un lenguaje de alto nivel a otro de alto nivel se suele llamar <b>transpilador</b> (<i>transpiler</i>, de <i>translate</i> y <i>compiler</i>). El navegador solo entiende JavaScript, pero nada obliga a que una persona lo escriba a mano.</p><p>Google ya había probado esta idea con <b>GWT</b> (<i>Google Web Toolkit</i>), presentado en mayo de 2006: el equipo escribía la aplicación en Java, con todas sus herramientas y sus tipos, y GWT generaba el JavaScript. Funcionaba, pero el JavaScript resultante era ilegible, depurarlo era difícil y el equipo quedaba atado a una herramienta que separaba su código de la web real.</p><p><b>CoffeeScript</b> tomó otro rumbo. Jeremy Ashkenas lo publicó en diciembre de 2009 y la versión 1.0 salió el 24 de diciembre de 2010. No traía tipos: su promesa era escribir menos y con menos trampas. Una sintaxis inspirada en Ruby y Python, con sangría en lugar de llaves, flechas para las funciones y clases cuando JavaScript todavía no las tenía:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">pendientes = (tareas) -&gt; (t for t in tareas when not t.hecha)</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Fue muy popular: Ruby on Rails lo incluyó por defecto en su versión 3.1, en 2011, y durante unos años muchos proyectos nuevos se escribían en CoffeeScript. Su influencia más duradera fue indirecta. Varias de sus ideas (las funciones flecha, las clases, la desestructuración, los parámetros por defecto) llegaron al propio JavaScript con ECMAScript 2015. Cuando el lenguaje original incorporó lo mejor de CoffeeScript, la razón para usarlo se desvaneció, y los proyectos fueron volviendo a JavaScript.</p><p><b>Dart</b> fue la apuesta más ambiciosa. Google lo presentó en octubre de 2011, en la conferencia GOTO de Aarhus (Dinamarca), de la mano de Lars Bak y Kasper Lund, dos de los creadores de V8, el motor de JavaScript de Chrome. Dart era un lenguaje nuevo, con clases, tipos opcionales y una sintaxis familiar para quien venía de Java o C#:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">List&lt;Tarea&gt; pendientes(List&lt;Tarea&gt; tareas) =&gt;</span>
+<span class="ln">    tareas.where((t) =&gt; !t.hecha).toList();</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El plan original era doble: compilar Dart a JavaScript para cualquier navegador y, a la vez, poner una máquina virtual de Dart dentro de Chrome, para ejecutarlo directo y más rápido. Esa segunda parte inquietó al resto de la industria, porque parecía un intento de reemplazar a JavaScript con un lenguaje controlado por una sola empresa, y los demás navegadores no lo adoptaron. En marzo de 2015, Google anunció que abandonaba la máquina virtual en Chrome y que Dart se compilaría siempre a JavaScript. Dart no desapareció: hoy es el lenguaje de Flutter, el marco de Google para aplicaciones móviles y de escritorio, y en esa versión su sistema de tipos es sólido. Pero como reemplazo de JavaScript en la web, no prosperó.</p></div><figure class="fig fig-comparacion" id="02-diagrama-2"><div class="lienzo"><svg viewBox="0 0 860 450" style="min-width:720px" role="img" aria-label="El mismo código en cada camino y lo que cuesta adoptarlo. La función pendientes escrita seis veces, una por fila: con comentarios de Closure, en GWT (Java), en CoffeeScript, en Dart, en TypeScript y en Flow. Tres columnas a la derecha. ¿El JavaScript que ya tienes sirve tal cual?: sí en Closure, TypeScript y Flow; no en GWT, CoffeeScript y Dart. ¿Se adopta de a un archivo?: sí en Closure, CoffeeScript, TypeScript y Flow; no en GWT y Dart. ¿Si dejas la herramienta, te queda tu JavaScript?: sí en Closure, TypeScript y Flow; a medias en CoffeeScript, que deja JavaScript generado; no en GWT y Dart.">
+<g class="t t-xs t-b t-m"><text x="20" y="30">CAMINO</text><text x="140" y="30">LA FUNCIÓN PENDIENTES</text></g>
+<text x="560" y="20" class="t t-s t-b" text-anchor="middle">¿Tu JavaScript</text><text x="560" y="35" class="t t-s t-b" text-anchor="middle">sirve tal cual?</text>
+<text x="665" y="20" class="t t-s t-b" text-anchor="middle">¿Se adopta de</text><text x="665" y="35" class="t t-s t-b" text-anchor="middle">a un archivo?</text>
+<text x="770" y="20" class="t t-s t-b" text-anchor="middle">¿Si lo dejas, te</text><text x="770" y="35" class="t t-s t-b" text-anchor="middle">queda tu JS?</text>
+<rect x="20" y="50" width="820" height="52" rx="8" class="c-enl" style="fill-opacity:.3"/>
+<text x="32" y="81" class="t t-b">Closure</text>
+<text x="140" y="72" class="t t-s t-mono">/** @param {!Array&lt;!Tarea&gt;} t */</text><text x="140" y="88" class="t t-s t-mono">function pendientes(t) {…}</text>
+<rect x="518" y="62" width="84" height="28" rx="14" class="caja"/>
+<text x="560" y="80" class="t t-s t-b k-enl" text-anchor="middle">✓ sí</text>
+<rect x="623" y="62" width="84" height="28" rx="14" class="caja"/>
+<text x="665" y="80" class="t t-s t-b k-enl" text-anchor="middle">✓ sí</text>
+<rect x="728" y="62" width="84" height="28" rx="14" class="caja"/>
+<text x="770" y="80" class="t t-s t-b k-enl" text-anchor="middle">✓ sí</text>
+<rect x="20" y="110" width="820" height="52" rx="8" class="c-fis" style="fill-opacity:.3"/>
+<text x="32" y="141" class="t t-b">GWT</text>
+<text x="140" y="132" class="t t-s t-mono">List&lt;Tarea&gt; pendientes(</text><text x="140" y="148" class="t t-s t-mono">    List&lt;Tarea&gt; tareas) {…}</text>
+<rect x="518" y="122" width="84" height="28" rx="14" class="caja"/>
+<text x="560" y="140" class="t t-s t-b k-warm" text-anchor="middle">✗ no</text>
+<rect x="623" y="122" width="84" height="28" rx="14" class="caja"/>
+<text x="665" y="140" class="t t-s t-b k-warm" text-anchor="middle">✗ no</text>
+<rect x="728" y="122" width="84" height="28" rx="14" class="caja"/>
+<text x="770" y="140" class="t t-s t-b k-warm" text-anchor="middle">✗ no</text>
+<rect x="20" y="170" width="820" height="52" rx="8" class="c-fis" style="fill-opacity:.3"/>
+<text x="32" y="201" class="t t-b">CoffeeScript</text>
+<text x="140" y="192" class="t t-s t-mono">pendientes = (tareas) -&gt;</text><text x="140" y="208" class="t t-s t-mono">  (t for t in tareas when …)</text>
+<rect x="518" y="182" width="84" height="28" rx="14" class="caja"/>
+<text x="560" y="200" class="t t-s t-b k-warm" text-anchor="middle">✗ no</text>
+<rect x="623" y="182" width="84" height="28" rx="14" class="caja"/>
+<text x="665" y="200" class="t t-s t-b k-enl" text-anchor="middle">✓ sí</text>
+<rect x="728" y="182" width="84" height="28" rx="14" class="caja"/>
+<text x="770" y="200" class="t t-s t-b t-m" text-anchor="middle">~ a medias</text>
+<rect x="20" y="230" width="820" height="52" rx="8" class="c-fis" style="fill-opacity:.3"/>
+<text x="32" y="261" class="t t-b">Dart</text>
+<text x="140" y="252" class="t t-s t-mono">List&lt;Tarea&gt; pendientes(</text><text x="140" y="268" class="t t-s t-mono">    List&lt;Tarea&gt; t) =&gt; …</text>
+<rect x="518" y="242" width="84" height="28" rx="14" class="caja"/>
+<text x="560" y="260" class="t t-s t-b k-warm" text-anchor="middle">✗ no</text>
+<rect x="623" y="242" width="84" height="28" rx="14" class="caja"/>
+<text x="665" y="260" class="t t-s t-b k-warm" text-anchor="middle">✗ no</text>
+<rect x="728" y="242" width="84" height="28" rx="14" class="caja"/>
+<text x="770" y="260" class="t t-s t-b k-warm" text-anchor="middle">✗ no</text>
+<rect x="20" y="290" width="820" height="52" rx="8" class="c-red" style="fill-opacity:.3"/>
+<text x="32" y="321" class="t t-b">TypeScript</text>
+<text x="140" y="312" class="t t-s t-mono">function pendientes(</text><text x="140" y="328" class="t t-s t-mono">  tareas: Tarea[]): Tarea[] {…}</text>
+<rect x="518" y="302" width="84" height="28" rx="14" class="caja"/>
+<text x="560" y="320" class="t t-s t-b k-enl" text-anchor="middle">✓ sí</text>
+<rect x="623" y="302" width="84" height="28" rx="14" class="caja"/>
+<text x="665" y="320" class="t t-s t-b k-enl" text-anchor="middle">✓ sí</text>
+<rect x="728" y="302" width="84" height="28" rx="14" class="caja"/>
+<text x="770" y="320" class="t t-s t-b k-enl" text-anchor="middle">✓ sí</text>
+<rect x="20" y="350" width="820" height="52" rx="8" class="c-apl" style="fill-opacity:.3"/>
+<text x="32" y="381" class="t t-b">Flow</text>
+<text x="140" y="372" class="t t-s t-mono">// @flow</text><text x="140" y="388" class="t t-s t-mono">function pendientes(t: Array&lt;Tarea&gt;)</text>
+<rect x="518" y="362" width="84" height="28" rx="14" class="caja"/>
+<text x="560" y="380" class="t t-s t-b k-enl" text-anchor="middle">✓ sí</text>
+<rect x="623" y="362" width="84" height="28" rx="14" class="caja"/>
+<text x="665" y="380" class="t t-s t-b k-enl" text-anchor="middle">✓ sí</text>
+<rect x="728" y="362" width="84" height="28" rx="14" class="caja"/>
+<text x="770" y="380" class="t t-s t-b k-enl" text-anchor="middle">✓ sí</text>
+<text x="20" y="422" class="t t-s t-m">Verde: los tres «sí» del superconjunto y de los tipos en comentarios. Ámbar: lo que obliga a empezar de cero. CoffeeScript deja,</text>
+<text x="20" y="438" class="t t-s t-m">al abandonarlo, el JavaScript que generó su compilador: se puede seguir, pero ya no es el código que el equipo escribió.</text>
+</svg></div><figcaption><b>El mismo código en cada camino, y lo que cuesta adoptarlo.</b> La función <code>pendientes</code> de la lista de tareas escrita seis veces, una por fila: con comentarios de Closure, en GWT (Java), en CoffeeScript, en Dart, en TypeScript y en Flow. A la derecha, tres preguntas: ¿el JavaScript que ya tienes sirve tal cual?, ¿se puede adoptar de a un archivo?, y si un día dejas la herramienta, ¿te queda tu JavaScript? Closure, TypeScript y Flow responden que sí a las tres. GWT y Dart obligan a reescribir todo y, si los dejas, no te queda código propio. CoffeeScript se podía adoptar de a un archivo, pero también había que reescribir, y al abandonarlo quedaba el JavaScript que había generado su compilador.</figcaption></figure><div class="prose"><p>Los lenguajes nuevos compartían un problema que ninguna mejora técnica resolvía: <b>pedían empezar de cero</b>. Un equipo con cien mil líneas de JavaScript no podía pasarlas a Dart de a poco; tenía que reescribirlas. Las bibliotecas del ecosistema (jQuery, Backbone, las que el equipo ya conocía) quedaban del otro lado de una frontera, y había que conectarlas a mano. Y si el lenguaje perdía apoyo, el código quedaba atrapado en él. Esa lección es la que aprovechó TypeScript.</p></div></section>
+<section><h2>TypeScript (2012) y Anders Hejlsberg: un superconjunto de JavaScript</h2><div class="prose"><p>El 1 de octubre de 2012, Microsoft presentó <b>TypeScript 0.8</b>. Detrás estaba Anders Hejlsberg, un ingeniero danés con una trayectoria poco común: había escrito Turbo Pascal en los años ochenta, fue el arquitecto principal de Delphi en Borland y, ya en Microsoft, el arquitecto principal de C#. Alguien que había diseñado tres lenguajes exitosos eligió esta vez <b>no</b> diseñar un lenguaje nuevo.</p><p>La decisión central de TypeScript fue ser un <b>superconjunto</b> (<i>superset</i>) de JavaScript: todo programa JavaScript es, en cuanto a su sintaxis, un programa TypeScript. Lo único que TypeScript agrega son las anotaciones de tipo y unas pocas construcciones más, y el compilador las revisa y luego las borra, entregando el mismo JavaScript que habrías escrito a mano:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">function pendientes(tareas: Tarea[]): Tarea[] {</span>
+<span class="ln">  return tareas.filter((t) =&gt; !t.hecha);</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-esquema" id="02-diagrama-3"><div class="lienzo"><svg viewBox="0 0 860 400" style="min-width:700px" role="img" aria-label="Un superconjunto que se borra. A la izquierda, dos círculos, uno dentro del otro: el de adentro es todo el JavaScript válido; el de afuera, TypeScript, que agrega las anotaciones de tipo. Un archivo .js cae dentro de los dos. A la derecha, pendientes.ts entra a tsc con interface Tarea y las anotaciones Tarea[], y sale pendientes.js sin ellas, con el mismo cuerpo de la función. Abajo: puedes renombrar un .js a .ts y seguir trabajando, y si dejas TypeScript te quedas con un JavaScript legible.">
+<defs><marker id="t2d3-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<ellipse cx="170" cy="180" rx="155" ry="140" class="c-red" style="fill-opacity:.35"/>
+<text x="170" y="62" class="t t-b k-red" text-anchor="middle">TypeScript</text>
+<text x="170" y="80" class="t t-s" text-anchor="middle">+ anotaciones de tipo</text>
+<text x="170" y="96" class="t t-s t-mono" text-anchor="middle">: number · interface · &lt;T&gt;</text>
+<ellipse cx="170" cy="210" rx="105" ry="88" class="c-fis"/>
+<text x="170" y="180" class="t t-b k-fis" text-anchor="middle">JavaScript</text>
+<text x="170" y="200" class="t t-s" text-anchor="middle">todo programa válido</text>
+<rect x="120" y="222" width="100" height="30" rx="6" class="caja"/>
+<text x="170" y="242" class="t t-s t-mono" text-anchor="middle">tareas.js</text>
+<text x="170" y="276" class="t t-s t-m" text-anchor="middle">también es TypeScript</text>
+<rect x="360" y="40" width="230" height="200" rx="10" class="c-red" style="fill-opacity:.35"/>
+<text x="372" y="60" class="t t-s t-b">pendientes.ts</text>
+<g class="t t-s t-mono">
+<text x="372" y="84" class="t-b k-red">interface Tarea {</text>
+<text x="372" y="100" class="t-b k-red">  id: number; …</text>
+<text x="372" y="116" class="t-b k-red">}</text>
+<text x="372" y="140">function pendientes(</text>
+<text x="372" y="156">  lista<tspan class="t-b k-red">: Tarea[]</tspan>)<tspan class="t-b k-red">: Tarea[]</tspan> {</text>
+<text x="372" y="172">  return lista.filter(</text>
+<text x="372" y="188">    (t) =&gt; !t.hecha);</text>
+<text x="372" y="204">}</text>
+</g>
+<path d="M592 140H622" class="ln" style="stroke-width:2" marker-end="url(#t2d3-fl)"/>
+<rect x="626" y="114" width="40" height="52" rx="8" class="c-tra"/><text x="646" y="145" class="t t-s t-b k-tra" text-anchor="middle">tsc</text>
+<path d="M668 140H674" class="ln" style="stroke-width:2" marker-end="url(#t2d3-fl)"/>
+<rect x="678" y="40" width="172" height="200" rx="10" class="c-fis" style="fill-opacity:.35"/>
+<text x="688" y="60" class="t t-s t-b">pendientes.js</text>
+<g class="t t-s t-mono">
+<text x="688" y="84" class="t-m">(sin interface)</text>
+<text x="688" y="140">function pendientes(</text>
+<text x="688" y="156">  lista) {</text>
+<text x="688" y="172">  return lista.filter(</text>
+<text x="688" y="188">    (t) =&gt; !t.hecha);</text>
+<text x="688" y="204">}</text>
+</g>
+<rect x="360" y="270" width="480" height="96" rx="10" class="caja"/>
+<text x="374" y="294" class="t t-s t-b">Lo que permite</text>
+<text x="374" y="314" class="t t-s">• renombrar un .js a .ts y seguir trabajando: ya compila</text>
+<text x="374" y="332" class="t t-s">• agregar tipos de a un archivo, donde más falta hagan</text>
+<text x="374" y="350" class="t t-s">• si un día dejas TypeScript, te queda un JavaScript legible</text>
+<text x="20" y="392" class="t t-s t-m">Ámbar: JavaScript. Azul: lo que agrega TypeScript, que tsc revisa y después borra.</text>
+</svg></div><figcaption><b>Un superconjunto que se borra.</b> A la izquierda, dos círculos, uno dentro del otro: el de adentro es todo el JavaScript válido; el de afuera, TypeScript, que agrega las anotaciones de tipo. Cualquier archivo <code>.js</code> cae dentro de los dos. A la derecha, el viaje de <code>pendientes.ts</code> por <code>tsc</code>: entra con <code>interface Tarea</code> y las anotaciones <code>: Tarea[]</code>, sale <code>pendientes.js</code> sin ellas y con el mismo cuerpo de la función, línea por línea. Abajo, la consecuencia: puedes renombrar un <code>.js</code> a <code>.ts</code> y seguir trabajando, y si un día dejas TypeScript, te quedas con un JavaScript legible.</figcaption></figure><div class="analogia"><b>Imagínalo así</b><p>Los lenguajes nuevos eran como mudarse a una casa nueva: más cómoda, quizás, pero hay que embalar todo y dejar el barrio. TypeScript fue una remodelación con la familia adentro: se arregla una habitación por vez, la casa sigue en uso todo el tiempo, y si la obra se detiene a medias, lo que ya está hecho sigue sirviendo.</p></div><div class="prose"><p>De esa decisión salen las tres propiedades que el capítulo 1 dejó entrever y que explican casi todo lo que vino después:</p><ul><li><b>Gradual.</b> Los tipos son opcionales. Puedes renombrar un archivo <code>.js</code> a <code>.ts</code> y compila; puedes tener un proyecto mitad tipado y mitad no, y agregar tipos donde más falta hagan. Lo que el compilador no sabe lo trata como <code>any</code>.</li><li><b>Alineado con el estándar.</b> En lugar de inventar su propia sintaxis para todo, TypeScript siguió las propuestas de ECMAScript, el estándar de JavaScript: las clases y los módulos que traía TypeScript en 2012 eran los que JavaScript iba a tener en 2015. Las construcciones propias que no venían del estándar (como <code>enum</code> o <code>namespace</code>) quedaron como excepción, y el final del capítulo cuenta por qué hoy se evitan.</li><li><b>Sale JavaScript legible.</b> Si el equipo decide abandonar TypeScript, se queda con el JavaScript generado, que se lee como si lo hubiera escrito una persona. No hay cárcel.</li></ul><p>TypeScript salió como código abierto, con licencia Apache 2.0, en CodePlex, el sitio de proyectos de Microsoft, y se mudó a GitHub en 2014. La versión 1.0 llegó en abril de 2014. La reacción inicial fue tibia: muchos programadores de JavaScript desconfiaban de una herramienta de Microsoft, y la comparaban con los intentos anteriores de «arreglar» JavaScript desde afuera. El lenguaje necesitó algunos años y unos aliados inesperados para despegar.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Compila un archivo y mira lo que queda de él</h3></div><p>Vas a usar la carpeta del capítulo 2 del proyecto del curso para ver con tus ojos qué hace <code>tsc</code> con un archivo: revisarlo y borrar los tipos. Necesitas el proyecto <code>tareas-ts</code> con <code>npm install</code> hecho (la primera práctica del capítulo 1). Abre una terminal en la carpeta <code>tareas-ts</code>.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>npx tsc -p cap02-historia</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>Get-Content cap02-historia\dist\pendientes.js</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap02-historia/dist/pendientes.js</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap02-historia/pendientes.ts</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>npx tsc -p cap02-historia</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cat cap02-historia/dist/pendientes.js</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap02-historia/dist/pendientes.js</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap02-historia/pendientes.ts</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Abre <code>cap02-historia/pendientes.ts</code> en tu editor y compáralo, línea por línea, con el <code>dist/pendientes.js</code> que imprimió la segunda línea.</span></li><li><span>Mira el <code>tsconfig.json</code> de la carpeta: busca la opción que hace que esta vez sí se escriba un archivo <code>.js</code>.</span></li><li><span>Compara la salida de los dos últimos comandos.</span></li></ol><p><b>Qué observar:</b> <code>tsc</code> no imprime nada (no hay errores) y escribe <code>dist/pendientes.js</code>. Ese archivo es tu código sin la <code>interface Tarea</code> y sin las anotaciones <code>: Tarea[]</code>: la función queda como <code>function pendientes(lista) {</code> y el cuerpo es idéntico. Al final aparece una línea <code>export {};</code> que <code>tsc</code> agrega para que el archivo siga siendo un módulo. La opción que permite escribir el archivo es <code>"noEmit": false</code>, porque el resto del proyecto solo revisa y no genera nada. Los dos últimos comandos imprimen lo mismo, <code>[ 'Comprar pan', 'Llamar a la abuela' ]</code>: uno ejecuta el JavaScript generado y el otro le pide a Node que borre los tipos por su cuenta al cargar el <code>.ts</code>. Ninguno de los dos revisa nada; eso lo hizo <code>tsc</code> en el primer comando.</p></div></section>
+<section><h2>Flow, de Facebook</h2><div class="prose"><p>El cuarto camino lo abrió Facebook. En noviembre de 2014 presentó <b>Flow</b>, un verificador de tipos para JavaScript. Flow compartía con TypeScript la sintaxis de las anotaciones (casi idéntica: <code>function pendientes(tareas: Array&lt;Tarea&gt;): Array&lt;Tarea&gt;</code>), pero con una diferencia de enfoque: <b>Flow no era un compilador</b>, solo un verificador. Un archivo se marcaba con un comentario <code>// @flow</code> al principio, Flow lo revisaba y otra herramienta, normalmente <b>Babel</b> (el transpilador de JavaScript más usado de la época), borraba las anotaciones antes de ejecutar.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">// @flow</span>
+<span class="ln">function pendientes(tareas: Array&lt;Tarea&gt;): Array&lt;Tarea&gt; {</span>
+<span class="ln">  return tareas.filter((t) =&gt; !t.hecha);</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Flow tenía ventajas reales. Su inferencia era muy agresiva: podía deducir tipos en código sin anotar, y por eso prometía revisar JavaScript existente con poco trabajo. Su diseño era más estricto que el de TypeScript en varios puntos y buscaba atrapar más errores, a costa de ser más exigente. Y venía de la empresa que estaba en ese momento en el centro del frontend: Facebook usaba Flow en React, en React Native y en su propio código, que era enorme.</p><p>Durante un tiempo, alrededor de 2015 y 2016, la pregunta «¿TypeScript o Flow?» estuvo abierta, y muchos equipos que usaban React eligieron Flow por cercanía. Pero el ecosistema se fue inclinando hacia TypeScript por razones que tenían menos que ver con el sistema de tipos que con todo lo que lo rodeaba: el editor, las definiciones de tipos de las bibliotecas, la documentación, la velocidad con que se publicaban versiones y la claridad sobre a quién servía el proyecto. Flow sigue existiendo y lo mantiene Meta, con la mirada puesta sobre todo en su propio código. Fuera de Meta, la mayoría de los proyectos de código abierto que usaban Flow, incluidos varios muy populares del ecosistema de React, se pasaron a TypeScript.</p></div><figure class="fig fig-flujo" id="02-diagrama-4"><div class="lienzo"><svg viewBox="0 0 860 470" style="min-width:700px" role="img" aria-label="El círculo de la adopción de TypeScript: cinco pasos en un ciclo. Uno, Angular 2 se escribe en TypeScript, anunciado en marzo de 2015 y publicado en septiembre de 2016. Dos, Visual Studio Code, de 2015, escrito en TypeScript, usa su servicio de lenguaje también para JavaScript. Tres, DefinitelyTyped y los paquetes @types, desde 2016, ponen tipos a las bibliotecas que no los tenían. Cuatro, los autores de bibliotecas en npm publican sus propios tipos. Cinco, con tipos en todas partes, empezar en TypeScript cuesta menos y más proyectos lo eligen, lo que vuelve al paso uno. En el centro: en agosto de 2025, TypeScript es el lenguaje con más contribuyentes en GitHub.">
+<defs><marker id="t2d4-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-tra)"/></marker></defs>
+<circle cx="430" cy="235" r="150" class="ln" style="stroke:var(--c-tra);stroke-width:1.5;stroke-dasharray:5 5"/>
+<rect x="330" y="20" width="200" height="74" rx="12" class="c-tra"/>
+<text x="430" y="42" class="t t-s t-b k-tra" text-anchor="middle">① Angular 2</text>
+<text x="430" y="60" class="t t-s" text-anchor="middle">escrito en TypeScript</text>
+<text x="430" y="78" class="t t-s t-m" text-anchor="middle">anuncio 2015 · versión 2016</text>
+<rect x="600" y="120" width="230" height="74" rx="12" class="c-tra"/>
+<text x="715" y="142" class="t t-s t-b k-tra" text-anchor="middle">② Visual Studio Code (2015)</text>
+<text x="715" y="160" class="t t-s" text-anchor="middle">el servicio de TypeScript</text>
+<text x="715" y="178" class="t t-s" text-anchor="middle">ayuda también en JavaScript</text>
+<rect x="580" y="320" width="250" height="74" rx="12" class="c-tra"/>
+<text x="705" y="342" class="t t-s t-b k-tra" text-anchor="middle">③ DefinitelyTyped y @types</text>
+<text x="705" y="360" class="t t-s" text-anchor="middle">tipos para bibliotecas sin tipos</text>
+<text x="705" y="378" class="t t-s t-m" text-anchor="middle">desde 2012 · en npm desde 2016</text>
+<rect x="30" y="320" width="250" height="74" rx="12" class="c-tra"/>
+<text x="155" y="342" class="t t-s t-b k-tra" text-anchor="middle">④ Los autores en npm</text>
+<text x="155" y="360" class="t t-s" text-anchor="middle">publican sus paquetes</text>
+<text x="155" y="378" class="t t-s" text-anchor="middle">con los tipos incluidos</text>
+<rect x="30" y="120" width="230" height="74" rx="12" class="c-tra"/>
+<text x="145" y="142" class="t t-s t-b k-tra" text-anchor="middle">⑤ Empezar cuesta menos</text>
+<text x="145" y="160" class="t t-s" text-anchor="middle">más proyectos nuevos</text>
+<text x="145" y="178" class="t t-s" text-anchor="middle">nacen en TypeScript</text>
+<path d="M532 66Q590 80 640 116" class="ln" style="stroke:var(--c-tra);stroke-width:2" marker-end="url(#t2d4-fl)"/>
+<path d="M715 196V316" class="ln" style="stroke:var(--c-tra);stroke-width:2" marker-end="url(#t2d4-fl)"/>
+<path d="M578 357H284" class="ln" style="stroke:var(--c-tra);stroke-width:2" marker-end="url(#t2d4-fl)"/>
+<path d="M145 318V198" class="ln" style="stroke:var(--c-tra);stroke-width:2" marker-end="url(#t2d4-fl)"/>
+<path d="M230 116Q280 78 326 66" class="ln" style="stroke:var(--c-tra);stroke-width:2" marker-end="url(#t2d4-fl)"/>
+<rect x="335" y="190" width="190" height="96" rx="12" class="c-red"/>
+<text x="430" y="214" class="t t-s t-b k-red" text-anchor="middle">Agosto de 2025</text>
+<text x="430" y="234" class="t t-s" text-anchor="middle">TypeScript, el lenguaje</text>
+<text x="430" y="252" class="t t-s" text-anchor="middle">con más contribuyentes</text>
+<text x="430" y="270" class="t t-s" text-anchor="middle">en GitHub (Octoverse)</text>
+<text x="20" y="455" class="t t-s t-m">Cada paso hace más fácil el siguiente. Ninguno solo habría alcanzado: el ciclo se alimentó entre 2015 y 2016 y no se detuvo.</text>
+</svg></div><figcaption><b>El círculo de la adopción de TypeScript.</b> Un ciclo de cinco pasos que se alimentan entre sí, con su año. ① Angular 2 se escribe en TypeScript (anunciado en marzo de 2015, publicado en septiembre de 2016) y trae a miles de programadores. ② Visual Studio Code (2015), escrito en TypeScript, usa el servicio de lenguaje de TypeScript también para JavaScript, y los programadores prueban sus ventajas sin cambiar de lenguaje. ③ DefinitelyTyped y los paquetes <code>@types</code> (2016) ponen tipos a las bibliotecas que no los tenían. ④ Los autores de bibliotecas en npm empiezan a publicar sus propios tipos. ⑤ Con tipos en todas partes, empezar un proyecto en TypeScript cuesta menos, y más proyectos lo eligen, lo que vuelve a ①. En el centro, la cifra de llegada: en agosto de 2025, TypeScript pasa a ser el lenguaje con más contribuyentes en GitHub.</figcaption></figure></section>
+<section><h2>Cómo ganó TypeScript: Angular, VS Code, DefinitelyTyped y npm</h2><div class="prose"><p>Ningún lenguaje gana solo por ser bueno. TypeScript ganó porque, entre 2014 y 2016, se juntaron cuatro cosas que se reforzaban entre sí.</p><p><b>Angular.</b> El equipo de Google que hacía AngularJS, el framework más popular del frontend en ese momento, estaba reescribiéndolo desde cero y quería tipos y decoradores. En octubre de 2014 anunció <b>AtScript</b>, un lenguaje propio construido sobre TypeScript. Pero en marzo de 2015, en la conferencia ng-conf, los equipos de Angular y de TypeScript anunciaron juntos que Angular 2 se escribiría directamente en TypeScript, y que TypeScript agregaría lo que AtScript necesitaba (sobre todo los decoradores, que llegaron en TypeScript 1.5). Angular 2 salió en septiembre de 2016. Que un producto de Google eligiera un lenguaje de Microsoft fue una señal fuerte para toda la industria, y trajo a TypeScript a miles de equipos de golpe. Cómo usa Angular los tipos y los decoradores está en el capítulo 10.</p><p><b>Visual Studio Code.</b> Microsoft presentó en abril de 2015 un editor nuevo, gratuito y multiplataforma, escrito en TypeScript; en noviembre de ese año lo publicó como código abierto. VS Code usó el servicio de lenguaje de TypeScript (el mismo que hace el renombrado con F2 del capítulo 1) para dar autocompletado y navegación también en los archivos <b>JavaScript</b>. Un programador podía tener parte de las ventajas de TypeScript sin escribir una sola anotación, y eso le mostraba, día a día, lo que se estaba perdiendo. VS Code se volvió en pocos años el editor más usado por los programadores web, y con él se difundió TypeScript.</p><p><b>DefinitelyTyped.</b> Un proyecto TypeScript usa bibliotecas escritas en JavaScript, y esas bibliotecas no traen tipos. Para usarlas con tipos, alguien tiene que describir su forma en un <b>archivo de declaraciones</b> (<i>declaration file</i>), un <code>.d.ts</code> que contiene solo tipos y ningún código. En 2012, Boris Yankov empezó a reunir esas declaraciones en un repositorio comunitario llamado <b>DefinitelyTyped</b>. Con TypeScript 2.0, en septiembre de 2016, sus declaraciones se publicaron automáticamente en npm como paquetes <code>@types/&lt;biblioteca&gt;</code>: instalar <code>@types/node</code>, como hace el proyecto de este curso, basta para que el compilador conozca toda la API de Node. DefinitelyTyped llegó a reunir declaraciones para miles de bibliotecas, escritas y mantenidas por miles de colaboradores. Cómo funcionan los <code>.d.ts</code> está en el capítulo 8.</p><p><b>npm y los autores de bibliotecas.</b> El paso siguiente fue que los propios autores empezaran a publicar sus paquetes con los tipos incluidos, ya sea escribiendo la biblioteca en TypeScript o agregando un <code>.d.ts</code> al paquete. Cuanto más común se volvía eso, más fácil era empezar un proyecto en TypeScript, y cuantos más proyectos había en TypeScript, más presión tenían los autores para incluir tipos. Hoy, los frameworks principales crean los proyectos nuevos en TypeScript por defecto, y Vue 3, publicado en septiembre de 2020, se reescribió entero en TypeScript. Cómo funcionan npm y el árbol de dependencias está en <a href="https://aaramirez.github.io/javascript/temario.html" target="_blank" rel="noopener">JavaScript</a>.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mira cómo llegan los tipos de las bibliotecas</h3></div><p>Vas a preguntarle al registro de npm, con el propio <code>npm</code> y sin instalar nada, por las dos formas en que una biblioteca trae tipos: incluidos en el paquete o en un paquete <code>@types</code> aparte, que sale de DefinitelyTyped. <code>npm view</code> solo lee la ficha pública de cada paquete. Abre una terminal en la carpeta <code>tareas-ts</code>.</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npm view zod types</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm view express types</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm view @types/express version</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm view @types/node repository.url repository.directory</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>El primer comando pregunta por el campo <code>types</code> de <code>zod</code>, la biblioteca de validación que el proyecto usa en el capítulo 12. El segundo pregunta lo mismo de <code>express</code>, el servidor web más conocido de Node.</span></li><li><span>El tercero pregunta si existe un paquete de tipos para <code>express</code> y cuál es su última versión.</span></li><li><span>El cuarto pregunta de qué repositorio sale <code>@types/node</code>, el paquete de tipos que instala el proyecto del curso.</span></li><li><span>Abre en tu editor la carpeta <code>node_modules/@types</code> del proyecto y, dentro de <code>node_modules/zod</code>, el archivo <code>index.d.ts</code>.</span></li></ol><p><b>Qué observar:</b> <code>zod</code> responde con la ruta de su archivo de declaraciones (algo como <code>./index.d.cts</code>): trae sus propios tipos. <code>express</code> no responde nada, porque su paquete no trae tipos; los tiene <code>@types/express</code>, que sí existe y tiene su propia versión. <code>@types/node</code> sale del repositorio <code>DefinitelyTyped</code>, en la carpeta <code>types/node</code>: ahí una comunidad mantiene los tipos de las bibliotecas que no los traen. En <code>node_modules/@types</code> está la carpeta <code>node</code>, y el <code>index.d.ts</code> de <code>zod</code> no tiene código que se ejecute: solo dice qué exporta y en qué otros <code>.d.ts</code> están sus tipos. Las versiones exactas cambian con el tiempo.</p></div><div class="prose"><p>El resultado de todo eso se puede medir. En el informe Octoverse de 2025, GitHub contó que en agosto de ese año TypeScript se había convertido en el lenguaje con más contribuyentes mensuales en la plataforma, por delante de Python y de JavaScript, y lo atribuyó en parte a que los frameworks crean los proyectos en TypeScript por defecto y a que los tipos ayudan a los asistentes de programación con IA a escribir código correcto. Un lenguaje que empezó como «JavaScript con anotaciones» terminó siendo más usado que el JavaScript original.</p></div></section>
+<section><h2>Lo que viene: el compilador escrito en Go y la propuesta de tipos en JavaScript</h2><div class="prose"><p>El éxito trajo un problema que en 2012 nadie esperaba: <b>la velocidad</b>. El compilador de TypeScript estaba escrito en TypeScript y se ejecutaba sobre Node. En proyectos de millones de líneas, revisar todo podía tardar más de un minuto, y el editor tardaba segundos en mostrar el primer error al abrir un archivo. JavaScript no aprovecha bien varios núcleos del procesador y gasta mucha memoria en estructuras como las que necesita un compilador.</p><p>El 11 de marzo de 2025, Anders Hejlsberg anunció que el equipo estaba <b>portando el compilador a Go</b>, un lenguaje compilado a código nativo, con <b>recolección de basura</b> (<i>garbage collection</i>) y buen soporte para trabajo en paralelo. La palabra importa: no era reescribir, era <b>portar</b>, traducir el código existente casi función por función, de modo que las reglas del sistema de tipos fueran las mismas. El anuncio daba una cifra concreta: revisar el código de VS Code, de un millón y medio de líneas, pasaba de 77,8 segundos a 7,5. El plan de versiones era claro: la línea escrita en JavaScript seguiría como TypeScript 6 y la nativa sería TypeScript 7.</p><p>TypeScript 6.0 salió el 23 de marzo de 2026, como la última versión escrita en JavaScript, con avisos sobre las opciones que iban a desaparecer. <b>TypeScript 7.0</b> salió el 8 de julio de 2026, y es la versión que usa este curso. Lo que cambió para quien la usa:</p><ul><li><b>Velocidad.</b> El equipo informó aceleraciones de entre 8 y 12 veces en compilaciones completas de proyectos grandes, y el editor muestra el primer error en una fracción del tiempo. El análisis, la revisión de tipos y la generación de JavaScript ahora corren en paralelo; la opción <code>--checkers</code> dice cuántos revisores trabajan a la vez.</li><li><b>Valores por defecto más estrictos.</b> El modo estricto viene activado sin pedirlo, y el destino y el sistema de módulos por defecto son los de JavaScript moderno.</li><li><b>Opciones que se van.</b> Desaparecieron las que servían para navegadores y sistemas de módulos de otra época (generar JavaScript para ES5, módulos AMD o UMD, la resolución de módulos <code>classic</code>, entre otras): ahora son errores.</li><li><b>Sin API para programas, por ahora.</b> La 7.0 no ofrece todavía la interfaz que usan otras herramientas para llamar al compilador desde código; el equipo la anunció para la 7.1, y mientras tanto hay un paquete de compatibilidad con la 6.0.</li></ul></div><figure class="fig fig-esquema" id="02-diagrama-5"><div class="lienzo"><svg viewBox="0 0 860 470" style="min-width:720px" role="img" aria-label="De TypeScript 6 a TypeScript 7 y adónde van los tipos al ejecutar. Arriba, dos compiladores revisan el mismo proyecto: TypeScript 6, escrito en TypeScript y ejecutado por Node, con un solo carril de trabajo; TypeScript 7, escrito en Go y compilado a código nativo, con cuatro revisores en paralelo. Las mismas reglas de tipos en los dos. Abajo, tres maneras de ejecutar un archivo .ts: compilar con tsc y ejecutar el .js; dejar que Node borre los tipos al cargarlo, por defecto desde la versión 22.18; y, si la propuesta de TC39 avanza, que el propio JavaScript los ignore como comentarios. En las tres, tsc tiene que revisar aparte.">
+<text x="20" y="24" class="t t-xs t-b t-m">REVISAR: EL COMPILADOR</text>
+<rect x="20" y="34" width="400" height="150" rx="12" class="caja"/>
+<text x="36" y="58" class="t t-b">TypeScript 6.0 (marzo de 2026)</text>
+<text x="36" y="76" class="t t-s t-m">escrito en TypeScript, corre sobre Node</text>
+<rect x="36" y="92" width="368" height="26" rx="6" class="c-fis"/><text x="46" y="110" class="t t-s">analizar → revisar tipos → generar JavaScript</text>
+<text x="36" y="144" class="t t-s">un solo carril de trabajo</text>
+<text x="36" y="162" class="t t-s t-m">la última versión escrita en JavaScript</text>
+<rect x="440" y="34" width="400" height="150" rx="12" class="c-red" style="fill-opacity:.4"/>
+<text x="456" y="58" class="t t-b">TypeScript 7.0 (julio de 2026)</text>
+<text x="456" y="76" class="t t-s t-m">portado a Go, código nativo</text>
+<rect x="456" y="88" width="88" height="20" rx="5" class="c-tra"/><text x="500" y="102" class="t t-s" text-anchor="middle">revisor 1</text>
+<rect x="550" y="88" width="88" height="20" rx="5" class="c-tra"/><text x="594" y="102" class="t t-s" text-anchor="middle">revisor 2</text>
+<rect x="456" y="114" width="88" height="20" rx="5" class="c-tra"/><text x="500" y="128" class="t t-s" text-anchor="middle">revisor 3</text>
+<rect x="550" y="114" width="88" height="20" rx="5" class="c-tra"/><text x="594" y="128" class="t t-s" text-anchor="middle">revisor 4</text>
+<text x="650" y="104" class="t t-s t-mono">--checkers 4</text><text x="650" y="122" class="t t-s t-m">(por defecto)</text>
+<text x="456" y="156" class="t t-s t-b k-red">8 a 12 veces más rápido</text>
+<text x="456" y="172" class="t t-s t-m">en compilaciones completas de proyectos grandes</text>
+<text x="430" y="206" class="t t-s t-b" text-anchor="middle">las mismas reglas de tipos: el mismo programa da los mismos errores</text>
+<text x="20" y="244" class="t t-xs t-b t-m">EJECUTAR: ADÓNDE VAN LOS TIPOS</text>
+<rect x="20" y="254" width="260" height="150" rx="12" class="caja"/>
+<text x="34" y="278" class="t t-s t-b">① Compilar</text>
+<text x="34" y="300" class="t t-s t-mono">tsc → tareas.js</text>
+<text x="34" y="318" class="t t-s t-mono">node tareas.js</text>
+<text x="34" y="344" class="t t-s">tsc revisa y genera JS;</text>
+<text x="34" y="360" class="t t-s">se ejecuta el resultado</text>
+<text x="34" y="388" class="t t-s t-m">desde 2012</text>
+<rect x="300" y="254" width="260" height="150" rx="12" class="caja"/>
+<text x="314" y="278" class="t t-s t-b">② Node quita los tipos</text>
+<text x="314" y="300" class="t t-s t-mono">node tareas.ts</text>
+<text x="314" y="326" class="t t-s">cambia cada anotación por</text>
+<text x="314" y="342" class="t t-s">espacios y ejecuta; no revisa,</text>
+<text x="314" y="358" class="t t-s">y no admite enum</text>
+<text x="314" y="388" class="t t-s t-m">por defecto desde Node 22.18</text>
+<rect x="580" y="254" width="260" height="150" rx="12" class="caja" style="stroke-dasharray:5 4"/>
+<text x="594" y="278" class="t t-s t-b">③ Tipos como comentarios</text>
+<text x="594" y="300" class="t t-s t-mono">ignora : Tarea[]</text>
+<text x="594" y="326" class="t t-s">el propio JavaScript aceptaría</text>
+<text x="594" y="342" class="t t-s">la sintaxis y la ignoraría</text>
+<text x="594" y="358" class="t t-s">al ejecutar</text>
+<text x="594" y="388" class="t t-s t-m">propuesta en etapa 1 de TC39</text>
+<rect x="20" y="418" width="820" height="30" rx="8" class="c-tra"/>
+<text x="430" y="438" class="t t-s t-b k-tra" text-anchor="middle">en los tres casos, revisar es trabajo de tsc: ejecutar no es revisar</text>
+<text x="20" y="464" class="t t-s t-m">Borde punteado: algo que todavía no existe. Morado: el trabajo de revisar.</text>
+</svg></div><figcaption><b>De TypeScript 6 a TypeScript 7, y adónde van los tipos al ejecutar.</b> Arriba, dos compiladores lado a lado revisando el mismo proyecto: el de TypeScript 6, escrito en TypeScript y ejecutado por Node, con un solo carril de trabajo; el de TypeScript 7, escrito en Go y compilado a código nativo, con cuatro revisores en paralelo. Las mismas reglas de tipos en los dos. Abajo, tres maneras de ejecutar un archivo <code>.ts</code> hoy: compilar con <code>tsc</code> y ejecutar el <code>.js</code>; dejar que Node borre los tipos al cargarlo (desde la versión 22.18); y, si la propuesta de TC39 avanza algún día, que el propio JavaScript los ignore como comentarios. En las tres, alguien tiene que correr <code>tsc</code> para revisar: ejecutar no es revisar.</figcaption></figure><div class="prose"><p>La otra novedad no está en TypeScript sino en los entornos que lo ejecutan. Durante años, ejecutar un archivo <code>.ts</code> exigía compilarlo antes o usar una herramienta intermedia. Deno, en 2020, y Bun, en 2023, ejecutaban TypeScript directamente (el capítulo 11 los compara). Node incorporó la idea en tres pasos: la versión 22.6, en 2024, agregó la opción de <b>quitar los tipos</b> (<i>type stripping</i>) al cargar un archivo; la 23.6, en enero de 2025, la activó por defecto, y la 22.18, en julio de 2025, la llevó a la versión de soporte largo. Es lo que el proyecto del curso usa al correr <code>node cap01-el-problema/tareas.ts</code>.</p><p>Quitar los tipos es mucho más simple que compilar: Node reemplaza cada anotación por espacios en blanco y ejecuta lo que queda. Por eso solo funciona con la sintaxis que se puede <b>borrar</b> sin cambiar el significado del programa. Un <code>enum</code> no se puede borrar, porque genera un objeto que existe al ejecutar; lo mismo pasa con los <code>namespace</code> que contienen código y con las propiedades declaradas en los parámetros de un constructor. Para avisar de eso antes de ejecutar, TypeScript 5.8 agregó en 2025 la opción <code>erasableSyntaxOnly</code>, que convierte esas construcciones en errores. El proyecto del curso la tiene activada desde el primer día.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Lo que se puede borrar y lo que no</h3></div><p>Vas a ver qué pasa cuando un archivo usa una construcción de TypeScript que genera código, un <code>enum</code>, y le pides a <code>tsc</code> que lo revise y a Node que lo ejecute. Abre una terminal en la carpeta <code>tareas-ts</code>.</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx tsc -p cap02-historia/tsconfig.error.json</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap02-historia/prioridad-error.ts</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Abre <code>cap02-historia/prioridad-error.ts</code> y mira el <code>enum Prioridad</code>.</span></li><li><span>Lee el error de <code>tsc</code>: el código, la línea y la opción que menciona.</span></li><li><span>Lee el error de Node: busca el nombre del error y la palabra que explica por qué no puede.</span></li></ol><p><b>Qué observar:</b> <code>tsc</code> responde <code>error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.</code> en la línea del <code>enum</code>. Node se niega a ejecutar el archivo con <code>SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: TypeScript enum is not supported in strip-only mode</code>: en el modo «solo quitar» (<i>strip-only</i>), Node sabe borrar tipos, pero un <code>enum</code> no es un tipo, es un objeto que hay que generar. Las dos herramientas están de acuerdo, y <code>tsc</code> te avisó antes de ejecutar. Por eso el proyecto del curso tiene <code>erasableSyntaxOnly</code> activado: así todo lo que escribas se puede ejecutar directamente.</p></div><div class="prose"><p>El último paso posible de esta historia es que el propio JavaScript acepte la sintaxis de los tipos. En marzo de 2022, una propuesta presentada ante <b>TC39</b>, el comité que define el estándar de JavaScript, pasó a la etapa 1 del proceso: la <b>propuesta de anotaciones de tipo</b> (<i>Type Annotations</i>), conocida informalmente como «tipos como comentarios». Sus responsables son Daniel Rosenwasser, de Microsoft, Romulo Cintra, de Igalia, y Rob Palmer, de Bloomberg. La idea no es que los navegadores revisen tipos, sino que los <b>ignoren</b>: un motor de JavaScript leería <code>function pendientes(tareas: Tarea[])</code> y trataría <code>: Tarea[]</code> como si fuera un comentario. Revisar seguiría siendo trabajo de herramientas como <code>tsc</code>. A fines de 2026 la propuesta sigue en la etapa 1, y no hay fecha para que avance; que lo haga depende del acuerdo de los fabricantes de navegadores.</p><p>Si llegara, cerraría un círculo: los tipos en comentarios de Closure, en 2009, volverían como tipos que el lenguaje trata como comentarios, con la sintaxis que popularizó TypeScript.</p></div><div class="lab" id="02-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Línea de tiempo interactiva: lenguajes, versiones y adopción</h3></div><p class="hint">Mueve el año de 2006 a 2026 y mira qué caminos existían para tener tipos en JavaScript en ese momento, cuáles seguían vivos y qué había pasado con la adopción. Filtra por carril, toca un hito para leer qué pasó, y elige un camino para ver la misma función de la lista de tareas escrita en él y lo que llegaba al navegador.</p><style>
+[id="02-lab-1"] .readout.texto{display:block;line-height:1.55}
+[id="02-lab-1"] pre,[id="02-lab-1"] code{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+[id="02-lab-1"] .t2l1-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:6px}
+[id="02-lab-1"] .t2l1-ano{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:600 .86rem var(--f-display)}
+[id="02-lab-1"] .t2l1-ano input{flex:1 1 220px;min-width:0}
+[id="02-lab-1"] .t2l1-ano output{font:700 1.4rem var(--f-display);color:var(--accent);min-width:3.2em}
+[id="02-lab-1"] .t2l1-fil{display:flex;flex-wrap:wrap;gap:4px 14px}
+[id="02-lab-1"] .t2l1-fil label{display:flex;gap:6px;align-items:center;font:500 .82rem var(--f-display)}
+[id="02-lab-1"] .t2l1-fil i{display:inline-block;width:10px;height:10px;border-radius:50%}
+[id="02-lab-1"] .t2l1-tl{position:relative;border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:6px 0 22px;overflow-x:auto}
+[id="02-lab-1"] .t2l1-in{position:relative;min-width:560px}
+[id="02-lab-1"] .t2l1-car{position:relative;height:40px;border-bottom:1px dashed var(--line);margin-left:118px;margin-right:14px}
+[id="02-lab-1"] .t2l1-car span.n{position:absolute;left:-112px;top:12px;width:106px;font:600 .7rem/1.15 var(--f-display);color:var(--muted)}
+[id="02-lab-1"] .t2l1-ev{position:absolute;top:12px;width:16px;height:16px;margin-left:-8px;border-radius:50%;border:2px solid var(--card);padding:0;min-height:0;cursor:pointer}
+[id="02-lab-1"] .t2l1-ev.fut{opacity:.18}
+[id="02-lab-1"] .t2l1-ev.sel{outline:3px solid var(--ink);outline-offset:1px}
+[id="02-lab-1"] .t2l1-ev:focus-visible{outline:3px solid var(--accent)}
+[id="02-lab-1"] .t2l1-hoy{position:absolute;top:0;bottom:0;width:2px;background:var(--accent);pointer-events:none}
+[id="02-lab-1"] .t2l1-eje{position:relative;height:16px;margin-left:118px;margin-right:14px}
+[id="02-lab-1"] .t2l1-eje span{position:absolute;transform:translateX(-50%);font:500 .68rem var(--f-mono);font-variant-ligatures:none;color:var(--muted)}
+[id="02-lab-1"] .t2l1-det{border-left:4px solid var(--accent);background:var(--paper);border-radius:6px;padding:8px 12px;font-size:.9rem;line-height:1.5}
+[id="02-lab-1"] .t2l1-det b{font-family:var(--f-display)}
+[id="02-lab-1"] .t2l1-cod{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+[id="02-lab-1"] .t2l1-cod pre{font:500 .76rem/1.5 var(--f-mono);font-variant-ligatures:none;background:var(--paper);border-radius:8px;padding:8px 10px;margin:0;overflow-x:auto;white-space:pre}
+[id="02-lab-1"] .t2l1-props{display:flex;flex-wrap:wrap;gap:6px}
+[id="02-lab-1"] .t2l1-props span{font:600 .76rem var(--f-display);border-radius:999px;padding:3px 10px;border:1.5px solid var(--line)}
+[id="02-lab-1"] .t2l1-props .si{border-color:var(--good);color:var(--good)}
+[id="02-lab-1"] .t2l1-props .no{border-color:var(--warm);color:var(--warm)}
+</style>
+<div class="t2l1-ano"><label for="t2l1-a">Año</label><input type="range" id="t2l1-a" min="2006" max="2026" step="1" value="2012"><output id="t2l1-ao" for="t2l1-a">2012</output></div>
+<div class="t2l1-fil" id="t2l1-fil" role="group" aria-label="Carriles visibles"></div>
+<div class="t2l1-tl"><div class="t2l1-in" id="t2l1-tl"></div></div>
+<div class="t2l1-det" id="t2l1-det" aria-live="polite"></div>
+<div class="readout texto" id="t2l1-out" aria-live="polite"></div>
+<div class="opciones">
+  <label>El mismo código, escrito en…
+    <select id="t2l1-cam">
+      <option value="closure">Closure Compiler (tipos en comentarios)</option>
+      <option value="gwt">GWT (Java que se traduce)</option>
+      <option value="coffee">CoffeeScript</option>
+      <option value="dart">Dart</option>
+      <option value="ts" selected>TypeScript</option>
+      <option value="flow">Flow</option>
+      <option value="prop">Tipos como comentarios (propuesta de TC39)</option>
+    </select></label>
+</div>
+<div class="t2l1-cod">
+  <div><span class="t2l1-rot">Lo que escribe el equipo</span><pre id="t2l1-src" tabindex="0"></pre></div>
+  <div><span class="t2l1-rot" id="t2l1-srot">Lo que llega al navegador</span><pre id="t2l1-dst" tabindex="0"></pre></div>
+</div>
+<div class="t2l1-props" id="t2l1-props"></div>
+<p class="hint">Las fechas son las de los anuncios y versiones públicas (blogs oficiales, notas de versión). Las salidas de Closure, GWT, CoffeeScript y Dart son ilustrativas: cada herramienta genera algo parecido, no idéntico. La de TypeScript es la que imprime <code>tsc</code> 7.0.2.</p></div><div class="caso"><b>Un caso real</b><p><b>Microsoft migra el compilador de su propio lenguaje.</b> El caso más grande de «TypeScript a gran escala» es el propio compilador. Sus autores lo usaron durante más de una década como prueba de que el lenguaje servía para programas enormes y, cuando el tamaño de los proyectos de sus usuarios lo dejó corto, no lo reescribieron con un diseño nuevo: lo portaron a Go con la misma estructura, archivo por archivo, para que los usuarios no notaran diferencias en los errores. Entre el anuncio, en marzo de 2025, y la versión estable, en julio de 2026, pasaron dieciséis meses, con versiones de prueba públicas que cualquiera podía instalar y comparar. El anuncio de la 7.0 mostró los tiempos de revisión de proyectos públicos grandes, como VS Code, Sentry, Playwright o Bluesky, con aceleraciones de entre 8 y 12 veces y menos memoria en todos los casos. La lección para un equipo es la misma que la del superconjunto: un cambio grande sale bien cuando conserva lo que los usuarios ya saben, y se hace por etapas que se pueden comprobar.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Por qué un superconjunto gradual le ganó a los lenguajes nuevos.</b> El problema era el mismo para todos: JavaScript se había vuelto el lenguaje de aplicaciones enormes y no revisaba nada antes de ejecutar. Las soluciones que pedían empezar de cero (GWT, CoffeeScript, Dart) chocaron con el código y las bibliotecas que los equipos ya tenían; los tipos en comentarios de Closure no cambiaban el lenguaje pero eran incómodos de escribir; Flow tenía buenas ideas pero quedó atado a las necesidades de una sola empresa. TypeScript ganó con una decisión de diseño que se ve en cada archivo del curso: todo JavaScript es TypeScript, los tipos son opcionales y se borran, y lo que sale es JavaScript legible. Eso permitió adoptarlo de a un archivo, sin riesgo y sin cárcel, y lo demás lo hicieron Angular, VS Code, DefinitelyTyped y npm. Su futuro sigue la misma línea: un compilador más rápido con las mismas reglas, y entornos que ejecutan los tipos borrándolos. Desde el próximo capítulo dejas la historia y empiezas con el sistema de tipos: los tipos básicos, la inferencia y las anotaciones.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Dónde escribía los tipos Closure Compiler y por qué esa idea no cambiaba el lenguaje?</summary><p>En comentarios JSDoc como <code>@param {!Array&lt;!Tarea&gt;}</code>. Para JavaScript eran comentarios que no hacían nada, así que el código seguía siendo JavaScript puro que cualquier navegador ejecutaba; solo el compilador los leía para revisar.</p></details><details><summary>¿Por qué CoffeeScript perdió fuerza después de 2015?</summary><p>Porque ECMAScript 2015 incorporó al propio JavaScript varias de sus ideas (funciones flecha, clases, desestructuración, parámetros por defecto), y la razón principal para usarlo desapareció.</p></details><details><summary>¿Qué parte del plan original de Dart abandonó Google en 2015 y por qué preocupaba?</summary><p>La máquina virtual de Dart dentro de Chrome. Parecía un intento de reemplazar a JavaScript en la web con un lenguaje controlado por una sola empresa, y los demás navegadores no la iban a adoptar.</p></details><details><summary>¿Qué significa que TypeScript sea un superconjunto de JavaScript y qué permite eso?</summary><p>Que todo programa JavaScript es sintácticamente un programa TypeScript: TypeScript solo agrega anotaciones que el compilador revisa y borra. Permite renombrar un <code>.js</code> a <code>.ts</code>, adoptar tipos de a un archivo y, si se abandona TypeScript, quedarse con un JavaScript legible.</p></details><details><summary>¿En qué se diferenciaba Flow de TypeScript en cómo se usaba?</summary><p>Flow era solo un verificador: revisaba los archivos marcados con <code>// @flow</code>, y otra herramienta (normalmente Babel) borraba las anotaciones. TypeScript revisa y también genera el JavaScript.</p></details><details><summary>¿Qué problema resuelve DefinitelyTyped?</summary><p>Que las bibliotecas escritas en JavaScript no traen tipos. Reúne archivos de declaraciones <code>.d.ts</code> escritos por la comunidad y, desde TypeScript 2.0, los publica en npm como paquetes <code>@types/&lt;biblioteca&gt;</code>.</p></details><details><summary>¿Por qué Node no puede ejecutar un archivo con un <code>enum</code> en el modo que quita los tipos?</summary><p>Porque Node solo reemplaza las anotaciones por espacios, y un <code>enum</code> no es una anotación: genera un objeto que existe al ejecutar. La opción <code>erasableSyntaxOnly</code> de TypeScript avisa de eso antes, con el error <code>TS1294</code>.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es V8 y por qué sus creadores tenían autoridad para proponer un lenguaje nuevo para la web?<small>Pista: busca «V8 JavaScript engine Lars Bak 2008».</small></li><li>¿Cómo funciona el proceso de etapas de TC39, de la 0 a la 4, y quién decide que una propuesta avance?<small>Pista: busca «TC39 process stages».</small></li><li>¿Qué es un decorador y por qué tardó tantos años en llegar al estándar de JavaScript?<small>Pista: busca «TC39 decorators proposal history stage 3».</small></li><li>¿Qué es Babel y qué hace con el código JavaScript moderno antes de enviarlo a navegadores viejos?<small>Pista: busca «Babel JavaScript compiler what is».</small></li><li>¿Qué es la recolección de basura y por qué importó al elegir el lenguaje del nuevo compilador?<small>Pista: busca «typescript-go why Go garbage collection».</small></li><li>¿Qué es un servicio de lenguaje y cómo se comunica con el editor?<small>Pista: busca «tsserver TypeScript language service».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://devblogs.microsoft.com/typescript/typescript-native-port/" target="_blank" rel="noopener">A 10x Faster TypeScript <small>el anuncio de Anders Hejlsberg del compilador en Go (marzo de 2025), en inglés</small></a><a class="vid" href="https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/" target="_blank" rel="noopener">Announcing TypeScript 7.0 <small>las notas de la versión nativa: velocidad, valores por defecto y opciones eliminadas, en inglés</small></a><a class="vid" href="https://github.com/tc39/proposal-type-annotations" target="_blank" rel="noopener">Proposal: Type Annotations <small>la propuesta de «tipos como comentarios» ante TC39, en inglés</small></a><a class="vid" href="https://nodejs.org/api/typescript.html" target="_blank" rel="noopener">Modules: TypeScript <small>cómo ejecuta Node los archivos <code>.ts</code> quitando los tipos y qué sintaxis no admite, en inglés</small></a><a class="vid" href="https://github.com/DefinitelyTyped/DefinitelyTyped" target="_blank" rel="noopener">DefinitelyTyped <small>el repositorio de declaraciones de tipos de la comunidad, en inglés</small></a><a class="vid" href="https://github.blog/news-insights/octoverse/octoverse-a-new-developer-joins-github-every-second-as-ai-leads-typescript-to-1/" target="_blank" rel="noopener">Octoverse 2025 <small>el informe de GitHub donde TypeScript pasa a ser el lenguaje con más contribuyentes, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="02-lab-1"]');
+  const q=s=>raiz.querySelector(s);
+  const CARR=[
+    {id:'com',n:'Tipos en comentarios',c:'--c-enl'},
+    {id:'len',n:'Lenguajes que compilan a JS',c:'--c-fis'},
+    {id:'ts',n:'TypeScript',c:'--c-red'},
+    {id:'flow',n:'Verificador aparte',c:'--c-apl'},
+    {id:'eco',n:'Adopción y ecosistema',c:'--c-tra'},
+    {id:'run',n:'Ejecutar tipos',c:'--d-casa'}
+  ];
+  /* año + (mes-1)/12 */
+  const EV=[
+    [2006.33,'len','GWT (mayo de 2006)','Google presenta Google Web Toolkit: el equipo escribe Java, con sus tipos y herramientas, y GWT genera el JavaScript. Funciona, pero el resultado es ilegible y el código queda atado a la herramienta.'],
+    [2009.83,'com','Closure Tools (noviembre de 2009)','Google publica como código abierto Closure Compiler, Closure Library y sus plantillas. El compilador optimiza JavaScript y revisa tipos escritos en comentarios JSDoc, como @param {!Array<!Tarea>}.'],
+    [2009.92,'len','CoffeeScript (diciembre de 2009)','Jeremy Ashkenas publica CoffeeScript: menos sintaxis, flechas y clases, sin tipos. La 1.0 sale el 24 de diciembre de 2010.'],
+    [2011.6,'len','Rails 3.1 adopta CoffeeScript (2011)','Ruby on Rails incluye CoffeeScript por defecto: muchos proyectos nuevos se escriben en él.'],
+    [2011.75,'len','Dart (octubre de 2011)','Lars Bak y Kasper Lund presentan Dart en la conferencia GOTO de Aarhus: un lenguaje nuevo con tipos opcionales, pensado para compilarse a JavaScript y, además, para tener su propia máquina virtual en Chrome.'],
+    [2012.75,'ts','TypeScript 0.8 (1 de octubre de 2012)','Microsoft presenta TypeScript, diseñado por Anders Hejlsberg: un superconjunto de JavaScript con tipos opcionales que se borran. Sale como código abierto, con licencia Apache 2.0.'],
+    [2012.9,'eco','DefinitelyTyped (2012)','Boris Yankov empieza a reunir en un repositorio comunitario los archivos .d.ts que describen bibliotecas JavaScript que no traen tipos.'],
+    [2014.25,'ts','TypeScript 1.0 (abril de 2014)','La primera versión estable. En julio de 2014 el proyecto se muda de CodePlex a GitHub.'],
+    [2014.75,'eco','AtScript (octubre de 2014)','El equipo de Angular anuncia AtScript, un lenguaje propio construido sobre TypeScript, para el nuevo Angular.'],
+    [2014.87,'flow','Flow (noviembre de 2014)','Facebook presenta Flow: un verificador de tipos para JavaScript. No genera código: revisa los archivos marcados con // @flow, y Babel borra las anotaciones.'],
+    [2015.17,'eco','Angular 2 en TypeScript (marzo de 2015)','En ng-conf, los equipos de Angular y TypeScript anuncian que Angular 2 se escribirá en TypeScript, que agregará los decoradores que AtScript necesitaba.'],
+    [2015.22,'len','Dart deja Chrome (marzo de 2015)','Google abandona el plan de poner la máquina virtual de Dart en Chrome: Dart se compilará siempre a JavaScript.'],
+    [2015.3,'eco','Visual Studio Code (abril de 2015)','Microsoft presenta un editor gratuito escrito en TypeScript; en noviembre lo publica como código abierto. Usa el servicio de lenguaje de TypeScript también para JavaScript.'],
+    [2015.45,'len','ECMAScript 2015 (junio de 2015)','JavaScript incorpora clases, funciones flecha, desestructuración y módulos. Varias de esas ideas venían de CoffeeScript, que pierde su razón de ser.'],
+    [2016.7,'ts','TypeScript 2.0 (septiembre de 2016)','Llegan strictNullChecks (null y undefined como tipos aparte) y los paquetes @types de npm, publicados automáticamente desde DefinitelyTyped.'],
+    [2016.71,'eco','Angular 2.0 (septiembre de 2016)','Sale la versión final de Angular 2, escrita en TypeScript: miles de equipos llegan a TypeScript de golpe.'],
+    [2020.37,'run','Deno 1.0 (mayo de 2020)','Un entorno de ejecución nuevo que ejecuta TypeScript directamente. El capítulo 11 lo compara con Node y Bun.'],
+    [2020.7,'eco','Vue 3 (septiembre de 2020)','Vue 3 sale reescrito entero en TypeScript.'],
+    [2022.2,'run','Tipos como comentarios, etapa 1 (marzo de 2022)','La propuesta de anotaciones de tipo llega a la etapa 1 de TC39: los motores de JavaScript ignorarían los tipos como si fueran comentarios. Sigue en etapa 1 a fines de 2026.'],
+    [2023.7,'run','Bun 1.0 (septiembre de 2023)','Otro entorno que ejecuta TypeScript directamente.'],
+    [2024.6,'run','Node 22.6 (agosto de 2024)','Node agrega la opción de quitar los tipos al cargar un archivo .ts, todavía detrás de una opción.'],
+    [2025.0,'run','Node 23.6 (enero de 2025)','Quitar los tipos se activa por defecto: node archivo.ts funciona sin opciones.'],
+    [2025.15,'ts','TypeScript 5.8 (2025)','Agrega erasableSyntaxOnly: marca como error la sintaxis que no se puede borrar, como enum, para que el código corra en Node sin compilar.'],
+    [2025.19,'ts','Anuncio del compilador en Go (11 de marzo de 2025)','Anders Hejlsberg anuncia que el compilador se porta a Go: revisar VS Code pasa de 77,8 a 7,5 segundos. La línea en JavaScript seguirá como 6.x y la nativa será la 7.0.'],
+    [2025.58,'run','Node 22.18 (julio de 2025)','La versión de soporte largo de Node ejecuta .ts por defecto. Es la mínima que pide el proyecto del curso.'],
+    [2025.62,'eco','Octoverse 2025 (agosto de 2025)','GitHub informa que TypeScript se volvió el lenguaje con más contribuyentes mensuales, por delante de Python y JavaScript.'],
+    [2026.22,'ts','TypeScript 6.0 (23 de marzo de 2026)','La última versión escrita en JavaScript, con avisos sobre las opciones que la 7 elimina.'],
+    [2026.52,'ts','TypeScript 7.0 (8 de julio de 2026)','El compilador nativo en Go: entre 8 y 12 veces más rápido en compilaciones completas, modo estricto por defecto y sin las opciones de otra época. Es la versión del curso.']
+  ];
+  /* Cada camino: desde cuándo existe y su estado según el año */
+  const CAM={
+    closure:{n:'Closure Compiler',desde:2009.83,estado:a=>'existe; se usa sobre todo dentro de Google',
+      src:"/**\n * @param {!Array<!Tarea>} tareas\n * @return {!Array<!Tarea>}\n */\nfunction pendientes(tareas) {\n  return tareas.filter(function (t) {\n    return !t.hecha;\n  });\n}",
+      dst:"// JavaScript optimizado: sin comentarios\n// y con nombres cortos, por ejemplo:\nfunction a(b){return b.filter(function(c){return!c.hecha})}",
+      p:[['si','Tu JavaScript sirve tal cual'],['si','Se adopta de a un archivo'],['si','Si lo dejas, te queda tu JavaScript']]},
+    gwt:{n:'GWT',desde:2006.33,estado:a=>a<2012?'en uso en algunos equipos que venían de Java':'en retirada frente a los frameworks de JavaScript',
+      src:"List<Tarea> pendientes(List<Tarea> tareas) {\n  List<Tarea> r = new ArrayList<Tarea>();\n  for (Tarea t : tareas) {\n    if (!t.isHecha()) r.add(t);\n  }\n  return r;\n}",
+      dst:"// JavaScript generado por el compilador de GWT:\n// funciona, pero no está pensado para leerse\n// ni para editarse a mano.",
+      p:[['no','Hay que reescribir en Java'],['no','No se adopta de a un archivo'],['no','Si lo dejas, no te queda código propio']]},
+    coffee:{n:'CoffeeScript',desde:2009.92,estado:a=>a<2015.45?'de moda: muchos proyectos nuevos lo eligen':'en retirada: JavaScript ya tiene flechas y clases',
+      src:"pendientes = (tareas) ->\n  (t for t in tareas when not t.hecha)",
+      dst:"pendientes = function(tareas) {\n  var i, len, results, t;\n  results = [];\n  for (i = 0, len = tareas.length; i < len; i++) {\n    t = tareas[i];\n    if (!t.hecha) {\n      results.push(t);\n    }\n  }\n  return results;\n};",
+      p:[['no','Hay que reescribir'],['si','Se puede adoptar de a un archivo'],['no','Si lo dejas, te queda JavaScript generado']]},
+    dart:{n:'Dart',desde:2011.75,estado:a=>a<2015.22?'Google planea una máquina virtual de Dart en Chrome':'solo se compila a JavaScript; con los años, es el lenguaje de Flutter',
+      src:"List<Tarea> pendientes(List<Tarea> tareas) =>\n    tareas.where((t) => !t.hecha).toList();",
+      dst:"// JavaScript generado por dart2js, junto con\n// el código de apoyo del lenguaje: no se parece\n// al que escribirías a mano.",
+      p:[['no','Hay que reescribir en Dart'],['no','No se adopta de a un archivo'],['no','Si lo dejas, no te queda código propio']]},
+    ts:{n:'TypeScript',desde:2012.75,estado:a=>a<2015?'recién nacido; muchos desconfían':a<2017?'despega con Angular, VS Code y @types':'la opción común en el frontend y en el backend',
+      src:"interface Tarea {\n  id: number;\n  titulo: string;\n  hecha: boolean;\n}\n\nfunction pendientes(tareas: Tarea[]): Tarea[] {\n  return tareas.filter((t) => !t.hecha);\n}",
+      dst:"function pendientes(tareas) {\n    return tareas.filter((t) => !t.hecha);\n}",
+      p:[['si','Tu JavaScript sirve tal cual'],['si','Se adopta de a un archivo'],['si','Si lo dejas, te queda tu JavaScript']]},
+    flow:{n:'Flow',desde:2014.87,estado:a=>a<2018?'compite con TypeScript, sobre todo junto a React':'lo mantiene Meta; la mayoría de los proyectos abiertos se pasan a TypeScript',
+      src:"// @flow\ntype Tarea = { id: number, titulo: string, hecha: boolean };\n\nfunction pendientes(tareas: Array<Tarea>): Array<Tarea> {\n  return tareas.filter((t) => !t.hecha);\n}",
+      dst:"// Flow revisa; Babel borra las anotaciones:\nfunction pendientes(tareas) {\n  return tareas.filter((t) => !t.hecha);\n}",
+      p:[['si','Tu JavaScript sirve tal cual'],['si','Se adopta de a un archivo'],['si','Si lo dejas, te queda tu JavaScript']]},
+    prop:{n:'Tipos como comentarios',desde:2022.2,estado:a=>'propuesta en etapa 1 de TC39: ningún navegador la implementa',
+      src:"function pendientes(tareas: Tarea[]): Tarea[] {\n  return tareas.filter((t) => !t.hecha);\n}",
+      dst:"// Llegaría tal cual: el motor de JavaScript\n// trataría \": Tarea[]\" como un comentario.\n// Revisar seguiría siendo trabajo de tsc.\nfunction pendientes(tareas: Tarea[]): Tarea[] {\n  return tareas.filter((t) => !t.hecha);\n}",
+      p:[['si','Tu JavaScript sirve tal cual'],['si','Se adopta de a un archivo'],['si','No haría falta borrar nada']]}
+  };
+  const MIN=2006,MAX=2027;const pos=x=>((x-MIN)/(MAX-MIN)*100);
+  const visibles=new Set(CARR.map(c=>c.id));let sel=null;
+  /* filtros */
+  const fil=q('#t2l1-fil');
+  CARR.forEach(c=>{const l=document.createElement('label');l.innerHTML='<input type="checkbox" checked> <i style="background:var('+c.c+')"></i>'+c.n;
+    l.querySelector('input').addEventListener('change',e=>{if(e.target.checked)visibles.add(c.id);else visibles.delete(c.id);render();});fil.appendChild(l);});
+  function versionTS(a){let v='todavía no existe';EV.forEach(e=>{if(e[1]==='ts'&&e[0]<a+1)v=e[2];});return v;}
+  function render(){
+    const a=+q('#t2l1-a').value;q('#t2l1-ao').textContent=a;
+    const tl=q('#t2l1-tl');tl.textContent='';
+    CARR.filter(c=>visibles.has(c.id)).forEach(c=>{
+      const car=document.createElement('div');car.className='t2l1-car';car.innerHTML='<span class="n">'+c.n+'</span>';
+      EV.forEach((e,i)=>{if(e[1]!==c.id)return;const b=document.createElement('button');b.type='button';
+        b.className='t2l1-ev'+(e[0]>=a+1?' fut':'')+(sel===i?' sel':'');b.style.left=pos(e[0])+'%';b.style.background='var('+c.c+')';
+        b.setAttribute('aria-label',e[2]+(e[0]>=a+1?' (todavía no pasó en '+a+')':''));b.title=e[2];
+        b.addEventListener('click',()=>{sel=i;render();const nb=tl.querySelectorAll('.t2l1-ev.sel')[0];if(nb)nb.focus();});car.appendChild(b);});
+      const hoy=document.createElement('div');hoy.className='t2l1-hoy';hoy.style.left=pos(a+1)+'%';car.appendChild(hoy);
+      tl.appendChild(car);});
+    const eje=document.createElement('div');eje.className='t2l1-eje';
+    for(let y=2006;y<=2026;y+=4){const s=document.createElement('span');s.style.left=pos(y+.5)+'%';s.textContent=y;eje.appendChild(s);}
+    tl.appendChild(eje);
+    const det=q('#t2l1-det');
+    if(sel===null){const ult=EV.filter(e=>e[0]<a+1&&visibles.has(e[1])).slice(-1)[0];
+      det.innerHTML=ult?'Último hito visible hasta '+a+': <b>'+ult[2]+'</b>. '+ult[3]+' <i>(toca un punto para leer otro)</i>':'Toca un punto de la línea para leer qué pasó.';}
+    else{const e=EV[sel];det.innerHTML='<b>'+e[2]+'</b>. '+e[3]+(e[0]>=a+1?' <i>(en '+a+' todavía no había pasado)</i>':'');}
+    const disp=Object.keys(CAM).filter(k=>CAM[k].desde<a+1&&k!=='prop');
+    const fin=a+0.99;
+    const m=['<b>A fines de '+a+'</b>, para tener tipos o una alternativa a escribir JavaScript a mano, un equipo podía elegir: '+(disp.length?disp.map(k=>'<b>'+CAM[k].n+'</b> ('+CAM[k].estado(fin)+')').join('; '):'casi nada: solo JavaScript y su documentación')+'.'];
+    m.push('Último hito de TypeScript en esta línea de tiempo: <b>'+versionTS(a)+'</b>.');
+    if(a>=2022)m.push('Además, la propuesta de tipos como comentarios está en etapa 1 de TC39.');
+    if(a>=2025)m.push('Node ejecuta archivos <code>.ts</code> quitando los tipos, sin compilar.');
+    q('#t2l1-out').innerHTML=m.join(' ');
+    const k=q('#t2l1-cam').value,c=CAM[k];
+    q('#t2l1-src').textContent=c.src;q('#t2l1-dst').textContent=c.dst;
+    q('#t2l1-srot').textContent=k==='prop'?'Lo que llegaría al navegador':'Lo que llega al navegador';
+    const aviso=c.desde>=a+1?'<span class="no">En '+a+' todavía no existía</span>':'';
+    q('#t2l1-props').innerHTML=aviso+c.p.map(p=>'<span class="'+p[0]+'">'+(p[0]==='si'?'✓ ':'✗ ')+p[1]+'</span>').join('');
+  }
+  q('#t2l1-a').addEventListener('input',()=>{sel=null;render();});
+  q('#t2l1-cam').addEventListener('change',render);
+  render();
+})();
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@ Por qué JavaScript necesitó tipos, cómo funciona el sistema de tipos de TypeS
 
 **Ver en línea:** https://aaramirez.github.io/typescript/
 
-Este repositorio solo tiene el sitio generado. El curso está en preparación: la tabla de contenido ya está publicada para revisión.
+Este repositorio solo tiene el sitio generado. Curso completo: 12 capítulos con laboratorios interactivos, diagramas, prácticas y el proyecto de ejemplo `tareas-ts.zip`.
 
 | # | Capítulo |
 |---|---|

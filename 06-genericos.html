@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Genéricos · TypeScript · TypeScript</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Por qué JavaScript necesitó tipos, cómo funciona el sistema de tipos de TypeScript y cómo ganó en el frontend y en el backend, con laboratorios donde el compilador responde mientras escribes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="genericos">
+<header class="topbar"><a class="brand" href="index.html">Type<b>Script</b></a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 06 DE 12</span><h1>Genéricos</h1><p class="lede">Una función que devuelve el primer elemento de una lista sirve igual para tareas, números o textos. Escrita con any, acepta todo y devuelve algo de lo que el compilador ya no sabe nada; escrita con un parámetro de tipo, acepta todo y devuelve exactamente lo que entró. Este capítulo muestra cómo fluye ese parámetro por funciones, interfaces y clases de la lista de tareas, cómo se le ponen condiciones con extends, cómo se le da un valor por defecto y qué es, en pocas palabras, la varianza.</p></header>
+<section><h2>Por qué: una función para todos los tipos sin perder información</h2><div class="prose"><p>En el capítulo 5, la lectura de las tareas devolvía un Result hecho a medida: <code>{ ok: true; tareas: Tarea[] } | { ok: false; error: string }</code>. Si mañana hace falta leer otra cosa (la configuración de la pantalla, la lista de etiquetas), habría que escribir otro tipo igual, con otro nombre y otro campo. Lo mismo pasa con funciones pequeñas que se repiten en cualquier proyecto: tomar el primer elemento de una lista, buscar por <code>id</code>, envolver un valor en el sobre <code>{ "data": … }</code> de la API.</p><p>Tomemos la más simple. Con lo que sabemos hasta aquí hay dos maneras de escribirla, y las dos son malas. Una es escribir una versión por tipo: <code>primeraTarea(lista: Tarea[]): Tarea | undefined</code>, <code>primerNumero(lista: number[]): number | undefined</code>… El código es idéntico; solo cambian los tipos. La otra es usar <code>any</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">function primeroSinTipo(lista: any[]): any {</span>
+<span class="ln">  return lista[0];</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">const t = primeroSinTipo(tareas);</span>
+<span class="ln">console.log(t.titlo);          // tsc no dice nada; al ejecutar imprime undefined</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Ahora la función acepta cualquier lista, pero lo que devuelve es <code>any</code>, y <code>any</code> apaga al compilador: <code>t.titlo</code>, con la letra que falta, pasa sin aviso. La información de que entró una lista de tareas se perdió en el camino. El proyecto lo muestra al correr <code>cap06-genericos/demo.ts</code>: la primera línea imprime <code>primeroSinTipo(tareas).titlo = undefined</code>.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en una caja de mudanza. Sin etiqueta, cualquier cosa entra, pero quien la abre del otro lado no sabe qué esperar y tiene que revisar todo. Con una etiqueta que dice «libros», la caja sigue siendo la misma caja, del mismo tamaño y con el mismo cartón, pero la etiqueta viaja con ella: quien la recibe sabe lo que hay adentro sin abrirla. Un genérico es esa etiqueta: la caja sirve para todo, y cada vez que se usa lleva escrito lo que tiene.</p></div><div class="prose"><p>Los <b>genéricos</b> (<i>generics</i>) resuelven las dos cosas a la vez. La función declara un <b>parámetro de tipo</b> (<i>type parameter</i>), un nombre entre ángulos que representa «el tipo que sea, el mismo en todos los lugares donde aparece»:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">function primero&lt;T&gt;(lista: readonly T[]): T | undefined {</span>
+<span class="ln">  return lista[0];</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">const t = primero(tareas);         // t: Tarea | undefined</span>
+<span class="ln">const n = primero([10, 20, 30]);   // n: number | undefined</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Se lee así: «para cualquier tipo <code>T</code>, <code>primero</code> recibe una lista de <code>T</code> y devuelve un <code>T</code>, o <code>undefined</code> si la lista está vacía». Cuando se llama con <code>tareas</code>, el compilador mira el argumento, ve un <code>Tarea[]</code> y deduce que <code>T</code> es <code>Tarea</code>; a esa deducción se la llama <b>inferencia del argumento de tipo</b> (<i>type argument inference</i>). Con <code>[10, 20, 30]</code>, <code>T</code> es <code>number</code>. Una sola definición, y el tipo de cada uso se conserva.</p><p>El <code>| undefined</code> del final no es un adorno: el proyecto usa <code>noUncheckedIndexedAccess</code>, que hace que <code>lista[0]</code> pueda ser <code>undefined</code>, y así es en JavaScript cuando la lista está vacía. Si te olvidas, <code>tsc</code> lo recuerda (es el primer error de <code>cap06-genericos/genericos-error.ts</code>):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">error TS2322: Type 'Tarea | undefined' is not assignable to type 'Tarea'.</span>
+<span class="ln">  Type 'undefined' is not assignable to type 'Tarea'.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-flujo" id="06-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 340" style="min-width:760px" role="img" aria-label="Cómo fluye T por una función genérica y cómo se pierde con any. Arriba, primero<T>: entra tareas de tipo Tarea[], el compilador lo compara con readonly T[] y fija T = Tarea; la salida T | undefined se vuelve Tarea | undefined; t?.titulo se acepta y t?.titlo es un error. Abajo, primeroSinTipo: entra el mismo Tarea[], pasa por any[] y sale any; no queda nada que recordar y t.titulo y t.titlo pasan sin revisión.">
+<defs>
+<marker id="f06d1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f06d1-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-tra)"/></marker>
+</defs>
+<text x="20" y="28" class="t t-b t-mono">primero&lt;T&gt;(lista: readonly T[]): T | undefined</text>
+<rect x="20" y="56" width="170" height="54" rx="8" class="c-red"/>
+<text x="105" y="79" class="t t-xs t-m" text-anchor="middle">ENTRA</text>
+<text x="105" y="97" class="t t-s t-b t-mono k-red" text-anchor="middle">tareas: Tarea[]</text>
+<path d="M190 83H256" class="ln" marker-end="url(#f06d1-a)"/>
+<rect x="260" y="50" width="200" height="66" rx="10" class="c-tra" style="stroke-width:2"/>
+<text x="360" y="72" class="t t-xs t-m" text-anchor="middle">readonly T[] ← Tarea[]</text>
+<text x="360" y="98" class="t t-b t-mono k-tra" text-anchor="middle">T = Tarea</text>
+<path d="M460 83H526" class="ln" marker-end="url(#f06d1-a)"/>
+<rect x="530" y="56" width="190" height="54" rx="8" class="c-apl"/>
+<text x="625" y="79" class="t t-xs t-m" text-anchor="middle">SALE</text>
+<text x="625" y="97" class="t t-s t-b t-mono k-apl" text-anchor="middle">Tarea | undefined</text>
+<text x="740" y="78" class="t t-s t-mono" style="fill:var(--good)">t?.titulo ✔</text>
+<text x="740" y="98" class="t t-s t-mono" style="fill:var(--warm)">t?.titlo ✖</text>
+<path d="M105 116C105 150 625 150 625 116" class="ln" style="stroke:var(--c-tra);stroke-width:2" marker-end="url(#f06d1-t)"/>
+<text x="365" y="160" class="t t-s t-b k-tra" text-anchor="middle">la información de lo que entró llega hasta la salida</text>
+<path d="M20 182H880" class="ln ln-d"/>
+<text x="20" y="214" class="t t-b t-mono">primeroSinTipo(lista: any[]): any</text>
+<rect x="20" y="240" width="170" height="54" rx="8" class="c-red"/>
+<text x="105" y="263" class="t t-xs t-m" text-anchor="middle">ENTRA</text>
+<text x="105" y="281" class="t t-s t-b t-mono k-red" text-anchor="middle">tareas: Tarea[]</text>
+<path d="M190 267H256" class="ln" marker-end="url(#f06d1-a)"/>
+<rect x="260" y="234" width="200" height="66" rx="10" class="caja" style="stroke:var(--warm);stroke-width:2"/>
+<text x="360" y="256" class="t t-xs t-m" text-anchor="middle">any[] ← Tarea[]</text>
+<text x="360" y="282" class="t t-b t-mono" text-anchor="middle" style="fill:var(--warm)">(nada que recordar)</text>
+<path d="M460 267H526" class="ln" marker-end="url(#f06d1-a)"/>
+<rect x="530" y="240" width="190" height="54" rx="8" class="caja"/>
+<text x="625" y="263" class="t t-xs t-m" text-anchor="middle">SALE</text>
+<text x="625" y="281" class="t t-s t-b t-mono" text-anchor="middle" style="fill:var(--warm)">any</text>
+<text x="740" y="262" class="t t-s t-mono t-m">t.titulo  pasa</text>
+<text x="740" y="282" class="t t-s t-mono t-m">t.titlo   pasa</text>
+<text x="20" y="326" class="t t-s t-m">Con any el compilador deja de mirar: el error de tipeo se descubre al ejecutar, como undefined.</text>
+</svg></div><figcaption><b>Cómo fluye <code>T</code> por una función genérica, y cómo se pierde con <code>any</code>.</b> Dos carriles, de izquierda a derecha. Arriba, <code>primero&lt;T&gt;</code>: entra <code>tareas: Tarea[]</code>; el compilador lo compara con <code>readonly T[]</code> y fija <code>T = Tarea</code> (la caja del centro, resaltada); la salida <code>T | undefined</code> se vuelve <code>Tarea | undefined</code>, y <code>t?.titulo</code> se acepta mientras <code>t?.titlo</code> se marca como error. Abajo, <code>primeroSinTipo</code>: entra el mismo <code>Tarea[]</code>, pasa por <code>any[]</code> y sale <code>any</code>; en la caja del centro no hay nada que recordar, y tanto <code>t.titulo</code> como <code>t.titlo</code> pasan sin revisión. La flecha que une la entrada con la salida existe solo en el carril de arriba.</figcaption></figure><div class="prose"><p>Para quien llega de Java o de C#, la idea es la misma que <code>List&lt;T&gt;</code> y los métodos genéricos de esos lenguajes (Java los tiene desde la versión 5, de 2004; C#, desde la 2.0, de 2005), con dos diferencias que se notan pronto. La primera: en TypeScript casi nunca se escribe el argumento de tipo, porque se infiere de los argumentos. La segunda: los tipos se borran al compilar, así que <code>T</code> no existe al ejecutar. Es lo mismo que hace Java con su <i>type erasure</i> (borrado de tipos) y lo contrario de C#, que conserva el tipo genérico en tiempo de ejecución. En TypeScript no se puede preguntar <code>if (T === Tarea)</code>: si hace falta comprobar el tipo al ejecutar, se usa una guarda como las del capítulo 5.</p><p>TypeScript tiene genéricos desde la versión 0.9, de junio de 2013, la primera gran versión después del lanzamiento: fue lo que permitió escribir con precisión los tipos de <code>Array.prototype.map</code> y de la mayoría de las bibliotecas de JavaScript. Hoy los usas a cada rato sin escribirlos: <code>Array&lt;T&gt;</code> (que es lo mismo que <code>T[]</code>), <code>Promise&lt;T&gt;</code> (<code>fetch</code> devuelve una <code>Promise&lt;Response&gt;</code>), <code>Map&lt;K, V&gt;</code> y <code>Set&lt;T&gt;</code> son tipos genéricos de la biblioteca estándar.</p></div></section>
+<section><h2>Parámetros de tipo y restricciones con <code>extends</code></h2><div class="prose"><p>Un parámetro de tipo sin más no promete nada sobre <code>T</code>: puede ser una tarea, un número o <code>null</code>. Por eso, dentro de la función, el compilador no deja usar ninguna propiedad de <code>T</code>. Si intentas escribir una búsqueda por <code>id</code> así:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">function porId&lt;T&gt;(lista: readonly T[], id: number): T | undefined {</span>
+<span class="ln">  return lista.find((x) =&gt; x.id === id);</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>tsc</code> responde:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">error TS2339: Property 'id' does not exist on type 'T'.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Tiene razón: nada impide llamar a <code>porId([1, 2, 3], 2)</code>, y un número no tiene <code>id</code>. Hace falta decir que <code>T</code> puede ser cualquier cosa, <b>siempre que tenga un <code>id</code> numérico</b>. Eso es una <b>restricción</b> (<i>constraint</i>), y se escribe con <code>extends</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">function porId&lt;T extends { id: number }&gt;(lista: readonly T[], id: number): T | undefined {</span>
+<span class="ln">  return lista.find((x) =&gt; x.id === id);</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">porId(tareas, 2);       // T = Tarea, devuelve Tarea | undefined</span>
+<span class="ln">porId(conVence, 4);     // T = TareaConVence: también tiene id</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Aquí <code>extends</code> no significa herencia de clases. Significa «es compatible con», en el sentido estructural del capítulo 4: una <code>Tarea</code> cumple <code>{ id: number }</code> porque tiene un <code>id</code> numérico, aunque nunca lo haya declarado. Y lo importante es lo que <b>no</b> se pierde: la función devuelve <code>T</code>, no <code>{ id: number }</code>. Quien busca una tarea recibe una <code>Tarea</code> con su <code>titulo</code> y su <code>hecha</code>, y quien busca una <code>TareaConVence</code> (la tarea con fecha de vencimiento, un campo que este capítulo agrega: <code>vence</code>, un texto como <code>'2026-12-24'</code>) recibe una con su <code>vence</code>.</p><p>Una lista que no cumple la restricción se rechaza en la llamada. Es el tercer error de <code>genericos-error.ts</code>, con una lista de notas que solo tienen <code>nombre</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">error TS2345: Argument of type '{ nombre: string; }[]' is not assignable to parameter of type 'readonly { id: number; }[]'.</span>
+<span class="ln">  Property 'id' is missing in type '{ nombre: string; }' but required in type '{ id: number; }'.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Y si escribes a mano un argumento de tipo que no la cumple, por ejemplo <code>porId&lt;number&gt;(…)</code>, el error aparece en el propio argumento de tipo:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">error TS2344: Type 'number' does not satisfy the constraint '{ id: number; }'.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-esquema" id="06-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 360" style="min-width:760px" role="img" aria-label="La restricción T extends { id: number } como una puerta. Cuatro tipos intentan pasar: Tarea, TareaConVence, number y { nombre: string }. La puerta exige un id de tipo number. Tarea y TareaConVence pasan y salen con todos sus campos, porque T sigue siendo el tipo completo. number y { nombre: string } rebotan: TS2344 si se escribió porId<number>, TS2345 si se pasó la lista de notas.">
+<defs>
+<marker id="f06d2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f06d2-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<text x="20" y="28" class="t t-b t-mono">porId&lt;T extends { id: number }&gt;(lista: readonly T[], id: number): T | undefined</text>
+<rect x="20" y="56" width="190" height="40" rx="8" class="c-red"/><text x="115" y="81" class="t t-s t-b t-mono k-red" text-anchor="middle">Tarea</text>
+<rect x="20" y="116" width="190" height="40" rx="8" class="c-red"/><text x="115" y="141" class="t t-s t-b t-mono k-red" text-anchor="middle">TareaConVence</text>
+<rect x="20" y="196" width="190" height="40" rx="8" class="caja"/><text x="115" y="221" class="t t-s t-b t-mono" text-anchor="middle">number</text>
+<rect x="20" y="256" width="190" height="40" rx="8" class="caja"/><text x="115" y="281" class="t t-s t-b t-mono" text-anchor="middle">{ nombre: string }</text>
+<rect x="380" y="46" width="130" height="260" rx="12" class="c-tra" style="stroke-width:2"/>
+<text x="445" y="76" class="t t-xs t-m" text-anchor="middle">LA PUERTA</text>
+<text x="445" y="98" class="t t-s t-b t-mono k-tra" text-anchor="middle">extends</text>
+<text x="445" y="118" class="t t-s t-b t-mono k-tra" text-anchor="middle">{ id: number }</text>
+<text x="445" y="150" class="t t-xs t-m" text-anchor="middle">¿TIENE UN id</text>
+<text x="445" y="164" class="t t-xs t-m" text-anchor="middle">NUMÉRICO?</text>
+<path d="M210 76H376" class="ln" marker-end="url(#f06d2-a)"/>
+<path d="M210 136H376" class="ln" marker-end="url(#f06d2-a)"/>
+<path d="M210 216H330" class="ln" style="stroke:var(--warm)"/><path d="M330 216C350 216 350 240 300 240" class="ln" style="stroke:var(--warm)" marker-end="url(#f06d2-w)"/>
+<path d="M210 276H330" class="ln" style="stroke:var(--warm)"/><path d="M330 276C350 276 350 300 300 300" class="ln" style="stroke:var(--warm)" marker-end="url(#f06d2-w)"/>
+<text x="230" y="208" class="t t-s t-b" style="fill:var(--warm)">✖</text>
+<text x="230" y="268" class="t t-s t-b" style="fill:var(--warm)">✖</text>
+<path d="M510 76H566" class="ln" marker-end="url(#f06d2-a)"/>
+<path d="M510 136H566" class="ln" marker-end="url(#f06d2-a)"/>
+<rect x="570" y="56" width="310" height="40" rx="8" class="c-apl"/><text x="584" y="81" class="t t-s t-mono"><tspan class="t-b k-apl">✔ T = Tarea</tspan>  id, titulo, hecha</text>
+<rect x="570" y="116" width="310" height="40" rx="8" class="c-apl"/><text x="584" y="141" class="t t-s t-mono"><tspan class="t-b k-apl">✔ T = TareaConVence</tspan>  …, vence</text>
+<text x="570" y="212" class="t t-s t-mono" style="fill:var(--warm)">porId&lt;number&gt;(…)  TS2344</text>
+<text x="570" y="230" class="t t-s t-m">does not satisfy the constraint</text>
+<text x="570" y="272" class="t t-s t-mono" style="fill:var(--warm)">porId(notas, 1)  TS2345</text>
+<text x="570" y="290" class="t t-s t-m">Property 'id' is missing…</text>
+<text x="20" y="340" class="t t-s t-m">La restricción dice qué tiene que tener T, pero T no se reduce a eso: sale el tipo completo que entró.</text>
+</svg></div><figcaption><b>La restricción <code>T extends { id: number }</code> como una puerta.</b> A la izquierda, cuatro tipos que intentan pasar: <code>Tarea</code>, <code>TareaConVence</code>, <code>number</code> y <code>{ nombre: string }</code>. En el centro, la puerta, con la forma que exige: un <code>id</code> de tipo <code>number</code>. Los dos primeros pasan (marca verde), y a la derecha salen con todos sus campos, porque <code>T</code> sigue siendo el tipo completo: <code>Tarea</code> con <code>id</code>, <code>titulo</code> y <code>hecha</code>; <code>TareaConVence</code> con <code>vence</code> además. Los dos últimos rebotan (marca naranja), con el código de error que da <code>tsc</code> en cada caso: <code>TS2344</code> si se escribió <code>porId&lt;number&gt;</code>, <code>TS2345</code> si se pasó la lista de notas.</figcaption></figure><div class="prose"><p>Las funciones pueden tener varios parámetros de tipo, y uno puede depender de otro. <code>transformar&lt;T, U&gt;(lista: readonly T[], f: (x: T) =&gt; U): U[]</code> recibe una lista de <code>T</code> y una función que convierte cada <code>T</code> en un <code>U</code>, y devuelve una lista de <code>U</code>: con <code>transformar(tareas, (t) =&gt; t.titulo.length)</code> el compilador infiere <code>T = Tarea</code> del primer argumento, y <code>U = number</code> de lo que devuelve la función. Es la firma de <code>Array.prototype.map</code>. La restricción más usada entre dos parámetros, <code>K extends keyof T</code> («<code>K</code> es uno de los nombres de propiedad de <code>T</code>»), usa un operador del mundo de los tipos, <code>keyof</code>, que se explica en el capítulo 7.</p></div><div class="lab" id="06-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Una función genérica con distintos argumentos: mira cómo fluye <code>T</code></h3></div><p class="hint">Elige una función (<code>primero</code>, <code>porId</code>, <code>envolver</code> o la versión con <code>any</code>), un argumento y, si quieres, un argumento de tipo escrito a mano. El laboratorio muestra de dónde sale <code>T</code> (inferido, explícito o, si falla, la restricción), el tipo de lo que sale y los errores que imprimiría <code>tsc</code>. Después elige qué haces con el resultado: <code>r.titulo</code>, <code>r?.titulo</code>, <code>r.titlo</code> (con un error de tipeo) o <code>r.data</code>. Compara <code>primero</code> con <code>primeroSinTipo</code> cuando eliges <code>r.titlo</code>.</p><style>
+[id="06-lab-1"] .t61-rot{font:600 .74rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+[id="06-lab-1"] .t61-sel{display:grid;gap:6px}
+[id="06-lab-1"] .t61-btns button{font-family:var(--f-mono);font-size:.8rem}
+[id="06-lab-1"] .t61-btns button:disabled{opacity:.35;cursor:not-allowed}
+[id="06-lab-1"] details.t61-decl{background:var(--paper);border-radius:8px;padding:6px 12px}
+[id="06-lab-1"] details.t61-decl summary{cursor:pointer;font:600 .82rem var(--f-display);color:var(--muted)}
+[id="06-lab-1"] pre.t61-cod{margin:0;font:400 .78rem/1.55 var(--f-mono);overflow-x:auto;white-space:pre}
+[id="06-lab-1"] pre.t61-cod.t61-llamada{background:var(--paper);border-radius:8px;padding:10px 12px}
+[id="06-lab-1"] .t61-com{color:var(--muted)}
+[id="06-lab-1"] .t61-mal{color:var(--warm);font-weight:600}
+[id="06-lab-1"] .t61-ok{color:var(--good);font-weight:600}
+[id="06-lab-1"] .t61-err{margin:0;font:400 .76rem/1.5 var(--f-mono);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--warm)}
+[id="06-lab-1"] .t61-flujo{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center}
+[id="06-lab-1"] .t61-paso{border:2px solid var(--line);border-radius:10px;padding:8px;text-align:center;background:var(--card);min-width:0;display:grid;gap:3px}
+[id="06-lab-1"] .t61-paso small{font:600 .68rem var(--f-display);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+[id="06-lab-1"] .t61-paso code{font:600 .8rem var(--f-mono);overflow-wrap:anywhere}
+[id="06-lab-1"] .t61-paso.t61-arg{border-color:var(--c-red)}
+[id="06-lab-1"] .t61-paso.t61-t{border-color:var(--c-tra);background:var(--c-tra-s)}
+[id="06-lab-1"] .t61-paso.t61-t.t61-any{border-color:var(--warm);background:var(--warm-soft)}
+[id="06-lab-1"] .t61-paso.t61-ret{border-color:var(--c-apl)}
+[id="06-lab-1"] .t61-fl{color:var(--muted);font:700 1.1rem var(--f-mono)}
+@media (max-width:560px){[id="06-lab-1"] .t61-flujo{grid-template-columns:minmax(0,1fr)}[id="06-lab-1"] .t61-fl{transform:rotate(90deg);justify-self:center}}
+[id="06-lab-1"] code,[id="06-lab-1"] pre,[id="06-lab-1"] button,[id="06-lab-1"] pre *{font-variant-ligatures:none!important}
+[id="06-lab-1"] .t61-err.t61-limpio{color:var(--good)}
+</style>
+<p class="hint">Verificador simplificado de este laboratorio: conoce solo estas funciones y estas listas, y da los mismos tipos y mensajes que <code>tsc</code> 7.0.2 en estos casos. El de verdad es <code>tsc</code>.</p>
+<details class="t61-decl"><summary>Líneas 1 a 14: las declaraciones que usa la llamada</summary><pre class="t61-cod" id="t61-decl"></pre></details>
+<div class="t61-sel">
+  <span class="t61-rot">1. La función</span>
+  <div class="btns t61-btns" id="t61-fn" role="group" aria-label="Función"></div>
+  <span class="t61-rot">2. El argumento</span>
+  <div class="btns t61-btns" id="t61-arg" role="group" aria-label="Argumento"></div>
+  <span class="t61-rot">3. El parámetro de tipo</span>
+  <div class="btns t61-btns" id="t61-targ" role="group" aria-label="Argumento de tipo explícito"></div>
+  <span class="t61-rot">4. Qué haces con el resultado</span>
+  <div class="btns t61-btns" id="t61-uso" role="group" aria-label="Uso del resultado"></div>
+</div>
+<div class="t61-flujo" aria-hidden="true">
+  <div class="t61-paso t61-arg"><small>Entra</small><code id="t61-farg"></code></div>
+  <span class="t61-fl">→</span>
+  <div class="t61-paso t61-t" id="t61-ct"><small id="t61-tfuente">T</small><code id="t61-ft"></code></div>
+  <span class="t61-fl">→</span>
+  <div class="t61-paso t61-ret"><small>Sale (el tipo de r)</small><code id="t61-fret"></code></div>
+</div>
+<pre class="t61-cod t61-llamada" id="t61-cod"></pre>
+<pre class="t61-err" id="t61-err" aria-label="Errores del compilador"></pre>
+<div class="readout texto" id="t61-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Mira desaparecer <code>T</code> en el TypeScript Playground</h3></div><p>Vas a ver en el <a href="https://www.typescriptlang.org/play" target="_blank" rel="noopener">TypeScript Playground</a> cómo el compilador infiere <code>T</code> en cada llamada, que la restricción se comprueba en la llamada y que los genéricos se borran del JavaScript. Pega este código:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">interface Tarea { id: number; titulo: string; hecha: boolean }</span>
+<span class="ln"></span>
+<span class="ln">function primero&lt;T&gt;(lista: readonly T[]): T | undefined {</span>
+<span class="ln">  return lista[0];</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">function porId&lt;T extends { id: number }&gt;(lista: readonly T[], id: number): T | undefined {</span>
+<span class="ln">  return lista.find((x) =&gt; x.id === id);</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">const tareas: Tarea[] = [{ id: 1, titulo: "Comprar pan", hecha: false }];</span>
+<span class="ln">const t = primero(tareas);</span>
+<span class="ln">const n = primero([10, 20, 30]);</span>
+<span class="ln">const notas = [{ nombre: "Comprar pan" }];</span>
+<span class="ln">const p = porId(notas, 1);</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps"><li><span>Pasa el ratón sobre <code>t</code>, sobre <code>n</code> y sobre la palabra <code>primero</code> en cada llamada.</span></li><li><span>Mira la pestaña <b>Errors</b> y lee el error de <code>porId(notas, 1)</code>.</span></li><li><span>Abre la pestaña <b>.D.TS</b> y busca las líneas de <code>primero</code>, <code>t</code> y <code>n</code>.</span></li><li><span>Abre la pestaña <b>.JS</b> y compara las dos funciones con tu código.</span></li></ol><p><b>Qué observar:</b> al pasar sobre la llamada, el Playground muestra la firma ya instanciada, <code>primero&lt;Tarea&gt;(lista: readonly Tarea[]): Tarea | undefined</code>, y con los números, <code>primero&lt;number&gt;</code>; <code>t</code> es <code>Tarea | undefined</code> y <code>n</code> es <code>number | undefined</code>. El error de <code>porId(notas, 1)</code> es <code>TS2345</code>, el mismo del laboratorio con <code>porId</code> y <code>notas</code>: falta la propiedad <code>id</code>. En <b>.D.TS</b> la firma conserva <code>&lt;T&gt;</code> y las variables tienen su tipo calculado (<code>declare const n: number | undefined;</code>). En <b>.JS</b> no queda ni <code>&lt;T&gt;</code> ni <code>extends</code>: <code>function primero(lista) { return lista[0]; }</code>. El genérico existe solo mientras el compilador revisa.</p></div></section>
+<section><h2>Genéricos en interfaces, clases y funciones</h2><div class="prose"><p>Los parámetros de tipo no son solo de las funciones. Una <code>interface</code> o un <code>type</code> también pueden tenerlos, y entonces describen una forma que se completa con otro tipo. El sobre de éxito de la API del curso, <code>{ "data": … }</code>, es el ejemplo perfecto: lo que va adentro cambia con cada ruta, pero el sobre es siempre el mismo.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">interface RespuestaApi&lt;T&gt; {</span>
+<span class="ln">  data: T;</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">type RespuestaTareas = RespuestaApi&lt;Tarea[]&gt;;   // GET /api/v1/tareas</span>
+<span class="ln">type RespuestaTarea = RespuestaApi&lt;Tarea&gt;;      // GET /api/v1/tareas/2</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Una interfaz genérica es un molde: <code>RespuestaApi</code> sola no es un tipo que se pueda usar (<code>tsc</code> responde <code>TS2314: Generic type 'RespuestaApi&lt;T&gt;' requires 1 type argument(s).</code>), y cada vez que se le da un argumento sale un tipo concreto. Una función genérica conecta las dos cosas, <code>envolver&lt;T&gt;(data: T): RespuestaApi&lt;T&gt;</code>: lo que entra decide lo que hay en el sobre que sale.</p><p>El Result del capítulo 5 se vuelve genérico de la misma forma, con dos parámetros: el tipo del valor y el tipo del error.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">type Resultado&lt;T, E&gt; =</span>
+<span class="ln">  | { ok: true; valor: T }</span>
+<span class="ln">  | { ok: false; error: E };</span>
+<span class="ln"></span>
+<span class="ln">function leerJson&lt;T&gt;(texto: string, esT: (x: unknown) =&gt; x is T): Resultado&lt;T, string&gt; { … }</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Fíjate en el segundo parámetro de <code>leerJson</code>: recibe una <b>guarda de tipo</b> del capítulo 5 y de ella saca <code>T</code>. Con <code>leerJson(texto, esTarea)</code>, el compilador ve que <code>esTarea</code> es <code>(x: unknown) =&gt; x is Tarea</code>, deduce <code>T = Tarea</code> y el resultado es <code>Resultado&lt;Tarea, string&gt;</code>. Las piezas de los dos capítulos encajan: la guarda revisa al ejecutar y el genérico lleva el tipo revisado hasta quien lo usa.</p></div><figure class="fig fig-esquema" id="06-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 380" style="min-width:760px" role="img" aria-label="Una interfaz genérica como molde. El molde RespuestaApi<T> con data: T tiene un hueco para T. Se llena con tres tipos y salen tres tipos concretos: RespuestaApi<Tarea[]>, la respuesta de GET /api/v1/tareas; RespuestaApi<Tarea>, la de GET /api/v1/tareas/2; y RespuestaApi<number>, un conteo. Abajo, Resultado<T, E> con dos huecos: T lleva el valor del camino ok: true y E el error del camino ok: false.">
+<defs>
+<marker id="f06d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="20" y="70" width="230" height="110" rx="12" class="caja" style="stroke-width:2"/>
+<text x="135" y="98" class="t t-b t-mono" text-anchor="middle">RespuestaApi&lt;T&gt;</text>
+<text x="60" y="134" class="t t-s t-mono">{ data:</text>
+<rect x="118" y="116" width="54" height="26" rx="6" class="c-tra" style="stroke-dasharray:4 3"/>
+<text x="145" y="134" class="t t-s t-b t-mono k-tra" text-anchor="middle">T</text>
+<text x="180" y="134" class="t t-s t-mono">}</text>
+<text x="135" y="166" class="t t-xs t-m" text-anchor="middle">EL MOLDE: SOLO NO ES UN TIPO</text>
+<path d="M250 100C300 100 300 50 346 50" class="ln" marker-end="url(#f06d3-a)"/>
+<path d="M250 125H346" class="ln" marker-end="url(#f06d3-a)"/>
+<path d="M250 150C300 150 300 200 346 200" class="ln" marker-end="url(#f06d3-a)"/>
+<rect x="270" y="58" width="58" height="20" rx="10" class="c-tra"/><text x="299" y="72" class="t t-xs t-mono k-tra" text-anchor="middle">Tarea[]</text>
+<rect x="276" y="104" width="46" height="20" rx="10" class="c-tra"/><text x="299" y="118" class="t t-xs t-mono k-tra" text-anchor="middle">Tarea</text>
+<rect x="270" y="172" width="58" height="20" rx="10" class="c-tra"/><text x="299" y="186" class="t t-xs t-mono k-tra" text-anchor="middle">number</text>
+<rect x="350" y="30" width="250" height="40" rx="8" class="c-apl"/><text x="475" y="55" class="t t-s t-b t-mono k-apl" text-anchor="middle">RespuestaApi&lt;Tarea[]&gt;</text>
+<rect x="350" y="105" width="250" height="40" rx="8" class="c-apl"/><text x="475" y="130" class="t t-s t-b t-mono k-apl" text-anchor="middle">RespuestaApi&lt;Tarea&gt;</text>
+<rect x="350" y="180" width="250" height="40" rx="8" class="c-apl"/><text x="475" y="205" class="t t-s t-b t-mono k-apl" text-anchor="middle">RespuestaApi&lt;number&gt;</text>
+<text x="620" y="55" class="t t-s t-mono t-m">GET /api/v1/tareas</text>
+<text x="620" y="130" class="t t-s t-mono t-m">GET /api/v1/tareas/2</text>
+<text x="620" y="205" class="t t-s t-m">un conteo: { "data": 3 }</text>
+<path d="M20 244H880" class="ln ln-d"/>
+<text x="20" y="276" class="t t-b t-mono">Resultado&lt;T, E = ErrorApi&gt;</text>
+<rect x="20" y="294" width="400" height="34" rx="8" class="c-apl"/>
+<text x="36" y="316" class="t t-s t-mono">{ ok: true; valor: </text>
+<rect x="190" y="301" width="34" height="20" rx="5" class="c-tra" style="stroke-dasharray:4 3"/><text x="207" y="316" class="t t-s t-b t-mono k-tra" text-anchor="middle">T</text>
+<text x="232" y="316" class="t t-s t-mono">}</text>
+<text x="440" y="316" class="t t-s t-m">el camino bueno lleva el valor</text>
+<rect x="20" y="336" width="400" height="34" rx="8" class="d-sis"/>
+<text x="36" y="358" class="t t-s t-mono">{ ok: false; error: </text>
+<rect x="198" y="343" width="34" height="20" rx="5" class="c-tra" style="stroke-dasharray:4 3"/><text x="215" y="358" class="t t-s t-b t-mono k-tra" text-anchor="middle">E</text>
+<text x="240" y="358" class="t t-s t-mono">}</text>
+<text x="440" y="358" class="t t-s t-m">el camino malo lleva el error (ErrorApi si no se dice otro)</text>
+</svg></div><figcaption><b>Una interfaz genérica como molde.</b> A la izquierda, el molde <code>RespuestaApi&lt;T&gt; { data: T }</code>, con el hueco de <code>T</code> resaltado. Tres flechas lo llenan con tres tipos distintos y, a la derecha, salen tres tipos concretos: <code>RespuestaApi&lt;Tarea[]&gt;</code> (la respuesta de <code>GET /api/v1/tareas</code>), <code>RespuestaApi&lt;Tarea&gt;</code> (la de <code>GET /api/v1/tareas/2</code>) y <code>RespuestaApi&lt;number&gt;</code> (un conteo). Abajo, el mismo dibujo con dos huecos para <code>Resultado&lt;T, E&gt;</code>: <code>T</code> lleva el valor del camino <code>ok: true</code> y <code>E</code> el error del camino <code>ok: false</code>.</figcaption></figure><div class="prose"><p>Las clases también pueden ser genéricas, y es la forma de escribir contenedores que sirven para cualquier cosa. En el proyecto, <code>cap06-genericos/repositorio.ts</code> tiene un repositorio en memoria para cualquier cosa que tenga <code>id</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export class Repositorio&lt;T extends { id: number }&gt; {</span>
+<span class="ln">  #items: T[];</span>
+<span class="ln"></span>
+<span class="ln">  constructor(iniciales: readonly T[] = []) {</span>
+<span class="ln">    this.#items = [...iniciales];</span>
+<span class="ln">  }</span>
+<span class="ln"></span>
+<span class="ln">  agregar(item: T): void { this.#items.push(item); }</span>
+<span class="ln">  buscar(id: number): T | undefined { return this.#items.find((x) =&gt; x.id === id); }</span>
+<span class="ln">  todos(): readonly T[] { return this.#items; }</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">const repo = new Repositorio&lt;TareaConVence&gt;();</span>
+<span class="ln">repo.agregar({ id: 4, titulo: 'Regar las plantas', hecha: false, vence: '2026-12-24' });</span>
+<span class="ln">repo.buscar(4)?.vence;     // '2026-12-24': buscar devuelve TareaConVence | undefined</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El constructor recibe la lista y la copia a mano en lugar de usar la forma corta de TypeScript, <code>constructor(private items: T[])</code>. Esa forma corta es una de las pocas sintaxis de TypeScript que generan código al compilar, y el proyecto tiene activada <code>erasableSyntaxOnly</code>, que solo permite lo que se puede borrar sin más: así Node puede ejecutar los archivos <code>.ts</code> quitando los tipos, sin compilarlos. El campo privado <code>#items</code> es JavaScript estándar.</p><p>Hay una diferencia de estilo con Java y C# que conviene notar. Allí los genéricos aparecen sobre todo en clases y colecciones; en TypeScript, la mayoría están en <b>funciones e interfaces</b>, porque el código JavaScript usa más funciones y objetos literales que clases. Un buen genérico, además, aparece por lo menos dos veces: si <code>T</code> está en un solo lugar de la firma (por ejemplo, solo en el retorno), no conecta nada con nada y casi siempre se puede reemplazar por un tipo concreto o por <code>unknown</code>.</p></div></section>
+<section><h2>Valores por defecto de los parámetros de tipo</h2><div class="prose"><p>En casi todo el proyecto, los errores que vuelven de la API tienen la misma forma, <code>ErrorApi</code>, con su <code>mensaje</code> y su <code>traceId</code>. Escribir <code>Resultado&lt;Tarea[], ErrorApi&gt;</code> cada vez es repetir lo obvio. Desde TypeScript 2.3 (abril de 2017), un parámetro de tipo puede tener un <b>valor por defecto</b> (<i>generic parameter default</i>), igual que un parámetro de una función:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">type Resultado&lt;T, E = ErrorApi&gt; =</span>
+<span class="ln">  | { ok: true; valor: T }</span>
+<span class="ln">  | { ok: false; error: E };</span>
+<span class="ln"></span>
+<span class="ln">type R1 = Resultado&lt;Tarea[]&gt;;           // el error es ErrorApi</span>
+<span class="ln">type R2 = Resultado&lt;Tarea[], string&gt;;   // el error es un texto</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Al pasar el ratón sobre <code>R1</code>, el editor muestra <code>Resultado&lt;Tarea[], ErrorApi&gt;</code>: el valor por defecto se completa solo. Hay dos reglas, las mismas que en los parámetros de funciones. Los parámetros con valor por defecto van al final (si no, <code>tsc</code> responde <code>TS2706: Required type parameters may not follow optional type parameters.</code>), y el valor por defecto tiene que cumplir la restricción, si la hay.</p></div><figure class="fig fig-flujo" id="06-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:760px" role="img" aria-label="De dónde sale el tipo de T en cada uso. Primera pregunta: ¿se escribió el argumento de tipo, como primero<Tarea>? Si sí, T es ese tipo y se comprueba que los argumentos encajen. Si no: ¿se puede inferir de los argumentos? Si sí, T es lo inferido, como primero(tareas) da Tarea. Si no: ¿tiene valor por defecto? Si sí, se usa, como Resultado<Tarea[]> completa E = ErrorApi. Si no, se usa la restricción, o unknown si no hay restricción.">
+<defs>
+<marker id="f06d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="150" y="14" width="200" height="34" rx="17" class="d-sis"/>
+<text x="250" y="36" class="t t-s t-b k-sis" text-anchor="middle">¿qué tipo es T aquí?</text>
+<path d="M250 48V68" class="ln" marker-end="url(#f06d4-a)"/>
+<path d="M250 72L380 106L250 140L120 106Z" class="caja"/>
+<text x="250" y="102" class="t t-s" text-anchor="middle">¿se escribió</text>
+<text x="250" y="118" class="t t-s t-mono" text-anchor="middle">&lt;Tipo&gt;?</text>
+<path d="M380 106H486" class="ln" marker-end="url(#f06d4-a)"/><text x="396" y="98" class="t t-xs t-b t-m">SÍ</text>
+<rect x="490" y="84" width="390" height="44" rx="8" class="c-tra"/>
+<text x="506" y="102" class="t t-s t-b k-tra">explícito: T es ese tipo</text>
+<text x="506" y="119" class="t t-s t-mono">primero&lt;Tarea&gt;(conVence) → T = Tarea</text>
+<path d="M250 140V166" class="ln" marker-end="url(#f06d4-a)"/><text x="260" y="157" class="t t-xs t-b t-m">NO</text>
+<path d="M250 170L380 204L250 238L120 204Z" class="caja"/>
+<text x="250" y="200" class="t t-s" text-anchor="middle">¿se puede inferir</text>
+<text x="250" y="216" class="t t-s" text-anchor="middle">de los argumentos?</text>
+<path d="M380 204H486" class="ln" marker-end="url(#f06d4-a)"/><text x="396" y="196" class="t t-xs t-b t-m">SÍ</text>
+<rect x="490" y="182" width="390" height="44" rx="8" class="c-tra"/>
+<text x="506" y="200" class="t t-s t-b k-tra">inferido: lo más común en las funciones</text>
+<text x="506" y="217" class="t t-s t-mono">primero(tareas) → T = Tarea</text>
+<path d="M250 238V264" class="ln" marker-end="url(#f06d4-a)"/><text x="260" y="255" class="t t-xs t-b t-m">NO</text>
+<path d="M250 268L380 302L250 336L120 302Z" class="caja"/>
+<text x="250" y="298" class="t t-s" text-anchor="middle">¿tiene valor</text>
+<text x="250" y="314" class="t t-s" text-anchor="middle">por defecto?</text>
+<path d="M380 302H486" class="ln" marker-end="url(#f06d4-a)"/><text x="396" y="294" class="t t-xs t-b t-m">SÍ</text>
+<rect x="490" y="280" width="390" height="44" rx="8" class="c-tra"/>
+<text x="506" y="298" class="t t-s t-b k-tra">por defecto: lo más común en los tipos</text>
+<text x="506" y="315" class="t t-s t-mono">Resultado&lt;Tarea[]&gt; → E = ErrorApi</text>
+<path d="M250 336V362" class="ln" marker-end="url(#f06d4-a)"/><text x="260" y="353" class="t t-xs t-b t-m">NO</text>
+<rect x="120" y="366" width="260" height="44" rx="8" class="caja"/>
+<text x="250" y="384" class="t t-s t-b" text-anchor="middle">la restricción, o unknown</text>
+<text x="250" y="401" class="t t-s t-mono" text-anchor="middle">porId(notas, 2) → { id: number }</text>
+<text x="490" y="384" class="t t-s t-m">En la última salida, si los argumentos no</text>
+<text x="490" y="401" class="t t-s t-m">cumplen la restricción, tsc además da TS2345.</text>
+</svg></div><figcaption><b>De dónde sale el tipo de <code>T</code> en cada uso.</b> Un diagrama de decisión que se recorre de arriba abajo. Primera pregunta: ¿se escribió el argumento de tipo, como en <code>primero&lt;Tarea&gt;(…)</code>? Si sí, <code>T</code> es ese tipo y el compilador solo comprueba que los argumentos encajen. Si no, segunda pregunta: ¿se puede inferir de los argumentos? Si sí, <code>T</code> es lo inferido (<code>primero(tareas)</code> da <code>Tarea</code>). Si no hay de dónde inferir, tercera pregunta: ¿tiene valor por defecto? Si sí, se usa (<code>Resultado&lt;Tarea[]&gt;</code> completa <code>E = ErrorApi</code>); si no, se usa la restricción, o <code>unknown</code> si no hay restricción. A la derecha de cada salida, un ejemplo del proyecto.</figcaption></figure><div class="prose"><p>El orden del diagrama tiene una consecuencia práctica: en una función, un valor por defecto casi nunca se usa, porque casi siempre hay argumentos de los que inferir. Brilla en los tipos, como <code>Resultado</code>, y en las interfaces de las bibliotecas. Por ejemplo, <code>Promise&lt;T&gt;</code> no tiene valor por defecto, pero muchos tipos de bibliotecas de React y de Node lo usan para que el caso común se escriba corto y el raro siga siendo posible.</p></div></section>
+<section><h2>La varianza en pocas palabras</h2><div class="prose"><p>Queda una pregunta que aparece en cuanto los genéricos se combinan con la compatibilidad del capítulo 4. Una <code>TareaConVence</code> sirve donde se pide una <code>Tarea</code>, porque tiene todo lo que una tarea tiene y algo más. Entonces, ¿un genérico de <code>TareaConVence</code> sirve donde se pide el mismo genérico de <code>Tarea</code>? La respuesta depende de qué hace el genérico con su <code>T</code>, y a esa relación se la llama <b>varianza</b> (<i>variance</i>).</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en un puesto de jugos que pide «una fruta». Quien te <b>da</b> naranjas sirve como proveedor de fruta: lo que entrega es fruta. Pero si el puesto busca a alguien que <b>reciba</b> fruta para exprimirla, la cosa se invierte: un exprimidor que solo sabe con naranjas no sirve para cualquier fruta, y uno que sabe exprimir cualquier fruta sí sirve donde se pide exprimir naranjas. Dar y recibir van en sentidos opuestos.</p></div><div class="prose"><p>Con tipos, las dos formas de usar <code>T</code> son producirlo (devolverlo) y consumirlo (recibirlo):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">type Productor&lt;T&gt; = () =&gt; T;            // T sale</span>
+<span class="ln">type Consumidor&lt;T&gt; = (x: T) =&gt; void;    // T entra</span>
+<span class="ln"></span>
+<span class="ln">const daTareaConVence: Productor&lt;TareaConVence&gt; = () =&gt; conVence;</span>
+<span class="ln">const daTarea: Productor&lt;Tarea&gt; = daTareaConVence;        // ✔ mismo sentido</span>
+<span class="ln"></span>
+<span class="ln">const imprimirTarea: Consumidor&lt;Tarea&gt; = (t) =&gt; console.log(t.titulo);</span>
+<span class="ln">const imprimirConVence: Consumidor&lt;TareaConVence&gt; = imprimirTarea;   // ✔ al revés</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><ul><li>Un <code>Productor&lt;T&gt;</code> es <b>covariante</b> (<i>covariant</i>): si <code>TareaConVence</code> sirve como <code>Tarea</code>, <code>Productor&lt;TareaConVence&gt;</code> sirve como <code>Productor&lt;Tarea&gt;</code>. El sentido se mantiene.</li><li>Un <code>Consumidor&lt;T&gt;</code> es <b>contravariante</b> (<i>contravariant</i>): sirve al revés. Quien sabe imprimir cualquier <code>Tarea</code> sirve donde se pide imprimir una <code>TareaConVence</code>, pero no al contrario. Es el cuarto error de <code>genericos-error.ts</code>:</li></ul><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">error TS2322: Type 'Consumidor&lt;TareaConVence&gt;' is not assignable to type 'Consumidor&lt;Tarea&gt;'.</span>
+<span class="ln">  Property 'vence' is missing in type 'Tarea' but required in type 'TareaConVence'.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El mensaje explica el porqué: quien recibe una <code>Tarea</code> cualquiera podría recibir una sin <code>vence</code>, y la función que la espera la leería igual. Un genérico que produce y consume <code>T</code> a la vez es <b>invariante</b> (<i>invariant</i>): solo sirve con el mismo tipo exacto.</p></div><figure class="fig fig-esquema" id="06-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="El sentido de las flechas de compatibilidad. Arriba, TareaConVence sirve como Tarea. Productor<TareaConVence> sirve como Productor<Tarea>: el mismo sentido, covariante. Consumidor<Tarea> sirve como Consumidor<TareaConVence>: el sentido se invierte, contravariante; al revés da TS2322. TareaConVence[] se acepta como Tarea[], en naranja: TypeScript lo permite aunque los arreglos se pueden modificar, y un push mete una tarea sin vence. La regla: lo que sale conserva el sentido, lo que entra lo invierte, lo que entra y sale no admite cambios.">
+<defs>
+<marker id="f06d5-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker>
+<marker id="f06d5-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+<marker id="f06d5-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="20" y="28" class="t t-xs t-b t-m">LA FLECHA SE LEE «SIRVE COMO»</text>
+<rect x="20" y="44" width="250" height="40" rx="8" class="c-red"/><text x="145" y="69" class="t t-s t-b t-mono k-red" text-anchor="middle">TareaConVence</text>
+<path d="M270 64H426" class="ln" style="stroke-width:2" marker-end="url(#f06d5-m)"/>
+<rect x="430" y="44" width="250" height="40" rx="8" class="c-red"/><text x="555" y="69" class="t t-s t-b t-mono k-red" text-anchor="middle">Tarea</text>
+<text x="700" y="69" class="t t-s t-m">la relación base</text>
+<rect x="20" y="114" width="250" height="40" rx="8" class="c-tra"/><text x="145" y="139" class="t t-s t-b t-mono k-tra" text-anchor="middle">Productor&lt;TareaConVence&gt;</text>
+<path d="M270 134H426" class="ln" style="stroke:var(--good);stroke-width:2" marker-end="url(#f06d5-g)"/>
+<rect x="430" y="114" width="250" height="40" rx="8" class="c-tra"/><text x="555" y="139" class="t t-s t-b t-mono k-tra" text-anchor="middle">Productor&lt;Tarea&gt;</text>
+<text x="700" y="132" class="t t-s t-b" style="fill:var(--good)">covariante</text>
+<text x="700" y="148" class="t t-s t-m">T sale: mismo sentido</text>
+<rect x="20" y="184" width="250" height="40" rx="8" class="c-apl"/><text x="145" y="209" class="t t-s t-b t-mono k-apl" text-anchor="middle">Consumidor&lt;TareaConVence&gt;</text>
+<path d="M426 198H274" class="ln" style="stroke:var(--good);stroke-width:2" marker-end="url(#f06d5-g)"/>
+<path d="M274 214H426" class="ln ln-d" style="stroke:var(--warm)"/>
+<text x="350" y="236" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">✖ TS2322</text>
+<rect x="430" y="184" width="250" height="40" rx="8" class="c-apl"/><text x="555" y="209" class="t t-s t-b t-mono k-apl" text-anchor="middle">Consumidor&lt;Tarea&gt;</text>
+<text x="700" y="202" class="t t-s t-b" style="fill:var(--good)">contravariante</text>
+<text x="700" y="218" class="t t-s t-m">T entra: se invierte</text>
+<rect x="20" y="264" width="250" height="40" rx="8" class="caja" style="stroke:var(--warm)"/><text x="145" y="289" class="t t-s t-b t-mono" text-anchor="middle">TareaConVence[]</text>
+<path d="M270 284H426" class="ln" style="stroke:var(--warm);stroke-width:2" marker-end="url(#f06d5-w)"/>
+<rect x="430" y="264" width="250" height="40" rx="8" class="caja" style="stroke:var(--warm)"/><text x="555" y="289" class="t t-s t-b t-mono" text-anchor="middle">Tarea[]</text>
+<text x="700" y="282" class="t t-s t-b" style="fill:var(--warm)">aceptado, no sólido</text>
+<text x="700" y="298" class="t t-s t-m">push de una tarea sin vence</text>
+<text x="20" y="330" class="t t-s t-mono t-m">lista.push({ id: 5, titulo: 'Sacar la basura', hecha: false })  → con readonly Tarea[] no compila</text>
+<path d="M20 348H880" class="ln ln-d"/>
+<text x="20" y="376" class="t t-s"><tspan class="t-b">La regla corta:</tspan> lo que sale conserva el sentido, lo que entra lo invierte, lo que entra y sale (invariante) no admite cambios.</text>
+</svg></div><figcaption><b>El sentido de las flechas de compatibilidad.</b> Arriba, la relación base: <code>TareaConVence</code> → <code>Tarea</code> («sirve como»). En la segunda fila, <code>Productor&lt;TareaConVence&gt;</code> → <code>Productor&lt;Tarea&gt;</code>: la flecha va en el mismo sentido (covariante, verde). En la tercera, <code>Consumidor&lt;Tarea&gt;</code> → <code>Consumidor&lt;TareaConVence&gt;</code>: la flecha se invierte (contravariante, verde), y la flecha tachada en el sentido contrario lleva el error <code>TS2322</code>. En la cuarta, <code>TareaConVence[]</code> → <code>Tarea[]</code>, en naranja: TypeScript la acepta, aunque los arreglos se pueden modificar, y al lado está el <code>push</code> que mete una tarea sin <code>vence</code> en la lista. Abajo, la regla corta: lo que sale conserva el sentido, lo que entra lo invierte, lo que entra y sale no admite cambios.</figcaption></figure><div class="prose"><p>Hasta aquí, la teoría limpia. TypeScript la sigue en las funciones desde la versión 2.6 (octubre de 2017), con la opción <code>strictFunctionTypes</code>, que <code>strict</code> incluye. Pero hace dos concesiones a propósito, en nombre del JavaScript que existe. Los <b>parámetros de los métodos</b> (los que se declaran como <code>metodo(x: T): void</code> dentro de una interfaz o una clase) siguen siendo <b>bivariantes</b>, aceptados en los dos sentidos, para que tipos como <code>Array&lt;T&gt;</code> se comporten de forma práctica. Y por eso mismo <b>los arreglos son covariantes aunque se puedan modificar</b>. Este código del proyecto (<code>cap06-genericos/varianza.ts</code>) compila sin errores:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">function agregarSinVence(lista: Tarea[]): void {</span>
+<span class="ln">  lista.push({ id: 5, titulo: 'Sacar la basura', hecha: false });</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">function vencimientos(lista: TareaConVence[]): string[] {</span>
+<span class="ln">  agregarSinVence(lista);              // TareaConVence[] se acepta como Tarea[]</span>
+<span class="ln">  return lista.map((t) =&gt; t.vence);    // la tarea 5 no tiene vence</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Y al ejecutarlo, el resultado tiene un <code>undefined</code> donde el tipo promete un <code>string</code>: <code>demo.ts</code> imprime <code>[ '2026-12-24', undefined ]</code>. Es uno de los huecos conocidos de la solidez del sistema de tipos de TypeScript, el mismo que tenía Java con sus arreglos. La forma de cerrarlo en tu código es declarar <code>readonly Tarea[]</code> en las funciones que solo leen: un arreglo de solo lectura no tiene <code>push</code>, y entonces sí es seguro que sea covariante. Por eso las funciones de este capítulo reciben <code>readonly T[]</code>.</p><p>Desde TypeScript 4.7 (mayo de 2022) se puede declarar la varianza a mano, con <code>out</code> (covariante) e <code>in</code> (contravariante) delante del parámetro, como en C# desde su versión 4: <code>type Productor&lt;out T&gt; = () =&gt; T</code>. El compilador comprueba que la anotación sea cierta (<code>type Consumidor&lt;out T&gt; = (x: T) =&gt; void</code> da <code>TS2636</code>), y en tipos muy grandes le ahorra calcularla. Casi nunca hace falta escribirla. La definición formal de la varianza, con subtipos por anchura y por profundidad y el problema de los arreglos de Java demostrado con un contraejemplo, está en <a href="https://aaramirez.github.io/lenguajes-de-programacion/temario.html" target="_blank" rel="noopener">Lenguajes de programación, cap. 11 «Tipos algebraicos, coincidencia de patrones y subtipos»</a>, y la teoría del polimorfismo paramétrico que hay detrás de <code>&lt;T&gt;</code>, en el capítulo 10 de ese curso, «Polimorfismo e inferencia de Hindley-Milner».</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Quita una restricción y mira el agujero de los arreglos</h3></div><p>Vas a correr las funciones genéricas del proyecto, ver los errores del archivo que falla a propósito y quitar una restricción para ver qué deja de compilar. Necesitas el proyecto <code>tareas-ts</code> con <code>npm install</code> hecho, como en el capítulo 1. Desde la carpeta <code>tareas-ts</code>:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>node cap06-genericos/demo.ts</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap06-genericos</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap06-genericos/tsconfig.error.json</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>En la salida de <code>demo.ts</code>, compara la primera línea (<code>primeroSinTipo(tareas).titlo</code>) con las de <code>primero</code> y <code>porId</code>, y mira la última línea, la de la varianza.</span></li><li><span>Lee los cuatro errores del tercer comando y relaciónalos con las secciones del capítulo: <code>undefined</code>, argumento explícito, restricción y varianza.</span></li><li><span>Abre <code>cap06-genericos/funciones.ts</code>, borra <code> extends { id: number }</code> de la firma de <code>porId</code> y corre <code>npx tsc -p cap06-genericos</code>. Después vuelve a ponerlo.</span></li><li><span>En <code>cap06-genericos/varianza.ts</code>, cambia el parámetro de <code>agregarSinVence</code> a <code>lista: readonly Tarea[]</code> y corre <code>npx tsc -p cap06-genericos</code> otra vez. Al terminar, deshaz el cambio.</span></li></ol><p><b>Qué observar:</b> <code>demo.ts</code> imprime <code>undefined</code> para <code>titlo</code> sin que <code>tsc</code> se haya quejado nunca, y termina con <code>[ '2026-12-24', undefined ]</code>: el agujero de los arreglos covariantes, que compila y falla al ejecutar. Sin la restricción, <code>tsc</code> marca <code>funciones.ts(16,30): error TS2339: Property 'id' does not exist on type 'T'.</code>: dentro de la función, <code>T</code> sin condiciones no promete ninguna propiedad. Con <code>readonly Tarea[]</code>, el error pasa a la línea del <code>push</code> (<code>varianza.ts(19,9): error TS2339: Property 'push' does not exist on type 'readonly Tarea[]'.</code>), porque un arreglo de solo lectura no tiene ese método: el compilador ya no deja meter una tarea sin <code>vence</code> en la lista.</p></div><div class="ml"><b>En la práctica</b><p><b>Dónde están los genéricos hoy.</b> Casi todo el código TypeScript que usas a diario es genérico aunque no lo escribas. El tipo de <code>fetch</code> devuelve <code>Promise&lt;Response&gt;</code>, y <code>await respuesta.json()</code> devuelve <code>any</code> precisamente porque el compilador no puede saber qué mandó el servidor: los clientes HTTP tipados de las bibliotecas suelen tener una firma como <code>get&lt;T&gt;(url: string): Promise&lt;T&gt;</code>, que deja escribir el tipo esperado (con el riesgo, ya conocido, de que nadie lo compruebe al ejecutar; el capítulo 12 lo cierra con Zod). En React, <code>useState&lt;Tarea[]&gt;([])</code> declara el tipo del estado; en las bibliotecas de pedidos al servidor, como TanStack Query, <code>useQuery</code> es genérico en los datos y en el error. En Node, <code>Map&lt;number, Tarea&gt;</code> y <code>Set&lt;string&gt;</code> vienen con la biblioteca estándar, y en el backend los frameworks tipan con genéricos el cuerpo y la respuesta de cada ruta. Leer <code>&lt;T&gt;</code> con soltura es, en la práctica, leer la documentación de casi cualquier biblioteca de TypeScript.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Escribir una vez y conservar el tipo de cada uso.</b> El problema era que el código que funciona igual para cualquier tipo de dato (tomar el primero, buscar por <code>id</code>, envolver en un sobre, devolver un Result) obligaba a elegir entre copiarlo para cada tipo o escribirlo con <code>any</code> y perder toda la información en el camino. Los genéricos agregan un parámetro de tipo, <code>&lt;T&gt;</code>, que el compilador infiere en cada llamada a partir de los argumentos y lleva hasta el resultado: entra un <code>Tarea[]</code> y sale una <code>Tarea</code>. Las restricciones con <code>extends</code> dicen qué tiene que tener <code>T</code> sin olvidar el resto de su forma, los valores por defecto acortan el caso común, y las mismas ideas sirven en interfaces como <code>RespuestaApi&lt;T&gt;</code>, en tipos como <code>Resultado&lt;T, E = ErrorApi&gt;</code> y en clases como <code>Repositorio&lt;T&gt;</code>. La varianza dice cuándo un genérico de lo más específico sirve donde se pide lo más general: lo que sale conserva el sentido, lo que entra lo invierte, y los arreglos modificables son una excepción práctica que se cierra con <code>readonly</code>. En el capítulo siguiente, los tipos dejan de ser solo parámetros y empiezan a calcularse: <code>Partial&lt;T&gt;</code>, <code>Pick&lt;T, K&gt;</code> y los demás tipos de utilidad son genéricos que construyen un tipo nuevo a partir de otro.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué se pierde al escribir <code>primeroSinTipo(lista: any[]): any</code> en lugar de <code>primero&lt;T&gt;(lista: readonly T[]): T | undefined</code>?</summary><p>La relación entre lo que entra y lo que sale. Con <code>any</code>, el resultado no tiene tipo y el compilador deja pasar cualquier uso, incluso <code>t.titlo</code>; con <code>T</code>, entra un <code>Tarea[]</code> y sale una <code>Tarea | undefined</code>, y los errores se marcan.</p></details><details><summary>¿De dónde saca el compilador el tipo de <code>T</code> en <code>primero(tareas)</code>?</summary><p>Lo infiere del argumento: compara <code>Tarea[]</code> con <code>readonly T[]</code> y deduce que <code>T</code> es <code>Tarea</code>. No hace falta escribir <code>primero&lt;Tarea&gt;(tareas)</code>.</p></details><details><summary>¿Por qué <code>porId&lt;T&gt;</code> sin restricción no compila al usar <code>x.id</code>, y qué cambia con <code>T extends { id: number }</code>?</summary><p>Porque un <code>T</code> sin condiciones puede ser cualquier tipo, incluso uno sin <code>id</code> (<code>TS2339</code>). La restricción garantiza que todo <code>T</code> tiene un <code>id</code> numérico, y la función sigue devolviendo el <code>T</code> completo, no solo <code>{ id: number }</code>.</p></details><details><summary>¿Por qué <code>RespuestaApi</code> sin argumento de tipo da <code>TS2314</code> y <code>Resultado&lt;Tarea[]&gt;</code> no da error?</summary><p><code>RespuestaApi&lt;T&gt;</code> no tiene valor por defecto, así que necesita su argumento. <code>Resultado&lt;T, E = ErrorApi&gt;</code> tiene un valor por defecto para <code>E</code>, que se completa solo: queda <code>Resultado&lt;Tarea[], ErrorApi&gt;</code>.</p></details><details><summary>¿Por qué un <code>Consumidor&lt;TareaConVence&gt;</code> no sirve donde se pide un <code>Consumidor&lt;Tarea&gt;</code>?</summary><p>Porque recibiría tareas sin <code>vence</code> y las trataría como si lo tuvieran. Los parámetros son contravariantes: sirve al revés, un consumidor de cualquier <code>Tarea</code> donde se pide uno de <code>TareaConVence</code>.</p></details><details><summary>¿Qué tiene de raro que <code>TareaConVence[]</code> se acepte como <code>Tarea[]</code>, y cómo se evita el problema?</summary><p>Que los arreglos se pueden modificar: quien recibe el <code>Tarea[]</code> puede hacer <code>push</code> de una tarea sin <code>vence</code>, y la lista original queda con un elemento que no cumple su tipo. Declarar <code>readonly Tarea[]</code> en las funciones que solo leen lo evita, porque un arreglo de solo lectura no tiene <code>push</code>.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es el borrado de tipos (<i>type erasure</i>) de Java y por qué Java no puede hacer <code>new T()</code> dentro de una clase genérica?<small>Pista: busca «Java type erasure generics new T».</small></li><li>¿Qué son los parámetros de tipo <code>const</code> de TypeScript 5.0 y qué cambian en la inferencia de un arreglo literal?<small>Pista: busca «TypeScript 5.0 const type parameters».</small></li><li>¿Para qué sirve el tipo de utilidad <code>NoInfer&lt;T&gt;</code> que llegó en TypeScript 5.4?<small>Pista: busca «TypeScript NoInfer 5.4».</small></li><li>¿Qué son los tipos de orden superior (<i>higher-kinded types</i>) y por qué TypeScript no los tiene?<small>Pista: busca «higher kinded types TypeScript issue».</small></li><li>¿Cómo maneja la varianza Kotlin con <code>in</code> y <code>out</code>, y qué son las proyecciones de uso (<i>use-site variance</i>) de Java con <code>? extends</code> y <code>? super</code>?<small>Pista: busca «Kotlin declaration-site variance Java wildcards PECS».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.typescriptlang.org/docs/handbook/2/generics.html" target="_blank" rel="noopener">Generics <small>el capítulo del manual oficial sobre funciones, interfaces y clases genéricas, restricciones y valores por defecto, en inglés</small></a><a class="vid" href="https://devblogs.microsoft.com/typescript/announcing-typescript-0-9/" target="_blank" rel="noopener">Announcing TypeScript 0.9 <small>el anuncio de 2013 que trajo los genéricos, con el ejemplo de <code>Array.map</code>, en inglés</small></a><a class="vid" href="https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-6.html" target="_blank" rel="noopener">TypeScript 2.6: strict function types <small>las notas de la versión que hizo contravariantes los parámetros, y por qué los métodos quedaron fuera, en inglés</small></a><a class="vid" href="https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-7.html" target="_blank" rel="noopener">TypeScript 4.7: variance annotations for type parameters <small>las anotaciones <code>in</code> y <code>out</code>, en inglés</small></a><a class="vid" href="https://github.com/microsoft/TypeScript/wiki/FAQ" target="_blank" rel="noopener">TypeScript FAQ: why are function parameters bivariant? <small>la explicación del equipo de TypeScript sobre la bivarianza de los métodos y los arreglos, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="06-lab-1"]');
+  const $=s=>raiz.querySelector(s);
+/*VERIFICADOR*/
+const V=(function(){
+  const DECL=[
+    '// genericos.ts',
+    'interface Tarea { id: number; titulo: string; hecha: boolean }',
+    'interface TareaConVence extends Tarea { vence: string }',
+    'interface RespuestaApi<T> { data: T }',
+    'declare function primeroSinTipo(lista: any[]): any;',
+    'declare function primero<T>(lista: readonly T[]): T | undefined;',
+    'declare function porId<T extends { id: number }>(lista: readonly T[], id: number): T | undefined;',
+    'declare function envolver<T>(data: T): RespuestaApi<T>;',
+    'declare const tareas: Tarea[];',
+    'declare const conVence: TareaConVence[];',
+    'const numeros = [10, 20, 30];',
+    "const mezcla = [1, 'pan'];",
+    "const notas = [{ nombre: 'Comprar pan' }];",
+    ''
+  ];
+  const ARG={
+    tareas:{elem:'Tarea'},conVence:{elem:'TareaConVence'},numeros:{elem:'number'},
+    mezcla:{elem:'string | number',miembros:['string','number']},notas:{elem:'{ nombre: string; }'}
+  };
+  const arr=e=>(ARG[e]?ARG[e].miembros:null)?'('+ARG[e].elem+')[]':ARG[e].elem+'[]';
+  const FN={
+    primero:{targs:['','Tarea','number']},porId:{targs:['','Tarea','number']},
+    envolver:{targs:['']},primeroSinTipo:{targs:['','Tarea']}
+  };
+  const USO={titulo:'r.titulo',opc:'r?.titulo',titlo:'r.titlo',data:'r.data'};
+  const ID='{ id: number; }';
+  const PROPS={'Tarea':['id','titulo','hecha'],'TareaConVence':['id','titulo','hecha','vence'],'{ id: number; }':['id']};
+  const asignable=(e,x)=>e===x||(e==='TareaConVence'&&x==='Tarea')||(x===ID&&(e==='Tarea'||e==='TareaConVence'));
+  // La segunda línea del mensaje: por qué un elemento no sirve donde se pide x.
+  function motivo(a,x){
+    const e=ARG[a].elem;
+    if(ARG[a].miembros){const f=ARG[a].miembros.find(m=>!asignable(m,x));return "Type '"+e+"' is not assignable to type '"+x+"'.\nType '"+f+"' is not assignable to type '"+x+"'.";}
+    if(e==='{ nombre: string; }'&&x==='Tarea')return "Type '{ nombre: string; }' is missing the following properties from type 'Tarea': id, titulo, hecha";
+    if(e==='{ nombre: string; }'&&x===ID)return "Property 'id' is missing in type '{ nombre: string; }' but required in type '{ id: number; }'.";
+    return "Type '"+e+"' is not assignable to type '"+x+"'.";
+  }
+  function analizar(fn,a,targ,uso){
+    const diags=[],e=ARG[a].elem;
+    const llamada='const r = '+fn+(targ?'<'+targ+'>':'')+'('+a+(fn==='porId'?', 2':'')+');';
+    const colArg=12+fn.length+(targ?targ.length+2:0),colTarg=12+fn.length;
+    let T=null,fuente='',ret;
+    const argMal=x=>diags.push({linea:15,col:colArg,codigo:'TS2345',msg:"Argument of type '"+arr(a)+"' is not assignable to parameter of type 'readonly "+x+"[]'.\n"+motivo(a,x)});
+    if(fn==='primeroSinTipo'){
+      if(targ)diags.push({linea:15,col:colTarg,codigo:'TS2558',msg:'Expected 0 type arguments, but got 1.'});
+      ret={any:true,texto:'any'};
+    }else if(fn==='envolver'){
+      T=arr(a);fuente='inferido del argumento';ret={api:true,texto:'RespuestaApi<'+T+'>'};
+    }else{
+      if(targ){
+        T=targ;fuente='explícito';
+        if(fn==='porId'&&targ==='number')diags.push({linea:15,col:colTarg,codigo:'TS2344',msg:"Type 'number' does not satisfy the constraint '{ id: number; }'."});
+        else if(!asignable(e,targ))argMal(targ);
+      }else if(fn==='porId'&&!asignable(e,ID)){
+        T=ID;fuente='la restricción (no se pudo inferir)';argMal(ID);
+      }else{T=e;fuente='inferido del argumento';}
+      ret={base:T,texto:T+' | undefined'};
+    }
+    // El uso del resultado.
+    const p=uso==='opc'?'titulo':uso,col=uso==='opc'?4:3;
+    if(!ret.any){
+      if(ret.api){if(p!=='data')diags.push({linea:17,col,codigo:'TS2339',msg:"Property '"+p+"' does not exist on type '"+ret.texto+"'."});}
+      else{
+        if(uso!=='opc')diags.push({linea:17,col:1,codigo:'TS18048',msg:"'r' is possibly 'undefined'."});
+        const b=ret.base,props=PROPS[b]||[];
+        if(!props.includes(p)){
+          if(p==='titlo'&&props.includes('titulo'))diags.push({linea:17,col,codigo:'TS2551',msg:"Property 'titlo' does not exist on type '"+b+"'. Did you mean 'titulo'?"});
+          else if(b==='string | number')diags.push({linea:17,col,codigo:'TS2339',msg:"Property '"+p+"' does not exist on type 'string | number'.\nProperty '"+p+"' does not exist on type 'string'."});
+          else diags.push({linea:17,col,codigo:'TS2339',msg:"Property '"+p+"' does not exist on type '"+b+"'."});
+        }
+      }
+    }
+    return {llamada,usoTexto:USO[uso]+';',T,fuente,ret:ret.texto,diags};
+  }
+  return {DECL,ARG,FN,USO,arr,analizar};
+})();
+/*FIN-VERIFICADOR*/
+  let fn='primero',a='tareas',targ='',uso='titulo';
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  $('#t61-decl').innerHTML=V.DECL.map((l,i)=>'<span class="t61-com">'+String(i+1).padStart(2,' ')+'</span>  '+(i===0?'<span class="t61-com">'+esc(l)+'</span>':esc(l))).join('\n');
+  function botones(cont,items,actual,alElegir){
+    cont.textContent='';
+    items.forEach(([k,txt,ok])=>{
+      const b=document.createElement('button');b.type='button';b.textContent=txt;
+      b.setAttribute('aria-pressed',k===actual?'true':'false');if(ok===false)b.disabled=true;
+      b.addEventListener('click',()=>alElegir(k));cont.appendChild(b);
+    });
+  }
+  function pintar(){
+    const ts=V.FN[fn].targs;if(!ts.includes(targ))targ='';
+    botones($('#t61-fn'),Object.keys(V.FN).map(k=>[k,k]),fn,k=>{fn=k;pintar();});
+    botones($('#t61-arg'),Object.keys(V.ARG).map(k=>[k,k+': '+V.arr(k)]),a,k=>{a=k;pintar();});
+    botones($('#t61-targ'),[['','sin <…> (inferir)'],['Tarea','<Tarea>'],['number','<number>']].map(([k,t])=>[k,t,ts.includes(k)]),targ,k=>{targ=k;pintar();});
+    botones($('#t61-uso'),Object.keys(V.USO).map(k=>[k,V.USO[k]]),uso,k=>{uso=k;pintar();});
+    const r=V.analizar(fn,a,targ,uso);
+    const porLinea=n=>r.diags.filter(d=>d.linea===n).map(d=>d.codigo);
+    const marca=n=>{const c=porLinea(n);return c.length?'<span class="t61-mal">  ✖ '+c.join(', ')+'</span>':'<span class="t61-ok">  ✔</span>';};
+    $('#t61-cod').innerHTML=
+      '<span class="t61-com">15</span>  '+esc(r.llamada)+marca(15)+'\n'+
+      '<span class="t61-com">16</span>  <span class="t61-com">// r: '+esc(r.ret)+'</span>\n'+
+      '<span class="t61-com">17</span>  '+esc(r.usoTexto)+marca(17);
+    $('#t61-err').textContent=r.diags.length?r.diags.map(d=>'genericos.ts('+d.linea+','+d.col+'): error '+d.codigo+': '+d.msg.replace(/\n/g,'\n  ')).join('\n'):'tsc no encuentra errores.';
+    $('#t61-err').classList.toggle('t61-limpio',!r.diags.length);
+    $('#t61-farg').textContent=a+': '+V.arr(a);
+    $('#t61-ft').textContent=r.T===null?'(no hay T)':'T = '+r.T;
+    $('#t61-tfuente').textContent=r.T===null?'Sin parámetro de tipo':'T, '+r.fuente;
+    $('#t61-ct').classList.toggle('t61-any',fn==='primeroSinTipo');
+    $('#t61-fret').textContent=r.ret;
+    let t='';
+    if(fn==='primeroSinTipo')t='Sin genéricos, lo que sale es any: el compilador deja de mirar. '+(uso==='titlo'?'Por eso r.titlo, con la letra que falta, pasa sin aviso y en ejecución da undefined.':'Cualquier uso pasa, el correcto y el equivocado.')+(targ?' Y como la función no tiene parámetros de tipo, no acepta <Tarea>: TS2558.':'');
+    else if(fn==='envolver')t='T se infiere del argumento entero ('+r.T+') y viaja hasta el sobre: el resultado es '+r.ret+'. Por eso r.data tiene el tipo exacto de lo que entró.';
+    else if(r.fuente==='explícito')t='Con <'+targ+'> eliges T a mano y el compilador comprueba que el argumento encaje con ese T, en lugar de deducirlo.'+(r.diags.some(d=>d.linea===15)?' Aquí no encaja: mira el mensaje de la línea 15.':'');
+    else if(r.fuente.startsWith('la restricción'))t='Los elementos de '+a+' no tienen id: no cumplen T extends { id: number }. tsc rechaza el argumento y, para seguir revisando, toma T como la propia restricción.';
+    else t='T se infiere del argumento: entra '+V.arr(a)+', así que T es '+r.T+' y sale '+r.ret+'. La misma función, otro tipo, sin perder información.';
+    if(fn!=='primeroSinTipo'&&fn!=='envolver'&&uso==='opc'&&!r.diags.some(d=>d.linea===17))t+=' Con r?.titulo atiendes el caso de la lista vacía y el error desaparece.';
+    $('#t61-out').textContent=t;
+  }
+  pintar();
+})();
+</script>
+</body>
+</html>

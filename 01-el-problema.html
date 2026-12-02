@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>El problema · TypeScript · TypeScript</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Por qué JavaScript necesitó tipos, cómo funciona el sistema de tipos de TypeScript y cómo ganó en el frontend y en el backend, con laboratorios donde el compilador responde mientras escribes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="el-problema">
+<header class="topbar"><a class="brand" href="index.html">Type<b>Script</b></a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 01 DE 12</span><h1>El problema de JavaScript a gran escala</h1><p class="lede">JavaScript no revisa nada antes de ejecutar: un nombre mal escrito, un número que llega como texto o una tarea que no existe se descubren cuando el programa ya está en manos de alguien. Este capítulo muestra esos errores en la lista de tareas, por qué son los más comunes de la web, por qué un cambio de nombre en un proyecto grande da miedo y qué promete (y qué no) un sistema de tipos.</p></header>
+<section><h2>Errores que solo aparecen en producción</h2><div class="prose"><p>Este curso cuenta cómo TypeScript le puso tipos a JavaScript con un solo ejemplo: <b>la lista de tareas</b>. Es la misma de <a href="https://aaramirez.github.io/aplicaciones-web/temario.html" target="_blank" rel="noopener">Aplicaciones web</a>: una tarea tiene un <code>id</code> (un número), un <code>titulo</code> (un texto) y un campo <code>hecha</code> (verdadero o falso). Las tres tareas iniciales son siempre las mismas, en este orden: 1 «Comprar pan» (pendiente), 2 «Pagar la luz» (hecha) y 3 «Llamar a la abuela» (pendiente). La que tú agregas en los ejemplos es «Regar las plantas». Lo que cambia de un capítulo a otro no es la lista, sino <b>cuánto sabe el compilador de ella</b>: en este capítulo, nada; en el capítulo 5, que una petición puede estar cargando, haber terminado bien o haber fallado; en el 12, que el cliente y el servidor hablan con el mismo contrato.</p><p>Empieza por lo que pasa sin tipos. Este es un programa de Node de veinte líneas que lee las tareas de un archivo JSON, cuenta las pendientes y muestra en mayúsculas el título de la tarea que pides por la línea de comandos:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import { readFileSync } from 'node:fs';</span>
+<span class="ln"></span>
+<span class="ln">const tareas = JSON.parse(readFileSync(new URL('../datos/tareas.json', import.meta.url), 'utf8'));</span>
+<span class="ln"></span>
+<span class="ln">function buscar(id) {</span>
+<span class="ln">  return tareas.find((t) =&gt; t.id === id);</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">function pendientes() {</span>
+<span class="ln">  return tareas.filter((t) =&gt; !t.hecho);</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">function titular(id) {</span>
+<span class="ln">  const tarea = buscar(id);</span>
+<span class="ln">  return tarea.titulo.toUpperCase();</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">console.log('Pendientes:', pendientes().length);</span>
+<span class="ln">console.log('Tarea pedida:', titular(process.argv[2]));</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Léelo con calma. Tiene tres errores, y ningún editor de JavaScript los marca: el archivo es JavaScript válido, se carga sin quejas y empieza a ejecutarse. Si quieres buscarlos antes de seguir leyendo, el primer laboratorio te deja hacerlo.</p></div><div class="lab" id="01-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Encuentra el error que el editor no marca en JavaScript y que TypeScript marca al instante</h3></div><p class="hint">El mismo programa en dos modos. En el modo JavaScript, elige el argumento y ejecútalo: mira qué imprime y dónde se cae. Después pasa al modo TypeScript y mira qué subraya el compilador antes de ejecutar nada. Activa las correcciones una por una y mira cómo cambian la salida y la lista de errores.</p><style>
+[id="01-lab-1"] .readout.texto{display:block;line-height:1.55}
+[id="01-lab-1"] pre,[id="01-lab-1"] code{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+[id="01-lab-1"] .t1l1-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:6px}
+[id="01-lab-1"] .t1l1-cods{display:grid;gap:4px}
+[id="01-lab-1"] .t1l1-cods label{display:flex;gap:8px;align-items:flex-start;font:500 .86rem var(--f-body)}
+[id="01-lab-1"] .t1l1-cods code{font-size:.8rem}
+[id="01-lab-1"] .t1l1-arch{font:600 .8rem var(--f-mono);font-variant-ligatures:none;color:var(--muted);margin-bottom:4px}
+[id="01-lab-1"] .t1l1-cod{font:500 .78rem/1.5 var(--f-mono);font-variant-ligatures:none;background:var(--paper);border-radius:8px;padding:8px 0;overflow-x:auto;margin:0}
+[id="01-lab-1"] .t1l1-ln{display:block;white-space:pre;padding:0 10px 0 0}
+[id="01-lab-1"] .t1l1-ln.cambio{background:var(--good-soft)}
+[id="01-lab-1"] .t1l1-ln.malo{background:var(--warm-soft)}
+[id="01-lab-1"] .t1l1-n{display:inline-block;width:2.6em;text-align:right;padding-right:10px;color:var(--muted);user-select:none}
+[id="01-lab-1"] .t1l1-tipo{color:var(--c-tra);font-weight:600}
+[id="01-lab-1"] .t1l1-sq{text-decoration:underline wavy var(--warm);text-decoration-thickness:1.5px;text-underline-offset:3px}
+[id="01-lab-1"] .t1l1-term{font:500 .78rem/1.5 var(--f-mono);font-variant-ligatures:none;background:var(--ink);color:var(--paper);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:pre;margin:0;min-height:3.2em}
+[id="01-lab-1"] .t1l1-term .err{color:var(--warm-soft)}
+[id="01-lab-1"] .t1l1-diag{font:500 .78rem/1.5 var(--f-mono);font-variant-ligatures:none;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;gap:4px;overflow-x:auto}
+[id="01-lab-1"] .t1l1-diag div{white-space:pre}
+[id="01-lab-1"] .t1l1-diag .cero{color:var(--muted);font-family:var(--f-body);white-space:normal}
+[id="01-lab-1"] .t1l1-diag .cod{color:var(--warm);font-weight:700}
+</style>
+<div class="btns" role="group" aria-label="Lenguaje del archivo">
+  <button type="button" id="t1l1-js" aria-pressed="true">JavaScript: tareas.js</button>
+  <button type="button" id="t1l1-ts" aria-pressed="false">TypeScript: tareas-error.ts</button>
+</div>
+<div class="opciones">
+  <label>Argumento al ejecutar
+    <select id="t1l1-arg"><option value="3">node … 3</option><option value="4">node … 4 (no existe)</option><option value="">node … (sin argumento)</option></select></label>
+</div>
+<div>
+  <span class="t1l1-rot">Correcciones</span>
+  <div class="t1l1-cods">
+    <label><input type="checkbox" id="t1l1-fa"> <span>Leer <code>t.hecha</code> en lugar de <code>t.hecho</code></span></label>
+    <label><input type="checkbox" id="t1l1-fb"> <span>Convertir el argumento a número: <code>Number(process.argv[2] ?? '1')</code></span></label>
+    <label><input type="checkbox" id="t1l1-fc"> <span>Revisar si la tarea existe antes de leer su título</span></label>
+  </div>
+</div>
+<div>
+  <div class="t1l1-arch" id="t1l1-arch"></div>
+  <pre class="t1l1-cod" id="t1l1-cod" tabindex="0" aria-label="Código del programa"></pre>
+</div>
+<div>
+  <span class="t1l1-rot" id="t1l1-drot">Problemas que marca el editor</span>
+  <div class="t1l1-diag" id="t1l1-diag" aria-live="polite"></div>
+</div>
+<div class="btns"><button type="button" id="t1l1-run" class="primary">Ejecutar con node</button><button type="button" id="t1l1-rst">Volver al programa con los tres errores</button></div>
+<div>
+  <span class="t1l1-rot">Terminal</span>
+  <pre class="t1l1-term" id="t1l1-term" aria-live="polite"></pre>
+</div>
+<div class="readout texto" id="t1l1-out" aria-live="polite"></div>
+<p class="hint">Verificador simplificado de este laboratorio: conoce el tipo <code>Tarea</code>, el tipo de <code>process.argv[2]</code> y el de <code>find</code>, y da los mismos códigos y mensajes que <code>tsc</code> 7.0.2 en estos casos. El de verdad es <code>tsc</code>. Con las tres correcciones, el programa equivale a <code>cap01-el-problema/tareas.ts</code> del proyecto del curso.</p></div><div class="prose"><p>Al ejecutarlo con <code>node tareas.js 3</code> pasa esto:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">Pendientes: 3</span>
+<span class="ln">TypeError: Cannot read properties of undefined (reading 'titulo')</span>
+<span class="ln">    at titular (tareas.js:18:16)</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Hay dos fallas a la vista y una escondida. La escondida es la primera línea: dice que hay tres tareas pendientes, pero «Pagar la luz» está hecha, así que son dos. El programa no se cayó: dio un número equivocado con toda tranquilidad. El campo se llama <code>hecha</code> y el código lee <code>t.hecho</code>; en JavaScript, leer una propiedad que no existe no es un error, devuelve <code>undefined</code>, y <code>!undefined</code> es <code>true</code>. Todas las tareas parecen pendientes.</p><p>La segunda falla sí detiene el programa. El <code>3</code> que escribiste en la terminal llega a <code>process.argv[2]</code> como el <b>texto</b> <code>'3'</code>, no como el número <code>3</code>. La comparación estricta <code>t.id === id</code> compara un número con un texto y da <code>false</code> para las tres tareas, así que <code>find</code> no encuentra nada y devuelve <code>undefined</code>. La línea siguiente le pide a <code>undefined</code> su <code>titulo</code>, y ahí JavaScript sí protesta. El tercer error está en la misma línea: aunque el <code>id</code> llegara bien, pedir la tarea 4, que no existe, terminaría igual, porque nadie revisa si <code>buscar</code> encontró algo.</p></div><div class="analogia"><b>Imagínalo así</b><p>Un formulario en papel no se queja mientras lo llenas: puedes escribir tu fecha de nacimiento en la casilla del teléfono y nadie te detiene. El error aparece semanas después, cuando alguien de la oficina intenta llamarte. Un formulario en línea con campos validados te avisa en el momento, con el bolígrafo todavía en la mano. JavaScript es el formulario en papel: acepta cualquier cosa en cualquier casilla y el problema lo descubre quien usa los datos, mucho más tarde.</p></div><div class="prose"><p>JavaScript es un lenguaje de <b>tipado dinámico</b> (<i>dynamic typing</i>): los valores tienen tipo (<code>3</code> es un número, <code>'3'</code> es un texto), pero las variables y los parámetros no. <code>id</code> puede recibir un número, un texto o nada, y el lenguaje solo mira qué hay dentro en el momento exacto en que lo usa. Por eso todos los errores de arriba esperan a que el programa pase por la línea que los tiene. En un programa de veinte líneas que corres tú mismo, eso son segundos. En una aplicación con cientos de miles de líneas, la línea con el error puede estar en una pantalla que se abre una vez al mes, en una rama de un <code>if</code> que solo se toma con cierto cliente, o en el código que maneja un error de la red. Esas líneas no las recorre nadie hasta que un usuario las recorre por primera vez: en <b>producción</b> (<i>production</i>), el sistema que usan las personas de verdad.</p></div><figure class="fig fig-flujo" id="01-diagrama-1"><div class="lienzo"><svg viewBox="0 0 860 400" style="min-width:680px" role="img" aria-label="Cuándo aparece cada error. Cinco etapas de izquierda a derecha: escribir en el editor, revisar antes de ejecutar, pruebas, publicar y producción. En la fila de JavaScript, los tres errores de la lista de tareas atraviesan el editor y la revisión sin ser vistos; las pruebas atrapan solo el que pasa por una línea probada y los otros dos llegan a producción, donde los descubre un usuario. En la fila de TypeScript, el compilador detiene los tres en la etapa de revisión, con archivo y línea, antes de ejecutar nada.">
+<defs>
+<marker id="t1d1-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<g class="t t-xs t-b t-m" text-anchor="middle">
+<text x="190" y="24">① EDITOR</text><text x="330" y="24">② REVISIÓN</text><text x="470" y="24">③ PRUEBAS</text><text x="610" y="24">④ PUBLICAR</text><text x="760" y="24">⑤ PRODUCCIÓN</text>
+</g>
+<g class="t t-s t-m" text-anchor="middle">
+<text x="190" y="40">escribes el código</text><text x="330" y="40">antes de ejecutar</text><text x="470" y="40">corre lo que se prueba</text><text x="610" y="40">se instala</text><text x="760" y="40">lo usan las personas</text>
+</g>
+<path d="M120 52H840" class="ln" marker-end="url(#t1d1-fl)"/>
+
+<rect x="20" y="70" width="820" height="140" rx="12" class="c-fis" style="fill-opacity:.35"/>
+<text x="34" y="96" class="t t-b k-fis">JavaScript</text>
+<text x="34" y="114" class="t t-s t-m">tareas.js</text>
+<rect x="130" y="80" width="120" height="120" rx="10" class="caja"/><rect x="270" y="80" width="120" height="120" rx="10" class="caja"/><rect x="410" y="80" width="120" height="120" rx="10" class="caja"/><rect x="550" y="80" width="120" height="120" rx="10" class="caja"/><rect x="690" y="80" width="140" height="120" rx="10" class="caja"/>
+<text x="190" y="100" class="t t-s t-m" text-anchor="middle">no marca nada</text>
+<text x="330" y="100" class="t t-s t-m" text-anchor="middle">no hay tipos</text>
+<text x="470" y="100" class="t t-s t-m" text-anchor="middle">si hay una prueba</text>
+<text x="760" y="100" class="t t-s t-m" text-anchor="middle">aparecen aquí</text>
+<path d="M150 124H448" class="ln s-warm" style="stroke-width:2"/><path d="M150 150H800" class="ln s-warm" style="stroke-width:2"/><path d="M150 176H800" class="ln s-warm" style="stroke-width:2"/>
+<g class="t t-s t-b t-mono k-warm">
+<text x="152" y="119">t.hecho</text><text x="152" y="145">id como texto</text><text x="152" y="171">tarea sin revisar</text>
+</g>
+<circle cx="452" cy="124" r="7" class="c-enl"/><text x="466" y="128" class="t t-s">atrapado</text>
+<circle cx="806" cy="150" r="7" style="fill:var(--warm)"/><circle cx="806" cy="176" r="7" style="fill:var(--warm)"/>
+<text x="760" y="194" class="t t-s t-b k-warm" text-anchor="middle">un usuario los ve</text>
+
+<rect x="20" y="230" width="820" height="140" rx="12" class="c-red" style="fill-opacity:.35"/>
+<text x="34" y="256" class="t t-b k-red">TypeScript</text>
+<text x="34" y="274" class="t t-s t-m">tareas.ts</text>
+<rect x="130" y="240" width="120" height="120" rx="10" class="caja"/><rect x="270" y="240" width="120" height="120" rx="10" class="c-tra"/><rect x="410" y="240" width="120" height="120" rx="10" class="caja"/><rect x="550" y="240" width="120" height="120" rx="10" class="caja"/><rect x="690" y="240" width="140" height="120" rx="10" class="caja"/>
+<text x="190" y="260" class="t t-s t-m" text-anchor="middle">subraya al escribir</text>
+<text x="330" y="260" class="t t-s t-b k-tra" text-anchor="middle">tsc revisa todo</text>
+<text x="470" y="260" class="t t-s t-m" text-anchor="middle">prueban la lógica</text>
+<text x="760" y="260" class="t t-s t-m" text-anchor="middle">sin esos tres</text>
+<path d="M150 284H318" class="ln s-warm" style="stroke-width:2"/><path d="M150 310H318" class="ln s-warm" style="stroke-width:2"/><path d="M150 336H318" class="ln s-warm" style="stroke-width:2"/>
+<g class="t t-s t-b t-mono k-warm">
+<text x="152" y="279">t.hecho</text><text x="152" y="305">id como texto</text><text x="152" y="331">tarea sin revisar</text>
+</g>
+<g class="t t-s t-b t-mono k-tra">
+<text x="326" y="288">TS2551</text><text x="326" y="314">TS2345</text><text x="326" y="340">TS18048</text>
+</g>
+<text x="20" y="392" class="t t-s t-m">Ámbar: el recorrido sin tipos. Azul: con tipos. Cada línea es uno de los tres errores del programa del capítulo; termina donde alguien lo descubre.</text>
+</svg></div><figcaption><b>Cuándo aparece cada error.</b> El recorrido de un cambio de izquierda a derecha: lo escribes en el editor, lo revisa una herramienta antes de ejecutar, corren las pruebas, se publica y lo usan las personas. Arriba, la versión JavaScript de la lista: los tres errores atraviesan el editor y la revisión sin ser vistos; las pruebas atrapan solo los que pasan por una línea probada, y los demás llegan a producción, donde los descubre un usuario. Abajo, la versión con tipos: el compilador los detiene en la segunda etapa, con el archivo y la línea, antes de ejecutar nada. Cuanto más a la derecha aparece un error, más gente lo sufre y más cuesta encontrar su causa.</figcaption></figure><div class="prose"><p>Los equipos que trabajan en JavaScript tienen defensas contra esto, y son buenas: <b>pruebas automáticas</b> (<i>automated tests</i>) que ejecutan cada función con datos de ejemplo, revisión del código entre colegas y herramientas de monitoreo que avisan cuando algo falla en producción. Pero las tres comparten un límite: solo ven lo que se ejecuta. Una prueba descubre el <code>t.hecho</code> si alguien escribió una prueba que cuente las pendientes y compare el resultado con 2; si la prueba solo revisa que la función devuelva una lista, el error pasa. El monitoreo lo descubre cuando ya le pasó a alguien.</p><p>Lo que falta es otra clase de revisión, una que lea el programa sin ejecutarlo y razone sobre <b>todos</b> los caminos a la vez. Eso es el <b>análisis estático</b> (<i>static analysis</i>), y un <b>sistema de tipos</b> (<i>type system</i>) es la forma más extendida de hacerlo: un conjunto de reglas sobre qué clase de valor puede ir en cada lugar, que una herramienta revisa en todo el código antes de ejecutarlo. Esa herramienta, en TypeScript, es el compilador <code>tsc</code>.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Ejecuta el programa con errores y pídele a <code>tsc</code> que lo revise</h3></div><p>Vas a bajar el proyecto de ejemplo del curso, instalar el compilador de TypeScript (la única vez que el curso usa <code>npm install</code>, porque el compilador es el tema) y comparar lo que dice Node al ejecutar la versión JavaScript con lo que dice <code>tsc</code> sin ejecutar nada. Necesitas Node 22.18 o más nuevo (mira tu versión con <code>node --version</code>).</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>cd $HOME</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl.exe -L -o tareas-ts.zip https://aaramirez.github.io/typescript/tareas-ts.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>Expand-Archive tareas-ts.zip -DestinationPath .</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd tareas-ts</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm install</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap01-el-problema/tareas.js 3</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap01-el-problema/tsconfig.error.json</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap01-el-problema/tareas.ts 3</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd ~</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -L -o tareas-ts.zip https://aaramirez.github.io/typescript/tareas-ts.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>unzip tareas-ts.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd tareas-ts</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm install</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap01-el-problema/tareas.js 3</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap01-el-problema/tsconfig.error.json</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap01-el-problema/tareas.ts 3</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Mira la salida de <code>tareas.js</code>: la primera línea y el error que sigue.</span></li><li><span>Abre <code>cap01-el-problema/tareas-error.ts</code> en tu editor y compáralo con <code>tareas.js</code>: solo cambian un <code>interface Tarea</code> y tres anotaciones (<code>: Tarea[]</code> y dos <code>: number</code>).</span></li><li><span>Mira la salida de <code>tsc</code>: cuántos errores, en qué líneas y con qué códigos.</span></li><li><span>Corre la versión corregida, <code>tareas.ts</code>, con <code>3</code> y después con <code>4</code>.</span></li></ol><p><b>Qué observar:</b> la versión JavaScript imprime <code>Pendientes: 3</code> antes de caerse con <code>TypeError: Cannot read properties of undefined (reading 'titulo')</code>. <code>tsc</code> encuentra los tres errores sin ejecutar una sola línea, cada uno con su archivo, su línea y su columna: <code>TS2551</code> (la propiedad <code>hecho</code> no existe y te sugiere <code>hecha</code>), <code>TS18048</code> (<code>tarea</code> puede ser <code>undefined</code>) y <code>TS2345</code> (un <code>string | undefined</code> no puede ir donde se espera un <code>number</code>). La versión corregida imprime <code>Pendientes: 2</code> y <code>LLAMAR A LA ABUELA</code>, y con <code>4</code> responde <code>(no hay tarea 4)</code> en lugar de caerse. Fíjate en que Node ejecutó un archivo <code>.ts</code> directamente: quita los tipos al cargarlo y no los revisa. Revisar es trabajo de <code>tsc</code>.</p></div></section>
+<section><h2><code>undefined is not a function</code>: los errores de tipo más comunes</h2><div class="prose"><p>Durante años, el mensaje de error más famoso de la web fue <code>undefined is not a function</code>, el que daban las versiones viejas de Chrome y de Node cuando el código llamaba a algo que no era una función. Hoy los motores son más claros y dicen qué expresión falló, pero el fondo es el mismo. Si escribes <code>tareas.fitler(...)</code> en lugar de <code>filter</code>, Node 24 responde:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">TypeError: tareas.fitler is not a function</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Un <b>error de tipo</b> (<i>type error</i>) es usar un valor como si fuera de una clase que no es: llamar a algo que no es una función, leer una propiedad de algo que no es un objeto, hacer aritmética con algo que no es un número. JavaScript los reporta con la excepción <code>TypeError</code>, y son, con mucha diferencia, los más frecuentes. Rollbar, una empresa que vende monitoreo de errores, publicó la lista de los diez más comunes en más de mil proyectos que vigila, y ocho de los diez son <code>TypeError</code>; el primero de la lista es «Cannot read property», el mismo de nuestra lista de tareas.</p></div><figure class="fig fig-esquema" id="01-diagrama-2"><div class="lienzo"><svg viewBox="0 0 860 360" style="min-width:720px" role="img" aria-label="Las cuatro familias de errores de tipo en la lista de tareas, en cuatro columnas. Primera, leer de algo que no existe: const t = tareas[5] y después t.titulo; Node responde Cannot read properties of undefined y tsc responde TS18048. Segunda, llamar a algo que no es función: tareas.fitler; Node responde is not a function y tsc responde TS2551 con la sugerencia filter. Tercera, un nombre mal escrito: t.hecho; Node no da ningún error, solo un undefined silencioso, y tsc responde TS2551 con la sugerencia hecha. Cuarta, mezclar texto y número: '3' === 3; Node devuelve false sin quejarse y tsc responde TS2345 al pasar un texto donde va un número.">
+<g class="t t-xs t-b t-m"><text x="20" y="96">EL CÓDIGO</text><text x="20" y="166">AL EJECUTAR (NODE)</text><text x="20" y="270">ANTES DE EJECUTAR (TSC)</text></g>
+
+<rect x="20" y="14" width="200" height="56" rx="10" class="caja"/>
+<text x="120" y="38" class="t t-b" text-anchor="middle">① Leer de algo</text><text x="120" y="56" class="t t-b" text-anchor="middle">que no existe</text>
+<rect x="20" y="104" width="200" height="40" rx="8" class="c-fis"/><text x="120" y="121" class="t t-s t-mono t-b" text-anchor="middle">const t = tareas[5];</text><text x="120" y="137" class="t t-s t-mono t-b" text-anchor="middle">t.titulo</text>
+<rect x="20" y="174" width="200" height="74" rx="8" class="caja" style="stroke:var(--warm)"/>
+<text x="30" y="194" class="t t-s t-mono k-warm">TypeError: Cannot read</text><text x="30" y="210" class="t t-s t-mono k-warm">properties of undefined</text><text x="30" y="226" class="t t-s t-mono k-warm">(reading 'titulo')</text>
+<rect x="20" y="278" width="200" height="56" rx="8" class="c-tra"/>
+<text x="30" y="298" class="t t-s t-mono t-b k-tra">TS18048</text><text x="30" y="316" class="t t-s">'t' is possibly 'undefined'.</text>
+
+<rect x="232" y="14" width="200" height="56" rx="10" class="caja"/>
+<text x="332" y="38" class="t t-b" text-anchor="middle">② Llamar a algo que</text><text x="332" y="56" class="t t-b" text-anchor="middle">no es una función</text>
+<rect x="232" y="104" width="200" height="40" rx="8" class="c-fis"/><text x="332" y="129" class="t t-s t-mono t-b" text-anchor="middle">tareas.fitler(…)</text>
+<rect x="232" y="174" width="200" height="74" rx="8" class="caja" style="stroke:var(--warm)"/>
+<text x="242" y="194" class="t t-s t-mono k-warm">TypeError:</text><text x="242" y="210" class="t t-s t-mono k-warm">tareas.fitler is not</text><text x="242" y="226" class="t t-s t-mono k-warm">a function</text>
+<rect x="232" y="278" width="200" height="56" rx="8" class="c-tra"/>
+<text x="242" y="298" class="t t-s t-mono t-b k-tra">TS2551</text><text x="242" y="316" class="t t-s">… Did you mean 'filter'?</text>
+
+<rect x="444" y="14" width="200" height="56" rx="10" class="caja"/>
+<text x="544" y="38" class="t t-b" text-anchor="middle">③ Un nombre</text><text x="544" y="56" class="t t-b" text-anchor="middle">mal escrito</text>
+<rect x="444" y="104" width="200" height="40" rx="8" class="c-fis"/><text x="544" y="129" class="t t-s t-mono t-b" text-anchor="middle">!t.hecho</text>
+<rect x="444" y="174" width="200" height="74" rx="8" class="caja" style="stroke-dasharray:4 3"/>
+<text x="454" y="194" class="t t-s t-b">ningún error:</text><text x="454" y="210" class="t t-s t-mono">t.hecho → undefined</text><text x="454" y="226" class="t t-s">y el conteo sale mal</text>
+<rect x="444" y="278" width="200" height="56" rx="8" class="c-tra"/>
+<text x="454" y="298" class="t t-s t-mono t-b k-tra">TS2551</text><text x="454" y="316" class="t t-s">… Did you mean 'hecha'?</text>
+
+<rect x="656" y="14" width="200" height="56" rx="10" class="caja"/>
+<text x="756" y="38" class="t t-b" text-anchor="middle">④ Mezclar</text><text x="756" y="56" class="t t-b" text-anchor="middle">texto y número</text>
+<rect x="656" y="104" width="200" height="40" rx="8" class="c-fis"/><text x="756" y="129" class="t t-s t-mono t-b" text-anchor="middle">titular('3')</text>
+<rect x="656" y="174" width="200" height="74" rx="8" class="caja" style="stroke-dasharray:4 3"/>
+<text x="666" y="194" class="t t-s t-b">ningún error:</text><text x="666" y="210" class="t t-s t-mono">3 === '3' → false</text><text x="666" y="226" class="t t-s">y la tarea «no existe»</text>
+<rect x="656" y="278" width="200" height="56" rx="8" class="c-tra"/>
+<text x="666" y="298" class="t t-s t-mono t-b k-tra">TS2345</text><text x="666" y="316" class="t t-s">Argument of type 'string'…</text>
+<text x="20" y="354" class="t t-s t-m">Borde continuo: Node lanza una excepción. Borde punteado: no hay excepción, solo un resultado equivocado. Morado: lo que dice tsc sin ejecutar.</text>
+</svg></div><figcaption><b>Las cuatro familias de errores de tipo en la lista de tareas.</b> Cuatro columnas, cada una con una línea de código, el mensaje que da Node al ejecutarla y el que da <code>tsc</code> antes de ejecutarla. ① Leer de algo que no existe: <code>const t = tareas[5]</code> y después <code>t.titulo</code> da <code>Cannot read properties of undefined</code> y <code>tsc</code> responde <code>TS18048</code>. ② Llamar a algo que no es función: <code>tareas.fitler(...)</code> da <code>is not a function</code> y <code>tsc</code> responde <code>TS2551</code> con la sugerencia <code>filter</code>. ③ Un nombre mal escrito: <code>t.hecho</code> no da ningún error en JavaScript, solo un <code>undefined</code> silencioso, y <code>tsc</code> responde <code>TS2551</code>. ④ Mezclar texto y número: <code>'3' === 3</code> da <code>false</code> sin quejarse y <code>tsc</code> responde <code>TS2345</code> al pasar un texto donde va un número.</figcaption></figure><div class="prose"><p>Las familias de la figura comparten una causa: el programa supone algo sobre la forma de un valor que nadie comprueba. Vale la pena mirar cada una con la lista de tareas en la mano.</p><p><b>Leer de algo que no existe.</b> <code>tareas.find(...)</code> devuelve la tarea o <code>undefined</code> si no la encuentra; <code>tareas[5]</code> devuelve <code>undefined</code> porque no hay sexta tarea; un campo que el servidor no mandó vale <code>undefined</code>. Leer una propiedad de <code>undefined</code> o de <code>null</code> es el error número uno de la web. Tony Hoare, que inventó la referencia nula en 1965 para el lenguaje ALGOL W, la llamó en una conferencia de 2009 su «error de mil millones de dólares». JavaScript tiene dos versiones del mismo problema, <code>null</code> y <code>undefined</code>.</p><p><b>Llamar a algo que no es una función.</b> Un método mal escrito (<code>fitler</code>), un método que existe en otro tipo de objeto (<code>tarea.marcar()</code> cuando <code>marcar</code> está en otro lado) o una función opcional que nadie pasó. El mensaje aparece en la línea de la llamada, pero la causa suele estar lejos.</p><p><b>Un nombre mal escrito.</b> Es el más traicionero, porque no da ningún error: <code>t.hecho</code> es <code>undefined</code> y el programa sigue con un dato falso. JavaScript tiene una excepción para los nombres de variables (<code>ReferenceError: tituloo is not defined</code>), pero no para las propiedades de un objeto, que pueden existir o no.</p><p><b>Mezclar texto y número.</b> JavaScript convierte tipos por su cuenta cuando los operadores lo piden, lo que se llama <b>coerción de tipos</b> (<i>type coercion</i>). Las reglas son precisas pero sorprendentes, y es fácil perderlas de vista:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">'10' + 1      // '101'  (el + con un texto concatena)</span>
+<span class="ln">'10' - 1      // 9      (el - siempre convierte a número)</span>
+<span class="ln">'3' == 3      // true   (la igualdad débil convierte)</span>
+<span class="ln">'3' === 3     // false  (la estricta no: tipos distintos)</span>
+<span class="ln">[1, 2] + [3]  // '1,23' (los arreglos se vuelven texto)</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Todo lo que viene de afuera del programa llega como texto: los argumentos de la línea de comandos, los campos de un formulario, los parámetros de una URL, las variables de entorno. Un <code>id</code> que viaja desde un formulario y se compara con <code>===</code> contra un número es uno de los errores más repetidos de la web. Cómo funcionan la coerción y la igualdad a fondo está en <a href="https://aaramirez.github.io/javascript/temario.html" target="_blank" rel="noopener">JavaScript</a>.</p></div><div class="analogia"><b>Imagínalo así</b><p>Las cuatro familias se parecen a los errores de una cocina de restaurante sin etiquetas. Buscar un frasco en un estante vacío (leer de algo que no existe). Pedirle al ayudante que «bata» la sal (tratar como acción algo que no lo es). Pedir «azucar» cuando el frasco dice «azúcar» y que nadie te avise que no hay ningún frasco con ese nombre (el nombre mal escrito). Echar sal creyendo que es azúcar porque los dos son blancos (el texto que parece número). Un sistema de tipos pone una etiqueta a cada frasco y un supervisor que la lee antes de que algo vaya a la olla.</p></div><div class="prose"><p>TypeScript atrapa las cuatro familias con la misma idea: describir la forma de los datos una vez y comprobarla en cada lugar donde se usan. La descripción de la tarea es esta:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">interface Tarea {</span>
+<span class="ln">  id: number;</span>
+<span class="ln">  titulo: string;</span>
+<span class="ln">  hecha: boolean;</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Con ella, <code>tsc</code> sabe que <code>t.hecho</code> no existe en una <code>Tarea</code>, que <code>find</code> sobre un <code>Tarea[]</code> devuelve <code>Tarea | undefined</code> (una tarea <b>o</b> nada, y hay que revisar cuál antes de usarla) y que un parámetro <code>id: number</code> no acepta lo que trae <code>process.argv[2]</code>, que es <code>string | undefined</code>. Esa barra vertical se lee «o» y es una <b>unión</b> (<i>union type</i>), que el capítulo 5 explica a fondo. Esta es la salida completa de <code>tsc</code> sobre el programa del principio:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">tareas-error.ts(18,34): error TS2551: Property 'hecho' does not exist on type 'Tarea'. Did you mean 'hecha'?</span>
+<span class="ln">tareas-error.ts(23,10): error TS18048: 'tarea' is possibly 'undefined'.</span>
+<span class="ln">tareas-error.ts(27,38): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'number'.</span>
+<span class="ln">  Type 'undefined' is not assignable to type 'number'.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Cada error trae el archivo, la línea y la columna entre paréntesis, un código (<code>TS2551</code>) que puedes buscar en internet y un mensaje en inglés. Fíjate en el primero: además de decir que <code>hecho</code> no existe, sugiere <code>hecha</code>. El compilador compara el nombre que escribiste con los que existen y propone el más parecido, igual que el corrector de un procesador de textos.</p></div><figure class="fig fig-flujo" id="01-diagrama-3"><div class="lienzo"><svg viewBox="0 0 860 420" style="min-width:700px" role="img" aria-label="El camino del texto '3' hasta el TypeError. La terminal ejecuta node tareas.js 3. Uno: el 3 entra a process.argv[2] como el texto '3'. Dos: titular('3') lo pasa a buscar. Tres: find compara 1, 2 y 3 con '3' y las tres comparaciones dan false. Cuatro: find devuelve undefined. Cinco: tarea.titulo le pide una propiedad a undefined y Node lanza el TypeError. A la derecha, los dos lugares donde tsc corta el camino sin ejecutar: en el paso dos con TS2345 y en el paso cinco con TS18048.">
+<defs>
+<marker id="t1d3-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-fis)"/></marker>
+<marker id="t1d3-tr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-tra)"/></marker>
+</defs>
+<rect x="20" y="16" width="260" height="44" rx="8" style="fill:var(--ink)"/>
+<text x="34" y="43" class="t t-s t-mono" style="fill:var(--paper)">node tareas.js 3</text>
+<text x="540" y="30" class="t t-xs t-b t-m">LO QUE DICE TSC ANTES</text>
+
+<g>
+<rect x="60" y="80" width="420" height="44" rx="8" class="c-fis"/><text x="74" y="99" class="t t-s t-b k-fis">①</text><text x="94" y="99" class="t t-s t-mono">process.argv[2]</text><text x="94" y="115" class="t t-s">vale el texto '3', no el número 3</text>
+<rect x="60" y="144" width="420" height="44" rx="8" class="c-fis"/><text x="74" y="163" class="t t-s t-b k-fis">②</text><text x="94" y="163" class="t t-s t-mono">titular('3') → buscar('3')</text><text x="94" y="179" class="t t-s">nadie revisa qué clase de valor llegó</text>
+<rect x="60" y="208" width="420" height="44" rx="8" class="c-fis"/><text x="74" y="227" class="t t-s t-b k-fis">③</text><text x="94" y="227" class="t t-s t-mono">1 === '3'   2 === '3'   3 === '3'</text><text x="94" y="243" class="t t-s">las tres comparaciones dan false</text>
+<rect x="60" y="272" width="420" height="44" rx="8" class="c-fis"/><text x="74" y="291" class="t t-s t-b k-fis">④</text><text x="94" y="291" class="t t-s t-mono">find(…) → undefined</text><text x="94" y="307" class="t t-s">no encontró nada, y no avisa</text>
+<rect x="60" y="336" width="420" height="44" rx="8" class="caja" style="stroke:var(--warm);stroke-width:2"/><text x="74" y="355" class="t t-s t-b k-warm">⑤</text><text x="94" y="355" class="t t-s t-mono">tarea.titulo</text><text x="94" y="371" class="t t-s t-mono k-warm">TypeError: Cannot read properties of undefined</text>
+</g>
+<path d="M150 60V78M270 124V142M270 188V206M270 252V270M270 316V334" class="ln s-fis" style="stroke-width:2;stroke:var(--c-fis)" marker-end="url(#t1d3-fl)"/>
+
+<path d="M482 166H536" class="ln" style="stroke:var(--c-tra);stroke-width:2" marker-start="url(#t1d3-tr)"/>
+<rect x="540" y="136" width="300" height="60" rx="8" class="c-tra"/>
+<text x="552" y="156" class="t t-s t-mono t-b k-tra">TS2345</text>
+<text x="552" y="172" class="t t-s">Argument of type 'string | undefined'</text>
+<text x="552" y="187" class="t t-s">is not assignable to … type 'number'.</text>
+<path d="M482 358H536" class="ln" style="stroke:var(--c-tra);stroke-width:2" marker-start="url(#t1d3-tr)"/>
+<rect x="540" y="328" width="300" height="60" rx="8" class="c-tra"/>
+<text x="552" y="348" class="t t-s t-mono t-b k-tra">TS18048</text>
+<text x="552" y="364" class="t t-s">'tarea' is possibly 'undefined'.</text>
+<text x="552" y="379" class="t t-s t-m">hay que revisar antes de usarla</text>
+<text x="540" y="240" class="t t-s t-m">Con tipos, el camino se corta en ②:</text>
+<text x="540" y="256" class="t t-s t-m">el programa ni siquiera compila, y ⑤</text>
+<text x="540" y="272" class="t t-s t-m">queda señalado para la tarea 4.</text>
+<text x="20" y="410" class="t t-s t-m">Ámbar: lo que pasa al ejecutar el JavaScript. Morado: los dos errores que tsc da sin ejecutar, con su código.</text>
+</svg></div><figcaption><b>El camino del <code>'3'</code> hasta el <code>TypeError</code>, y dónde lo corta <code>tsc</code>.</b> A la izquierda, la terminal con <code>node tareas.js 3</code>. ① El <code>3</code> entra a <code>process.argv[2]</code> como el texto <code>'3'</code>. ② <code>titular('3')</code> lo pasa a <code>buscar</code>. ③ <code>find</code> compara <code>1 === '3'</code>, <code>2 === '3'</code> y <code>3 === '3'</code>: las tres dan <code>false</code>. ④ <code>find</code> devuelve <code>undefined</code>. ⑤ <code>tarea.titulo</code> le pide una propiedad a <code>undefined</code> y Node lanza el <code>TypeError</code>. A la derecha, en otro color, los dos lugares donde <code>tsc</code> detiene el camino sin ejecutarlo: en ② con <code>TS2345</code> (un texto no puede ir donde se espera un número) y en ⑤ con <code>TS18048</code> (la tarea puede no existir).</figcaption></figure></section>
+<section><h2>Refactorizar con miedo en un proyecto grande</h2><div class="prose"><p>Los errores de la sección anterior aparecen al escribir código nuevo. Hay otra situación, más frecuente en un proyecto que ya tiene años, donde la falta de tipos se siente todavía más: <b>cambiar código que ya funciona</b>. Mejorar la estructura de un programa sin cambiar lo que hace se llama <b>refactorizar</b> (<i>refactoring</i>): renombrar algo para que se entienda mejor, partir una función larga, mover código de un archivo a otro. Cómo y cuándo refactorizar, como disciplina, está en <a href="https://aaramirez.github.io/desarrollo-de-aplicaciones/temario.html" target="_blank" rel="noopener">Ingeniería de software</a>. Aquí importa una sola pregunta: ¿cómo sabes que no rompiste nada?</p><p>Imagina que el equipo decide que <code>hecha</code> no es un buen nombre (en inglés el resto del código dice <code>completed</code>, o el área de producto llama «completadas» a las tareas) y quiere cambiarlo a <code>completada</code>. En un proyecto JavaScript, la herramienta disponible es <b>buscar y reemplazar</b>: busca el texto <code>hecha</code> en todos los archivos y lo cambia. El problema es que el texto <code>hecha</code> aparece en lugares que no tienen nada que ver con la propiedad de una tarea:</p><ul><li>en un comentario que dice «tacha la tarea si está hecha»;</li><li>en otro objeto del proyecto que también tiene un campo <code>hecha</code> (la copia de seguridad diaria, por ejemplo);</li><li>en el JSON que manda el servidor, que sigue llamando <code>hecha</code> al campo, porque el servidor es de otro equipo y no cambió.</li></ul><p>Y hay lugares donde la propiedad se usa sin que el texto aparezca entero, como <code>t['hech' + 'a']</code> o un nombre que llega en una variable. Buscar y reemplazar cambia de más y de menos al mismo tiempo, y no tiene forma de saber cuál es cuál: solo ve letras.</p></div><div class="analogia"><b>Imagínalo así</b><p>Una editorial decide que el protagonista de una saga, «Martín», ahora se llama «Tomás». Buscar y reemplazar en los diez libros cambia también a «San Martín», la plaza del pueblo, y a «Martínez», el vecino, y no toca las veces que otro personaje lo llama «Tincho». Lo que hace falta es alguien que sepa <b>quién</b> es cada «Martín» del texto, no solo cómo se escribe. En un programa, quien sabe eso es el compilador, porque conoce el tipo de cada valor.</p></div><div class="prose"><p>Con tipos, el mismo cambio tiene dos caminos mucho más seguros. El primero es dejar que el compilador haga la lista: cambias el nombre solo en la <code>interface Tarea</code>, corres <code>tsc</code> y te muestra cada lugar del proyecto que usaba la propiedad vieja, porque ahora es un error. Este es el resultado sobre un proyecto pequeño de cuatro archivos:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">filtros.ts(3,34): error TS2339: Property 'hecha' does not exist on type 'Tarea'.</span>
+<span class="ln">filtros.ts(6,18): error TS2353: Object literal may only specify known properties, and 'hecha' does not exist in type 'Tarea'.</span>
+<span class="ln">vista.ts(4,13): error TS2339: Property 'hecha' does not exist on type 'Tarea'.</span>
+<span class="ln">api.ts(3,76): error TS2353: Object literal may only specify known properties, and 'hecha' does not exist in type 'Tarea'.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Cuatro errores, cuatro lugares que corregir, y ninguno de ellos es el comentario, la copia de seguridad o el campo que manda el servidor: esos no son la propiedad <code>hecha</code> de una <code>Tarea</code>, y el compilador lo sabe.</p><p>El segundo camino es todavía más directo: <b>renombrar el símbolo</b> (<i>rename symbol</i>), la acción que los editores ofrecen con la tecla F2. El editor le pregunta al <b>servicio de lenguaje</b> (<i>language service</i>) de TypeScript (el mismo motor que usa <code>tsc</code>, corriendo en segundo plano) dónde se usa exactamente esa propiedad de ese tipo, y cambia esos lugares y ningún otro. Si en <code>api.ts</code> hay una línea que arma una tarea con lo que manda el servidor, <code>{ ..., hecha: d.hecha }</code>, F2 cambia la clave de la izquierda, que es de la <code>Tarea</code>, y deja la de la derecha, que es del JSON del servidor.</p></div><figure class="fig fig-comparacion" id="01-diagrama-4"><div class="lienzo"><svg viewBox="0 0 860 470" style="min-width:720px" role="img" aria-label="El mismo cambio de nombre, de hecha a completada, por texto y por símbolo, en un proyecto de cinco archivos con nueve apariciones del texto hecha. Buscar y reemplazar cambia las nueve: también el comentario, la lectura del campo que manda el servidor y las dos de la copia de seguridad; d.hecha pasa a d.completada, que no existe, y todas las tareas quedan pendientes sin ningún error. Renombrar el símbolo con F2 cambia solo las cinco que son la propiedad de Tarea y deja las otras cuatro: cero errores y la lista igual que antes.">
+<g class="t t-xs t-b t-m"><text x="20" y="40">ARCHIVO</text><text x="130" y="40">DÓNDE APARECE</text><text x="370" y="40">QUÉ ES</text></g>
+<text x="610" y="30" class="t t-s t-b k-fis" text-anchor="middle">Buscar y reemplazar</text><text x="610" y="46" class="t t-s t-m" text-anchor="middle">solo ve letras</text>
+<text x="770" y="30" class="t t-s t-b k-red" text-anchor="middle">Renombrar símbolo (F2)</text><text x="770" y="46" class="t t-s t-m" text-anchor="middle">sabe de qué tipo es cada uno</text>
+<rect x="530" y="56" width="160" height="284" rx="10" class="c-fis" style="fill-opacity:.4"/>
+<rect x="700" y="56" width="140" height="284" rx="10" class="c-red" style="fill-opacity:.4"/>
+<path d="M20 89H520" class="ln" style="stroke:var(--line)"/>
+<text x="20" y="78" class="t t-s t-mono t-m">tarea.ts</text>
+<text x="130" y="78" class="t t-s t-mono">hecha: boolean</text>
+<text x="370" y="78" class="t t-s">propiedad de Tarea</text>
+<text x="610" y="78" class="t t-s t-b" text-anchor="middle">cambia ✓</text>
+<text x="770" y="78" class="t t-s t-b" text-anchor="middle">cambia ✓</text>
+<path d="M20 119H520" class="ln" style="stroke:var(--line)"/>
+<text x="20" y="108" class="t t-s t-mono t-m">filtros.ts</text>
+<text x="130" y="108" class="t t-s t-mono">!t.hecha</text>
+<text x="370" y="108" class="t t-s">propiedad de Tarea</text>
+<text x="610" y="108" class="t t-s t-b" text-anchor="middle">cambia ✓</text>
+<text x="770" y="108" class="t t-s t-b" text-anchor="middle">cambia ✓</text>
+<path d="M20 149H520" class="ln" style="stroke:var(--line)"/>
+<text x="20" y="138" class="t t-s t-mono t-m">filtros.ts</text>
+<text x="130" y="138" class="t t-s t-mono">{ ...t, hecha: true }</text>
+<text x="370" y="138" class="t t-s">propiedad de Tarea</text>
+<text x="610" y="138" class="t t-s t-b" text-anchor="middle">cambia ✓</text>
+<text x="770" y="138" class="t t-s t-b" text-anchor="middle">cambia ✓</text>
+<path d="M20 179H520" class="ln" style="stroke:var(--line)"/>
+<text x="20" y="168" class="t t-s t-mono t-m">vista.ts</text>
+<text x="130" y="168" class="t t-s t-mono">// … si está hecha</text>
+<text x="370" y="168" class="t t-s t-b">comentario</text>
+<text x="610" y="168" class="t t-s t-b k-warm" text-anchor="middle">cambia ✗</text>
+<text x="770" y="168" class="t t-s t-m" text-anchor="middle">no la toca ✓</text>
+<path d="M20 209H520" class="ln" style="stroke:var(--line)"/>
+<text x="20" y="198" class="t t-s t-mono t-m">vista.ts</text>
+<text x="130" y="198" class="t t-s t-mono">t.hecha ? '[x] '</text>
+<text x="370" y="198" class="t t-s">propiedad de Tarea</text>
+<text x="610" y="198" class="t t-s t-b" text-anchor="middle">cambia ✓</text>
+<text x="770" y="198" class="t t-s t-b" text-anchor="middle">cambia ✓</text>
+<path d="M20 239H520" class="ln" style="stroke:var(--line)"/>
+<text x="20" y="228" class="t t-s t-mono t-m">api.ts</text>
+<text x="130" y="228" class="t t-s t-mono">{ …, hecha: d.hecha }</text>
+<text x="370" y="228" class="t t-s">clave de Tarea</text>
+<text x="610" y="228" class="t t-s t-b" text-anchor="middle">cambia ✓</text>
+<text x="770" y="228" class="t t-s t-b" text-anchor="middle">cambia ✓</text>
+<path d="M20 269H520" class="ln" style="stroke:var(--line)"/>
+<text x="20" y="258" class="t t-s t-mono t-m">api.ts</text>
+<text x="130" y="258" class="t t-s t-mono">d.hecha</text>
+<text x="370" y="258" class="t t-s t-b">campo del servidor</text>
+<text x="610" y="258" class="t t-s t-b k-warm" text-anchor="middle">cambia ✗</text>
+<text x="770" y="258" class="t t-s t-m" text-anchor="middle">no la toca ✓</text>
+<path d="M20 299H520" class="ln" style="stroke:var(--line)"/>
+<text x="20" y="288" class="t t-s t-mono t-m">respaldo.ts</text>
+<text x="130" y="288" class="t t-s t-mono">interface Copia { hecha }</text>
+<text x="370" y="288" class="t t-s t-b">otro tipo</text>
+<text x="610" y="288" class="t t-s t-b k-warm" text-anchor="middle">cambia ✗</text>
+<text x="770" y="288" class="t t-s t-m" text-anchor="middle">no la toca ✓</text>
+<path d="M20 329H520" class="ln" style="stroke:var(--line)"/>
+<text x="20" y="318" class="t t-s t-mono t-m">respaldo.ts</text>
+<text x="130" y="318" class="t t-s t-mono">c.hecha</text>
+<text x="370" y="318" class="t t-s t-b">otro tipo</text>
+<text x="610" y="318" class="t t-s t-b k-warm" text-anchor="middle">cambia ✗</text>
+<text x="770" y="318" class="t t-s t-m" text-anchor="middle">no la toca ✓</text>
+<rect x="20" y="358" width="400" height="74" rx="10" class="caja" style="stroke:var(--warm);stroke-width:1.6"/>
+<text x="34" y="380" class="t t-s t-b k-warm">Buscar y reemplazar: 9 cambios, 4 de más</text>
+<text x="34" y="398" class="t t-s">d.completada no existe: todas las tareas quedan</text>
+<text x="34" y="414" class="t t-s">pendientes, sin un solo error. Se ve en producción.</text>
+<rect x="440" y="358" width="400" height="74" rx="10" class="c-enl"/>
+<text x="454" y="380" class="t t-s t-b k-enl">F2: 5 cambios, los de Tarea</text>
+<text x="454" y="398" class="t t-s">tsc: 0 errores. La lista se ve igual que antes,</text>
+<text x="454" y="414" class="t t-s">y el campo del servidor sigue llamándose hecha.</text>
+<text x="20" y="458" class="t t-s t-m">✗ en ámbar: un cambio que no debía hacerse. En negrita, en la columna «qué es»: apariciones que no son la propiedad de Tarea.</text>
+</svg></div><figcaption><b>El mismo cambio de nombre, por texto y por símbolo.</b> Un proyecto de cinco archivos con nueve apariciones del texto <code>hecha</code>, cada una en una fila. En la columna de la izquierda, buscar y reemplazar: cambia las nueve, incluidas la del comentario, las dos de la copia de seguridad y la lectura del JSON del servidor (<code>d.hecha</code> pasa a <code>d.completada</code>, que no existe, y todas las tareas quedan pendientes). En la columna de la derecha, renombrar el símbolo con F2: cambia las cinco que son la propiedad de <code>Tarea</code> y deja las otras cuatro. Abajo, el resultado de cada camino: con texto, un error silencioso que aparece en producción; con símbolo, cero errores y la lista igual que antes.</figcaption></figure><div class="lab" id="01-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El mismo cambio de nombre en un proyecto JavaScript y en uno TypeScript</h3></div><p class="hint">Un proyecto pequeño de cinco archivos con nueve apariciones de <code>hecha</code>. Elige el proyecto (JavaScript o TypeScript), cambia el nombre con buscar y reemplazar, a mano (tocando cada aparición) o con F2, y mira qué cambió, qué errores marca el verificador y qué imprime la lista al ejecutarla.</p><style>
+[id="01-lab-2"] .readout.texto{display:block;line-height:1.55}
+[id="01-lab-2"] pre,[id="01-lab-2"] code{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+[id="01-lab-2"] .t1l2-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:6px}
+[id="01-lab-2"] .t1l2-arch{display:grid;gap:8px}
+[id="01-lab-2"] .t1l2-f{border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+[id="01-lab-2"] .t1l2-f.malo{border-color:var(--warm)}
+[id="01-lab-2"] .t1l2-fn{font:600 .76rem var(--f-mono);font-variant-ligatures:none;color:var(--muted);padding:4px 10px;background:var(--paper);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+[id="01-lab-2"] .t1l2-fn .warn{color:var(--warm)}
+[id="01-lab-2"] pre{font:500 .78rem/1.6 var(--f-mono);font-variant-ligatures:none;margin:0;padding:6px 10px;overflow-x:auto;white-space:pre}
+[id="01-lab-2"] .t1l2-com{color:var(--muted)}
+[id="01-lab-2"] .t1l2-o{font:inherit;padding:0 3px;border-radius:4px;border:1.5px dashed var(--line);background:transparent;color:var(--ink);cursor:pointer;min-height:0;line-height:1.3}
+[id="01-lab-2"] .t1l2-o.si{background:var(--good-soft);border-style:solid;border-color:var(--good)}
+[id="01-lab-2"] .t1l2-o.sq{text-decoration:underline wavy var(--warm);text-underline-offset:3px}
+[id="01-lab-2"] .t1l2-o:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+[id="01-lab-2"] .t1l2-diag{font:500 .76rem/1.5 var(--f-mono);font-variant-ligatures:none;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;gap:3px;overflow-x:auto}
+[id="01-lab-2"] .t1l2-diag div{white-space:pre}
+[id="01-lab-2"] .t1l2-diag .cod{color:var(--warm);font-weight:700}
+[id="01-lab-2"] .t1l2-diag .cero{white-space:normal;font-family:var(--f-body);color:var(--muted)}
+[id="01-lab-2"] .t1l2-term{font:500 .78rem/1.5 var(--f-mono);font-variant-ligatures:none;background:var(--ink);color:var(--paper);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:pre;margin:0}
+</style>
+<div class="btns" role="group" aria-label="Lenguaje del proyecto">
+  <button type="button" id="t1l2-js" aria-pressed="false">Proyecto JavaScript</button>
+  <button type="button" id="t1l2-ts" aria-pressed="true">Proyecto TypeScript</button>
+</div>
+<div class="btns" role="group" aria-label="Cómo cambiar el nombre de hecha a completada">
+  <button type="button" id="t1l2-rep">Buscar y reemplazar todo</button>
+  <button type="button" id="t1l2-dec">Cambiar solo la declaración</button>
+  <button type="button" id="t1l2-f2">Renombrar símbolo (F2)</button>
+  <button type="button" id="t1l2-und">Deshacer todo</button>
+</div>
+<p class="hint" style="margin:0">También puedes tocar cada <code>hecha</code> del código para cambiarlo (o devolverlo) a mano.</p>
+<div class="t1l2-arch" id="t1l2-arch"></div>
+<div>
+  <span class="t1l2-rot" id="t1l2-drot"></span>
+  <div class="t1l2-diag" id="t1l2-diag" aria-live="polite"></div>
+</div>
+<div>
+  <span class="t1l2-rot">Al ejecutar (el servidor sigue mandando <code>"hecha"</code> en su JSON)</span>
+  <pre class="t1l2-term" id="t1l2-term" aria-live="polite"></pre>
+</div>
+<div class="readout texto" id="t1l2-out" aria-live="polite"></div>
+<p class="hint">Verificador simplificado de este laboratorio: conoce los tipos <code>Tarea</code> y <code>Copia</code> de estos cinco archivos y da los mismos códigos y mensajes que <code>tsc</code> 7.0.2 para propiedades que no existen (<code>TS2339</code> y, si hay un nombre parecido, <code>TS2551</code>) y claves de más en un objeto literal (<code>TS2353</code>). El de verdad es <code>tsc</code>. En JavaScript no hay <code>interface</code>: en su lugar, <code>tarea.js</code> tiene una tarea vacía de ejemplo y <code>respaldo.js</code> un objeto de copia.</p></div><div class="prose"><p>La diferencia no es de comodidad, es de confianza. En un proyecto JavaScript grande, renombrar algo que se usa en doscientos archivos es un proyecto en sí mismo: hay que leer cada aparición, pensar si es la misma cosa y confiar en que las pruebas atrapen lo que se escapó. Muchos equipos simplemente no lo hacen, y los nombres malos se quedan para siempre, con comentarios del tipo «ojo: aquí <code>estado</code> significa otra cosa». En un proyecto con tipos, el mismo cambio toma segundos y el compilador confirma que el proyecto sigue completo. Ese es el argumento que más se repite en los relatos de equipos que migraron a TypeScript: no tanto los errores que atrapa al escribir, sino que se atreven a cambiar el código.</p><p>El editor aprovecha esa misma información para mucho más que renombrar. Al escribir <code>t.</code> te ofrece <code>id</code>, <code>titulo</code> y <code>hecha</code>, en lugar de todas las palabras que vio alguna vez en el archivo; al pasar el ratón sobre una función te muestra qué recibe y qué devuelve; «ir a la definición» salta al lugar exacto donde se declaró algo, y «buscar todas las referencias» lista cada uso. Todo eso viene del mismo lugar: el editor conoce el tipo de cada valor.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Cambia el nombre de una propiedad en el TypeScript Playground</h3></div><p>Vas a hacer el cambio de <code>hecha</code> a <code>completada</code> de las dos maneras en el <a href="https://www.typescriptlang.org/play" target="_blank" rel="noopener">TypeScript Playground</a>, el editor oficial en línea, gratis y sin registro. Borra el ejemplo que trae y pega este código:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">interface Tarea {</span>
+<span class="ln">  id: number;</span>
+<span class="ln">  titulo: string;</span>
+<span class="ln">  hecha: boolean;</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">function pendientes(tareas: Tarea[]): Tarea[] {</span>
+<span class="ln">  return tareas.filter((t) =&gt; !t.hecha);</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">function fila(t: Tarea): string {</span>
+<span class="ln">  return (t.hecha ? '[x] ' : '[ ] ') + t.titulo;</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">const tareas: Tarea[] = [</span>
+<span class="ln">  { id: 1, titulo: 'Comprar pan', hecha: false },</span>
+<span class="ln">  { id: 2, titulo: 'Pagar la luz', hecha: true },</span>
+<span class="ln">  { id: 3, titulo: 'Llamar a la abuela', hecha: false },</span>
+<span class="ln">];</span>
+<span class="ln"></span>
+<span class="ln">console.log(pendientes(tareas).map(fila));</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 21 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps"><li><span>Presiona <b>Run</b> y mira la pestaña <b>Logs</b> a la derecha.</span></li><li><span>En la línea 4, cambia a mano <code>hecha</code> por <code>completada</code> (solo ahí). Mira el código y la pestaña <b>Errors</b>.</span></li><li><span>Deshaz el cambio con Ctrl+Z (en macOS, Cmd+Z). Ahora pon el cursor sobre <code>hecha</code> en la línea 4, presiona F2, escribe <code>completada</code> y presiona Enter.</span></li><li><span>Pasa el ratón sobre <code>t</code> dentro de <code>filter</code> y lee el tipo que muestra.</span></li></ol><p><b>Qué observar:</b> <b>Logs</b> muestra un arreglo con <code>[ ] Comprar pan</code> y <code>[ ] Llamar a la abuela</code>. Al cambiar el nombre a mano aparecen cinco errores subrayados en rojo: dos <code>TS2339</code> («Property 'hecha' does not exist on type 'Tarea'») en las funciones y tres <code>TS2353</code> en las tareas de la lista, una por cada objeto que todavía dice <code>hecha</code>. Con F2 cambian las seis apariciones a la vez y no queda ningún error. Al pasar el ratón sobre <code>t</code>, el editor dice <code>(parameter) t: Tarea</code>: sabe de qué tipo es cada valor, y por eso sabe cuál <code>hecha</code> es cuál.</p></div></section>
+<section><h2>Lo que un sistema de tipos promete y lo que no</h2><div class="prose"><p>Con lo anterior es fácil quedarse con una idea exagerada: «con TypeScript no hay errores». No es así, y entender por qué ahorra muchas decepciones. Un sistema de tipos hace una promesa precisa y limitada: <b>si el compilador acepta el programa, los valores se usan de acuerdo con los tipos declarados</b>, en la medida en que esos tipos digan la verdad. Todo lo demás queda fuera.</p><p>Lo que sí promete, y cumple muy bien:</p><ul><li>que no lees propiedades que el tipo no tiene, ni llamas métodos que no existen;</li><li>que no pasas un texto donde va un número, ni olvidas un argumento;</li><li>que revisas el caso «puede no existir» antes de usar un valor que puede ser <code>undefined</code>, si activas el modo estricto (el capítulo 3 lo explica);</li><li>que un cambio de nombre o de forma llega a todos los lugares que dependen de él.</li></ul><p>Lo que no promete:</p><ul><li><b>Que la lógica sea correcta.</b> Si <code>pendientes</code> filtra <code>t.hecha</code> en lugar de <code>!t.hecha</code>, los tipos están perfectos y el resultado está al revés. Para eso siguen haciendo falta las pruebas.</li><li><b>Que los datos de afuera tengan la forma que dices.</b> Esta es la limitación más importante. TypeScript revisa tu código, pero no ve lo que llega al ejecutar: el JSON de un archivo, la respuesta de un servidor, lo que escribió un usuario. Cuando el programa del principio escribe <code>const tareas: Tarea[] = JSON.parse(...)</code>, el compilador lo acepta porque <code>JSON.parse</code> devuelve <code>any</code>, un tipo que significa «no reviso nada», y la anotación <code>Tarea[]</code> es una promesa tuya que nadie comprueba. Si el archivo trae <code>"id": "1"</code> como texto, el programa compila igual y falla igual.</li><li><b>Que no uses las salidas de emergencia.</b> <code>any</code>, las aserciones <code>as</code> y el operador <code>!</code> le dicen al compilador «confía en mí». Existen porque a veces hacen falta, pero cada uso es un lugar donde la promesa se suspende.</li><li><b>Que el programa sea rápido, seguro o que no se quede sin memoria.</b> Son otras propiedades, con otras herramientas.</li></ul><p>Hay una razón de fondo para esto, y vale la pena entenderla aunque sea por encima: <b>los tipos de TypeScript desaparecen antes de ejecutar</b>. El compilador lee el código con tipos, los revisa y produce JavaScript sin ellos; o Node, como en la práctica, simplemente los borra al cargar el archivo. Esto se llama <b>borrado de tipos</b> (<i>type erasure</i>). Al ejecutar no queda ningún <code>interface Tarea</code> que pueda comparar contra el JSON que llegó. Si necesitas esa comprobación, hay que escribirla como código que corre, y el capítulo 12 lo hace con la biblioteca Zod.</p></div><figure class="fig fig-esquema" id="01-diagrama-5"><div class="lienzo"><svg viewBox="0 0 860 420" style="min-width:720px" role="img" aria-label="Lo que entra a tsc y lo que sale. A la izquierda, el archivo tareas.ts con sus tipos resaltados: la interface Tarea y las anotaciones. En el centro, tsc hace dos trabajos: revisar, que produce la lista de errores abajo, y borrar los tipos, que produce JavaScript a la derecha. A la derecha, el mismo programa sin ninguna anotación, que es lo que ejecuta Node o el navegador. Una línea punteada marca la frontera: los tipos existen solo mientras escribes; lo que llega al ejecutar, como el JSON del archivo o la respuesta del servidor, entra sin que ningún tipo lo revise.">
+<defs>
+<marker id="t1d5-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="20" y="26" class="t t-xs t-b k-red">MIENTRAS ESCRIBES</text>
+<text x="600" y="26" class="t t-xs t-b k-fis">AL EJECUTAR</text>
+<rect x="20" y="38" width="300" height="200" rx="10" class="c-red" style="fill-opacity:.4"/>
+<text x="32" y="58" class="t t-s t-b">tareas.ts</text>
+<g class="t t-s t-mono">
+<text x="32" y="82"><tspan class="t-b k-red">interface Tarea {</tspan></text>
+<text x="32" y="98"><tspan class="t-b k-red">  id: number; titulo: string;</tspan></text>
+<text x="32" y="114"><tspan class="t-b k-red">  hecha: boolean; }</tspan></text>
+<text x="32" y="138">const tareas<tspan class="t-b k-red">: Tarea[]</tspan> = JSON.parse(…);</text>
+<text x="32" y="162">function buscar(id<tspan class="t-b k-red">: number</tspan>) {</text>
+<text x="32" y="178">  return tareas.find(</text>
+<text x="32" y="194">    (t) =&gt; t.id === id);</text>
+<text x="32" y="210">}</text>
+</g>
+<path d="M322 138H372" class="ln" style="stroke-width:2" marker-end="url(#t1d5-fl)"/>
+<rect x="376" y="88" width="150" height="100" rx="12" class="c-tra"/>
+<text x="451" y="116" class="t t-b k-tra" text-anchor="middle">tsc</text>
+<text x="451" y="140" class="t t-s" text-anchor="middle">1. revisa los tipos</text>
+<text x="451" y="158" class="t t-s" text-anchor="middle">2. los borra</text>
+<path d="M528 138H586" class="ln" style="stroke-width:2" marker-end="url(#t1d5-fl)"/>
+<path d="M451 190V262" class="ln" style="stroke-width:2" marker-end="url(#t1d5-fl)"/>
+<rect x="590" y="38" width="250" height="200" rx="10" class="c-fis" style="fill-opacity:.4"/>
+<text x="602" y="58" class="t t-s t-b">tareas.js (o Node quita los tipos)</text>
+<g class="t t-s t-mono">
+<text x="602" y="82" class="t-m">(nada: la interface</text>
+<text x="602" y="98" class="t-m"> desapareció)</text>
+<text x="602" y="138">const tareas = JSON.parse(…);</text>
+<text x="602" y="162">function buscar(id) {</text>
+<text x="602" y="178">  return tareas.find(</text>
+<text x="602" y="194">    (t) =&gt; t.id === id);</text>
+<text x="602" y="210">}</text>
+</g>
+<rect x="250" y="266" width="300" height="62" rx="10" class="caja" style="stroke:var(--c-tra)"/>
+<text x="264" y="288" class="t t-s t-b k-tra">errores, con archivo, línea y código</text>
+<text x="264" y="306" class="t t-s t-mono">tareas.ts(…): error TS2551: …</text>
+<text x="264" y="320" class="t t-s t-m">o nada, si el programa está bien</text>
+<path d="M570 30V400" class="ln ln-d" style="stroke-width:1.6"/>
+<text x="560" y="392" class="t t-s t-b" text-anchor="end">frontera: aquí se borran los tipos</text>
+<rect x="640" y="290" width="200" height="70" rx="10" class="caja" style="stroke:var(--warm);stroke-dasharray:4 3"/>
+<text x="652" y="310" class="t t-s t-b k-warm">datos de afuera</text>
+<text x="652" y="328" class="t t-s">el JSON, el servidor, el usuario:</text>
+<text x="652" y="344" class="t t-s">llegan aquí, sin tipos que revisar</text>
+<text x="20" y="412" class="t t-s t-m">Azul: lo que solo existe mientras escribes. Ámbar: lo que se ejecuta. Morado: el compilador y sus dos trabajos.</text>
+</svg></div><figcaption><b>Lo que entra a <code>tsc</code> y lo que sale.</b> A la izquierda, el archivo <code>tareas.ts</code> con sus tipos resaltados: la <code>interface Tarea</code>, las anotaciones <code>: number</code> y <code>: Tarea[]</code>. En el centro, <code>tsc</code>, que hace dos trabajos separados: revisar (y producir la lista de errores, abajo) y borrar los tipos (y producir JavaScript, a la derecha). A la derecha, el mismo programa sin una sola anotación, que es lo que ejecuta Node o el navegador. Una línea punteada marca la frontera: todo lo que está a la izquierda existe solo mientras escribes; lo que llega al ejecutar (el JSON del archivo, la respuesta del servidor) cruza esa frontera sin que ningún tipo lo revise.</figcaption></figure><div class="prose"><p>Una manera honesta de decirlo: el sistema de tipos de TypeScript es <b>gradual</b> y deliberadamente <b>no es sólido</b> (<i>unsound</i>). Gradual, porque puedes tener partes del programa sin tipos (<code>any</code>) mezcladas con partes tipadas, y eso es justamente lo que permite migrar un proyecto JavaScript de a poco (capítulo 9). No sólido, porque el equipo de TypeScript eligió aceptar algunos programas que pueden fallar a cambio de que el lenguaje sea práctico con el JavaScript que ya existe; la documentación oficial lo dice así, con todas sus letras. La <b>solidez</b> (<i>soundness</i>) es la garantía formal de que un programa aceptado nunca tiene un error de tipo al ejecutar, y la teoría detrás de esa palabra está en <a href="https://aaramirez.github.io/lenguajes-de-programacion/temario.html" target="_blank" rel="noopener">Lenguajes de programación</a>.</p><p>¿Cuánto ayuda, entonces? Hay un estudio que lo midió de forma directa. Zheng Gao, Christian Bird y Earl Barr tomaron 400 errores reales, ya corregidos, de proyectos JavaScript públicos en GitHub; volvieron a la versión del código anterior a cada corrección, le agregaron tipos y miraron si el verificador marcaba el error. Lo publicaron en 2017, en la conferencia ICSE, con el título <i>To Type or Not to Type</i>. TypeScript 2.0 y Flow 0.30 detectaron cada uno cerca del <b>15 %</b> de esos errores (58 y 59 de 400). Es una cifra que se puede leer de dos maneras, y las dos son ciertas. Por un lado, el 85 % de los errores de esos proyectos eran de otra clase (lógica, requisitos, datos) y los tipos no los ven. Por el otro, eran errores que habían llegado a un repositorio público, pasado revisiones y en muchos casos a usuarios, y uno de cada siete se habría detenido en el editor, segundos después de escribirlo, sin escribir ninguna prueba.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Mira cómo un dato de afuera atraviesa los tipos</h3></div><p>Vas a ver en el <a href="https://www.typescriptlang.org/play" target="_blank" rel="noopener">TypeScript Playground</a> que los tipos no revisan lo que llega al ejecutar, y que desaparecen en el JavaScript que se ejecuta. Pega este código:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">interface Tarea {</span>
+<span class="ln">  id: number;</span>
+<span class="ln">  titulo: string;</span>
+<span class="ln">  hecha: boolean;</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">const texto = '{"id": "1", "titulo": "Comprar pan"}';</span>
+<span class="ln">const tarea: Tarea = JSON.parse(texto);</span>
+<span class="ln"></span>
+<span class="ln">console.log(tarea.id + 1);</span>
+<span class="ln">console.log(tarea.hecha.toString());</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps"><li><span>Mira la pestaña <b>Errors</b>: ¿marca algo el compilador?</span></li><li><span>Presiona <b>Run</b> y mira <b>Logs</b>.</span></li><li><span>Abre la pestaña <b>.JS</b> y compárala con tu código.</span></li><li><span>Pasa el ratón sobre <code>JSON.parse</code> y lee qué tipo devuelve.</span></li></ol><p><b>Qué observar:</b> el compilador no marca nada, porque <code>JSON.parse</code> devuelve <code>any</code> y tú prometiste que era una <code>Tarea</code>. Al ejecutar, <code>tarea.id + 1</code> imprime <code>11</code> (el <code>id</code> llegó como texto y el <code>+</code> concatenó) y la línea siguiente falla con <code>Cannot read properties of undefined (reading 'toString')</code>, porque el JSON no trae <code>hecha</code>. En la pestaña <b>.JS</b> la <code>interface</code> y las anotaciones ya no están: es exactamente el JavaScript que fallaría sin TypeScript. Esa frontera, donde los datos entran sin revisar, es la que cierra el capítulo 12.</p></div><div class="ml"><b>En la práctica</b><p><b>Dónde vive esta revisión hoy.</b> Casi nadie corre <code>tsc</code> a mano. El editor (Visual Studio Code, los de JetBrains, Neovim, Zed y otros) habla todo el tiempo con el servicio de lenguaje de TypeScript y subraya los errores mientras escribes; por eso los del laboratorio aparecen «al instante». En el servidor de <b>integración continua</b> (<i>continuous integration</i>, CI), un paso como <code>npm run check</code> (que en el proyecto del curso ejecuta <code>tsc --noEmit</code> sobre todo el proyecto) bloquea un cambio que no compila antes de que llegue a la rama principal; cómo se arma ese paso está en <a href="https://aaramirez.github.io/devops/temario.html" target="_blank" rel="noopener">DevOps</a>. Y en producción, las herramientas de monitoreo de errores siguen haciendo falta para todo lo que los tipos no ven. Las tres capas se complementan: el editor atrapa lo barato al instante, la integración continua garantiza que nadie se lo salte, y el monitoreo atrapa lo que solo aparece con datos reales.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Los tipos como documentación que el compilador verifica.</b> El problema era que JavaScript solo descubre un nombre mal escrito, un texto donde iba un número o un valor que no existe cuando el programa pasa por esa línea, a veces en manos de un usuario, y que un cambio de nombre en un proyecto grande no se puede hacer con confianza. La solución de TypeScript es escribir la forma de los datos una sola vez (<code>interface Tarea { id: number; titulo: string; hecha: boolean }</code>) y dejar que un compilador la compruebe en cada uso, en todos los caminos, antes de ejecutar. Esa descripción hace de documentación que no se desactualiza: si el código deja de coincidir con ella, <code>tsc</code> lo dice con un código, un archivo y una línea. Los límites son tan importantes como la promesa: los tipos no revisan la lógica ni los datos que llegan al ejecutar, porque desaparecen antes. En el capítulo siguiente verás por qué esta idea, un JavaScript con tipos que se borran, le ganó a los lenguajes nuevos que querían reemplazar a JavaScript.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué <code>tareas.filter((t) =&gt; !t.hecho)</code> no da ningún error en JavaScript?</summary><p>Porque leer una propiedad que no existe devuelve <code>undefined</code> sin lanzar una excepción, y <code>!undefined</code> es <code>true</code>. El programa sigue con un dato falso: cuenta todas las tareas como pendientes.</p></details><details><summary>Un usuario escribe <code>node tareas.js 3</code>. ¿Por qué <code>tareas.find((t) =&gt; t.id === id)</code> no encuentra la tarea 3?</summary><p>Porque los argumentos de la línea de comandos llegan como texto: <code>id</code> vale <code>'3'</code>, y la igualdad estricta entre el número <code>3</code> y el texto <code>'3'</code> es <code>false</code>.</p></details><details><summary>¿Qué dice el error <code>TS18048: 'tarea' is possibly 'undefined'</code> y cómo se corrige?</summary><p>Que <code>buscar</code> devuelve <code>Tarea | undefined</code> y el código usa <code>tarea.titulo</code> sin revisar si existe. Se corrige comprobando <code>if (tarea === undefined)</code> antes de usarla y decidiendo qué hacer en ese caso.</p></details><details><summary>¿Por qué buscar y reemplazar es peligroso para renombrar una propiedad y F2 no lo es?</summary><p>Buscar y reemplazar solo ve texto: cambia comentarios, propiedades de otros objetos y claves que vienen de afuera, y no ve usos dinámicos. F2 le pregunta al servicio de lenguaje dónde se usa esa propiedad de ese tipo y cambia solo esos lugares.</p></details><details><summary>¿Por qué <code>const tarea: Tarea = JSON.parse(texto)</code> compila aunque el texto no tenga la forma de una <code>Tarea</code>?</summary><p>Porque <code>JSON.parse</code> devuelve <code>any</code>, que el compilador acepta en cualquier lugar, y los tipos se borran antes de ejecutar: no hay nada que compare el JSON con la <code>interface</code> al correr el programa.</p></details><details><summary>Si un sistema de tipos detectó cerca del 15 % de los errores en el estudio de 2017, ¿qué clase de errores quedan fuera?</summary><p>Los de lógica (una condición al revés, un cálculo mal hecho), los de requisitos (el programa hace lo que se pidió, pero se pidió mal) y los de datos que llegan al ejecutar con otra forma. Para esos siguen las pruebas, la revisión y la validación en tiempo de ejecución.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué guarda una herramienta de monitoreo de errores de cada excepción que ocurre en producción y cómo agrupa las repetidas?<small>Pista: busca «error monitoring stack trace grouping fingerprint».</small></li><li>¿Qué es el <i>Language Server Protocol</i> y por qué un mismo servicio de lenguaje sirve para editores distintos?<small>Pista: busca «Language Server Protocol Microsoft 2016».</small></li><li>¿Por qué JavaScript tiene a la vez <code>null</code> y <code>undefined</code>?<small>Pista: busca «Brendan Eich null undefined history».</small></li><li>¿Qué es una traza de pila (<i>stack trace</i>) y cómo se lee la que imprime Node?<small>Pista: busca «Node.js error.stack read stack trace».</small></li><li>¿Qué lenguajes no tienen referencia nula y con qué la reemplazan?<small>Pista: busca «Option type Maybe Rust Haskell null safety».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.typescriptlang.org/docs/handbook/typescript-from-scratch.html" target="_blank" rel="noopener">TypeScript for the New Programmer <small>la introducción oficial: qué es JavaScript, qué agrega TypeScript y qué es un tipo, en inglés</small></a><a class="vid" href="https://www.typescriptlang.org/docs/handbook/2/basic-types.html" target="_blank" rel="noopener">The Basics <small>el capítulo del manual oficial sobre verificación estática, errores sin excepción y borrado de tipos, en inglés</small></a><a class="vid" href="https://developer.mozilla.org/es/docs/Web/JavaScript/Reference/Errors/Not_a_function" target="_blank" rel="noopener">TypeError: "x" is not a function <small>el error explicado por MDN, con sus causas más comunes, en español</small></a><a class="vid" href="https://blog.acolyer.org/2017/09/19/to-type-or-not-to-type-quantifying-detectable-bugs-in-javascript/" target="_blank" rel="noopener">To Type or Not to Type: Quantifying Detectable Bugs in JavaScript <small>un resumen comentado del estudio de Gao, Bird y Barr (ICSE 2017) sobre los 400 errores, con su método y sus cifras, en inglés</small></a><a class="vid" href="https://rollbar.com/blog/top-10-javascript-errors/" target="_blank" rel="noopener">Top 10 JavaScript errors from 1000+ projects <small>la lista de Rollbar de los errores más frecuentes, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="01-lab-1"]');
+  const q=s=>raiz.querySelector(s);
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const TAREAS=[{id:1,titulo:'Comprar pan',hecha:false},{id:2,titulo:'Pagar la luz',hecha:true},{id:3,titulo:'Llamar a la abuela',hecha:false}];
+  /* El tipo Tarea que conoce el verificador */
+  const TAREA={id:'number',titulo:'string',hecha:'boolean'};
+  let modo='js',ultima=null;
+
+  /* Arma el programa línea por línea. Cada línea puede llevar una "nota" para el verificador (IR mínimo). */
+  function programa(){
+    const ts=modo==='ts',fa=q('#t1l1-fa').checked,fb=q('#t1l1-fb').checked,fc=q('#t1l1-fc').checked;
+    const L=[];const add=(txt,ir,cambio)=>L.push({txt,ir:ir||null,cambio:!!cambio});
+    if(ts){
+      add("// Capítulo 01: el mismo programa con tipos. Falla a propósito: tsc marca los tres errores sin ejecutar nada.");
+      add("// Revisa:  npx tsc -p cap01-el-problema/tsconfig.error.json");
+    }else{
+      add("// Capítulo 01: la lista de tareas en JavaScript, con tres errores que el editor no marca.");
+      add("// Corre:  node cap01-el-problema/tareas.js 3");
+      add("// Solo fallan al ejecutar (y uno ni siquiera falla: da un resultado equivocado).");
+    }
+    add("import { readFileSync } from 'node:fs';");
+    add("");
+    if(ts){add("interface Tarea {");add("  id: number;");add("  titulo: string;");add("  hecha: boolean;");add("}");add("");}
+    add("const tareas"+(ts?": Tarea[]":"")+" = JSON.parse(readFileSync(new URL('../datos/tareas.json', import.meta.url), 'utf8'));");
+    add("");
+    add("function buscar(id"+(ts?": number":"")+") {");
+    add("  return tareas.find((t) => t.id === id);");
+    add("}");
+    add("");
+    add("function pendientes() {");
+    const prop=fa?'hecha':'hecho';
+    add("  return tareas.filter((t) => !t."+prop+");",{k:'prop',tipo:'Tarea',prop:prop},fa);
+    add("}");
+    add("");
+    add("function titular(id"+(ts?": number":"")+") {");
+    add("  const tarea = buscar(id);");
+    if(fc){add("  if (tarea === undefined) {",null,true);add("    return `(no hay tarea ${id})`;",null,true);add("  }",null,true);}
+    add("  return tarea.titulo.toUpperCase();",{k:'uso',v:'tarea',tipo:'Tarea | undefined',estrechado:fc});
+    add("}");
+    add("");
+    add("console.log('Pendientes:', pendientes().length);");
+    const arg=fb?"Number(process.argv[2] ?? '1')":"process.argv[2]";
+    add("console.log('Tarea pedida:', titular("+arg+"));",{k:'arg',fn:'titular',param:'number',expr:arg},fb);
+    return L;
+  }
+
+  /* ---- Verificador simplificado ---- */
+  function lev(a,b){const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];}for(let j=1;j<=b.length;j++)d[0][j]=j;
+    for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length];}
+  function sugerencia(nombre,candidatos){ /* como getSpellingSuggestion de tsc */
+    const maxDif=Math.max(2,Math.floor(nombre.length*0.34));let mejor=Math.floor(nombre.length*0.4)+1,res=null;
+    candidatos.forEach(c=>{if(Math.abs(c.length-nombre.length)>maxDif)return;const dd=lev(nombre.toLowerCase(),c.toLowerCase());if(dd<mejor){mejor=dd;res=c;}});return res;}
+  const TIPOS_EXPR={"process.argv[2]":'string | undefined',"Number(process.argv[2] ?? '1')":'number'};
+  const asignable=(origen,destino)=>origen.split(' | ').every(m=>m===destino);
+  function verificar(L){
+    const D=[];
+    L.forEach((l,i)=>{const ir=l.ir;if(!ir)return;const fila=i+1;
+      if(ir.k==='prop'&&!(ir.prop in TAREA)){
+        const s=sugerencia(ir.prop,Object.keys(TAREA));const col=l.txt.indexOf('.'+ir.prop)+2;
+        D.push(s?{fila,col,len:ir.prop.length,cod:2551,msg:"Property '"+ir.prop+"' does not exist on type '"+ir.tipo+"'. Did you mean '"+s+"'?"}
+               :{fila,col,len:ir.prop.length,cod:2339,msg:"Property '"+ir.prop+"' does not exist on type '"+ir.tipo+"'."});}
+      if(ir.k==='uso'&&ir.tipo.split(' | ').includes('undefined')&&!ir.estrechado){
+        D.push({fila,col:l.txt.indexOf(ir.v)+1,len:ir.v.length,cod:18048,msg:"'"+ir.v+"' is possibly 'undefined'."});}
+      if(ir.k==='arg'){const t=TIPOS_EXPR[ir.expr];
+        if(!asignable(t,ir.param)){const miembros=t.split(' | ');const falla=miembros.includes('undefined')?'undefined':miembros.find(m=>m!==ir.param);
+          const extra=miembros.length>1?"\n  Type '"+falla+"' is not assignable to type '"+ir.param+"'.":'';
+          D.push({fila,col:l.txt.indexOf(ir.expr)+1,len:ir.expr.length,cod:2345,msg:"Argument of type '"+t+"' is not assignable to parameter of type '"+ir.param+"'."+extra});}}
+    });
+    return D;
+  }
+
+  /* ---- Ejecución simulada (la misma semántica que Node) ---- */
+  function ejecutar(L){
+    const fa=q('#t1l1-fa').checked,fb=q('#t1l1-fb').checked,fc=q('#t1l1-fc').checked;
+    const argv2=q('#t1l1-arg').value===''?undefined:q('#t1l1-arg').value;
+    const prop=fa?'hecha':'hecho';
+    const lineas=[];
+    lineas.push({t:'Pendientes: '+TAREAS.filter(t=>!t[prop]).length});
+    const id=fb?Number(argv2??'1'):argv2;
+    const tarea=TAREAS.find(t=>t.id===id);
+    const arch=modo==='ts'?'tareas-error.ts':'tareas.js';
+    let cae=false;
+    if(tarea)lineas.push({t:'Tarea pedida: '+tarea.titulo.toUpperCase()});
+    else if(fc)lineas.push({t:'Tarea pedida: (no hay tarea '+(id===undefined?'undefined':id)+')'});
+    else{const i=L.findIndex(l=>l.ir&&l.ir.k==='uso');const col=L[i].txt.indexOf('.titulo')+2;
+      lineas.push({t:"TypeError: Cannot read properties of undefined (reading 'titulo')",err:true});
+      lineas.push({t:'    at titular ('+arch+':'+(i+1)+':'+col+')',err:true});cae=true;}
+    return {lineas,cae,id,argv2,tarea,prop};
+  }
+
+  function render(){
+    const L=programa();const ts=modo==='ts';
+    q('#t1l1-js').setAttribute('aria-pressed',String(!ts));q('#t1l1-ts').setAttribute('aria-pressed',String(ts));
+    q('#t1l1-arch').textContent=ts?'cap01-el-problema/tareas-error.ts':'cap01-el-problema/tareas.js';
+    const D=ts?verificar(L):[];
+    q('#t1l1-cod').innerHTML=L.map((l,i)=>{
+      let h=l.txt;const ds=D.filter(d=>d.fila===i+1).sort((a,b)=>b.col-a.col);
+      /* marcar errores (de derecha a izquierda para no mover columnas) */
+      let partes=[h];
+      if(ds.length){let s=h,out='';let fin=s.length;
+        ds.forEach(d=>{const a=d.col-1,b=a+d.len;out='<span class="t1l1-sq" title="TS'+d.cod+'">'+esc(s.slice(a,b))+'</span>'+esc(s.slice(b,fin))+out;fin=a;});
+        h=esc(s.slice(0,fin))+out;}
+      else h=esc(h);
+      if(ts)h=h.replace(/(: (?:Tarea\[\]|number|string|boolean))(?=[;) ,]|$)/g,'<span class="t1l1-tipo">$1</span>').replace(/^(interface Tarea)/,'<span class="t1l1-tipo">$1</span>');
+      return '<span class="t1l1-ln'+(ds.length?' malo':l.cambio?' cambio':'')+'"><span class="t1l1-n">'+(i+1)+'</span>'+h+'</span>';}).join('');
+    const diag=q('#t1l1-diag');
+    if(!ts){diag.innerHTML='<div class="cero">Ninguno. Para JavaScript el archivo es válido: no hay tipos que comparar, así que el editor no tiene nada que marcar.</div>';q('#t1l1-drot').textContent='Problemas que marca el editor';}
+    else if(!D.length){diag.innerHTML='<div class="cero">Ninguno: tsc acepta el programa.</div>';q('#t1l1-drot').textContent='Problemas que marca tsc (sin ejecutar)';}
+    else{diag.innerHTML=D.map(d=>'<div>tareas-error.ts('+d.fila+','+d.col+'): <span class="cod">error TS'+d.cod+'</span>: '+esc(d.msg)+'</div>').join('');q('#t1l1-drot').textContent='Problemas que marca tsc (sin ejecutar): '+D.length;}
+    ultima=null;q('#t1l1-term').innerHTML='<span class="err">$</span> (presiona «Ejecutar con node»)';
+    explicar(L,D,null);
+  }
+  function correr(){
+    const L=programa();const r=ejecutar(L);ultima=r;
+    const arg=q('#t1l1-arg').value;
+    q('#t1l1-term').innerHTML='$ node cap01-el-problema/'+(modo==='ts'?'tareas-error.ts':'tareas.js')+(arg?' '+arg:'')+'\n'+r.lineas.map(l=>l.err?'<span class="err">'+esc(l.t)+'</span>':esc(l.t)).join('\n');
+    explicar(L,modo==='ts'?verificar(L):[],r);
+  }
+  function explicar(L,D,r){
+    const m=[];const ts=modo==='ts';
+    if(ts)m.push(D.length?'<b>tsc marca '+D.length+' error'+(D.length===1?'':'es')+'</b> sin ejecutar nada.':'<span class="ok">tsc no marca ningún error.</span>');
+    else m.push('<b>El editor no marca nada</b>: los errores solo aparecen al ejecutar, y solo los que están en el camino que se recorre.');
+    if(r){
+      if(r.prop==='hecho')m.push('<span class="warn">«Pendientes: 3» es falso</span>: <code>t.hecho</code> vale <code>undefined</code> y <code>!undefined</code> es <code>true</code>, así que «Pagar la luz» cuenta como pendiente. No hubo ningún error: solo un dato equivocado.');
+      else m.push('«Pendientes: 2» es correcto.');
+      if(typeof r.id==='string')m.push('El argumento llegó como el texto <code>\''+r.id+'\'</code>, y <code>3 === \''+r.id+'\'</code> es <code>false</code>: <code>find</code> no encuentra nada.');
+      else if(r.id===undefined)m.push('Sin argumento, <code>process.argv[2]</code> es <code>undefined</code>: <code>find</code> no encuentra nada.');
+      if(r.cae)m.push('<span class="warn">El programa se cae</span> en <code>tarea.titulo</code> porque nadie revisó si la tarea existía.');
+      else if(!r.tarea)m.push('La revisión evitó la caída: el programa avisa que no hay tarea'+(typeof r.id==='string'?', aunque la 3 sí existe (el argumento sigue siendo texto).':'.'));
+      if(ts&&D.length)m.push('Fíjate: Node ejecutó el archivo aunque tsc marca errores. Node solo <b>quita</b> los tipos; quien los <b>revisa</b> es tsc.');
+    }
+    q('#t1l1-out').innerHTML=m.join(' ');
+  }
+  q('#t1l1-js').addEventListener('click',()=>{modo='js';render();});
+  q('#t1l1-ts').addEventListener('click',()=>{modo='ts';render();});
+  ['#t1l1-fa','#t1l1-fb','#t1l1-fc','#t1l1-arg'].forEach(s=>q(s).addEventListener('change',render));
+  q('#t1l1-run').addEventListener('click',correr);
+  q('#t1l1-rst').addEventListener('click',()=>{['#t1l1-fa','#t1l1-fb','#t1l1-fc'].forEach(s=>q(s).checked=false);q('#t1l1-arg').value='3';render();});
+  render();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="01-lab-2"]');
+  const q=s=>raiz.querySelector(s);
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const VIEJO='hecha',NUEVO='completada';
+  /* Las nueve apariciones: a quién pertenece cada una y qué clase de uso es */
+  const OC={
+    o1:{dueno:'Tarea',clase:'decl'}, o2:{dueno:'Tarea',clase:'acceso'}, o3:{dueno:'Tarea',clase:'literal'},
+    o4:{dueno:null,clase:'comentario'}, o5:{dueno:'Tarea',clase:'acceso'}, o6:{dueno:'Tarea',clase:'literal'},
+    o7:{dueno:'servidor',clase:'json'}, o8:{dueno:'Copia',clase:'decl'}, o9:{dueno:'Copia',clase:'acceso'}
+  };
+  const ARCH={
+    ts:[
+      ['api.ts',["import type { Tarea } from './tarea.ts';","export function desdeJson(cuerpo: any): Tarea[] {","  return cuerpo.data.map((d: any): Tarea => ({ id: d.id, titulo: d.titulo, {o6}: d.{o7} }));","}"]],
+      ['filtros.ts',["import type { Tarea } from './tarea.ts';","export function pendientes(tareas: Tarea[]): Tarea[] {","  return tareas.filter((t) => !t.{o2});","}","export function marcar(t: Tarea): Tarea {","  return { ...t, {o3}: true };","}"]],
+      ['respaldo.ts',["interface Copia { fecha: string; {o8}: boolean }","export function avisar(c: Copia): string {","  return c.{o9} ? 'Copia lista' : 'Copia pendiente';","}"]],
+      ['tarea.ts',["export interface Tarea {","  id: number;","  titulo: string;","  {o1}: boolean;","}"]],
+      ['vista.ts',["import type { Tarea } from './tarea.ts';","// Tacha la tarea si está {o4}","export function fila(t: Tarea): string {","  return (t.{o5} ? '[x] ' : '[ ] ') + t.titulo;","}"]]
+    ],
+    js:[
+      ['api.js',["export function desdeJson(cuerpo) {","  return cuerpo.data.map((d) => ({ id: d.id, titulo: d.titulo, {o6}: d.{o7} }));","}"]],
+      ['filtros.js',["export function pendientes(tareas) {","  return tareas.filter((t) => !t.{o2});","}","export function marcar(t) {","  return { ...t, {o3}: true };","}"]],
+      ['respaldo.js',["export const copia = { fecha: '2026-12-02', {o8}: true };","export function avisar(c) {","  return c.{o9} ? 'Copia lista' : 'Copia pendiente';","}"]],
+      ['tarea.js',["export const TAREA_VACIA = { id: 0, titulo: '', {o1}: false };"]],
+      ['vista.js',["// Tacha la tarea si está {o4}","export function fila(t) {","  return (t.{o5} ? '[x] ' : '[ ] ') + t.titulo;","}"]]
+    ]
+  };
+  const SERVIDOR=[{id:1,titulo:'Comprar pan',hecha:false},{id:2,titulo:'Pagar la luz',hecha:true},{id:3,titulo:'Llamar a la abuela',hecha:false}];
+  let leng='ts';const cambio={};Object.keys(OC).forEach(k=>cambio[k]=false);
+  const nom=k=>cambio[k]?NUEVO:VIEJO;
+
+  /* ---- Verificador simplificado (solo TypeScript) ---- */
+  function lev(a,b){const d=[];for(let i=0;i<=a.length;i++)d[i]=[i];for(let j=1;j<=b.length;j++)d[0][j]=j;
+    for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length];}
+  function sugerencia(nombre,candidatos){ /* como la sugerencia de nombres de tsc */
+    const maxDif=Math.max(2,Math.floor(nombre.length*0.34));let mejor=Math.floor(nombre.length*0.4)+1,res=null;
+    candidatos.forEach(c=>{if(Math.abs(c.length-nombre.length)>maxDif)return;const dd=lev(nombre.toLowerCase(),c.toLowerCase());if(dd<mejor){mejor=dd;res=c;}});return res;}
+  function verificar(){
+    if(leng!=='ts')return [];
+    const decl={Tarea:nom('o1'),Copia:nom('o8')};const D=[];
+    const campos={Tarea:['id','titulo',decl.Tarea],Copia:['fecha',decl.Copia]};
+    ARCH.ts.forEach(([f,lineas])=>lineas.forEach((l,i)=>{
+      const re=/\{(o\d)\}/g;let m;
+      /* columna real: reemplazar los marcadores por sus nombres de izquierda a derecha */
+      const marcas=[];while((m=re.exec(l))){marcas.push({k:m[1],pos:m.index});}
+      let corr=0;marcas.forEach(mk=>{const col=mk.pos+corr+1;corr+=nom(mk.k).length-(mk.k.length+2);
+        const o=OC[mk.k],n=nom(mk.k);
+        if(o.clase==='acceso'&&n!==decl[o.dueno]){const sg=sugerencia(n,campos[o.dueno]);
+          D.push(sg?{f,fila:i+1,col,k:mk.k,cod:2551,msg:"Property '"+n+"' does not exist on type '"+o.dueno+"'. Did you mean '"+sg+"'?"}
+                   :{f,fila:i+1,col,k:mk.k,cod:2339,msg:"Property '"+n+"' does not exist on type '"+o.dueno+"'."});}
+        if(o.clase==='literal'&&n!==decl[o.dueno])D.push({f,fila:i+1,col,k:mk.k,cod:2353,msg:"Object literal may only specify known properties, and '"+n+"' does not exist in type '"+o.dueno+"'."});
+      });
+    }));
+    return D;
+  }
+  /* ---- Ejecución (los tipos ya no existen: es JavaScript) ---- */
+  function ejecutar(){
+    const tareas=SERVIDOR.map(d=>({id:d.id,titulo:d.titulo,[nom('o6')]:d[nom('o7')]}));
+    const fila=t=>(t[nom('o5')]?'[x] ':'[ ] ')+t.titulo;
+    const pend=tareas.filter(t=>!t[nom('o2')]).map(fila);
+    const marc=fila(Object.assign({},tareas[0],{[nom('o3')]:true}));
+    const sal={pend,marc};
+    if(leng==='js'){const copia={fecha:'2026-12-02',[nom('o8')]:true};sal.resp=copia[nom('o9')]?'Copia lista':'Copia pendiente';}
+    return sal;
+  }
+  function render(){
+    q('#t1l2-js').setAttribute('aria-pressed',String(leng==='js'));q('#t1l2-ts').setAttribute('aria-pressed',String(leng==='ts'));
+    q('#t1l2-f2').disabled=leng!=='ts';q('#t1l2-dec').disabled=leng!=='ts';
+    const D=verificar();
+    const cont=q('#t1l2-arch');cont.textContent='';
+    ARCH[leng].forEach(([f,lineas])=>{
+      const caja=document.createElement('div');const nerr=D.filter(d=>d.f===f).length;caja.className='t1l2-f'+(nerr?' malo':'');
+      const html=lineas.map(l=>{
+        const partes=l.split(/(\{o\d\})/);
+        const h=partes.map(p=>{const m=p.match(/^\{(o\d)\}$/);if(!m)return esc(p);const k=m[1];
+          const sq=D.some(d=>d.f===f&&d.k===k);
+          return '<button type="button" class="t1l2-o'+(cambio[k]?' si':'')+(sq?' sq':'')+'" data-k="'+k+'" aria-pressed="'+cambio[k]+'" aria-label="'+nom(k)+' ('+descr(k)+'): tocar para cambiar">'+nom(k)+'</button>';}).join('');
+        return l.trim().startsWith('//')?'<span class="t1l2-com">'+h+'</span>':h;}).join('\n');
+      caja.innerHTML='<div class="t1l2-fn"><span>'+f+'</span>'+(nerr?'<span class="warn">'+nerr+' error'+(nerr===1?'':'es')+'</span>':'')+'</div><pre>'+html+'</pre>';
+      cont.appendChild(caja);});
+    cont.querySelectorAll('.t1l2-o').forEach(b=>b.addEventListener('click',()=>{cambio[b.dataset.k]=!cambio[b.dataset.k];render();const nb=q('.t1l2-o[data-k="'+b.dataset.k+'"]');if(nb)nb.focus();}));
+    const diag=q('#t1l2-diag');
+    if(leng==='js'){q('#t1l2-drot').textContent='Problemas que marca el editor';diag.innerHTML='<div class="cero">Ninguno, pase lo que pase: sin tipos, el editor no sabe qué <code>hecha</code> es de qué objeto.</div>';}
+    else{q('#t1l2-drot').textContent='Problemas que marca tsc: '+D.length;
+      diag.innerHTML=D.length?D.map(d=>'<div>'+d.f+'('+d.fila+','+d.col+'): <span class="cod">error TS'+d.cod+'</span>: '+esc(d.msg)+'</div>').join(''):'<div class="cero">Ninguno: tsc acepta el proyecto.</div>';}
+    const s=ejecutar();
+    q('#t1l2-term').textContent='pendientes: '+JSON.stringify(s.pend).replace(/","/g,'", "')+'\nal marcar «Comprar pan»: '+s.marc+(s.resp?'\nrespaldo: '+s.resp:'');
+    explicar(D,s);
+  }
+  function descr(k){const o=OC[k];return o.clase==='comentario'?'un comentario':o.dueno==='servidor'?'campo del JSON del servidor':o.dueno==='Copia'?'propiedad de la copia de seguridad':'propiedad de Tarea';}
+  function explicar(D,s){
+    const deTarea=['o1','o2','o3','o5','o6'],n=Object.keys(cambio).filter(k=>cambio[k]).length,nt=deTarea.filter(k=>cambio[k]).length;
+    const m=['Cambiaste <b>'+n+' de 9</b> apariciones; <b>'+nt+' de 5</b> son la propiedad de una tarea.'];
+    const bienPend=s.pend.length===2,bienMarc=s.marc==='[x] Comprar pan',bienResp=!s.resp||s.resp==='Copia lista';
+    if(leng==='ts'&&D.length)m.push('<span class="warn">tsc marca '+D.length+' error'+(D.length===1?'':'es')+'</span>: cada uno es un lugar que quedó con el nombre viejo (o nuevo) y ya no coincide con su tipo. Tócalos y la lista se vacía.');
+    if(cambio.o7)m.push('<span class="warn">Cambiaste <code>d.hecha</code></span>, que es el campo que manda el servidor: ahora se lee <code>d.completada</code>, que no existe, y vale <code>undefined</code>.'+(leng==='ts'?' tsc no lo ve, porque <code>d</code> es <code>any</code>: un dato de afuera.':''));
+    if(!bienPend||!bienMarc||!bienResp)m.push('<span class="warn">Al ejecutar, el resultado está mal</span>'+(!bienPend?': la lista de pendientes debería tener 2 tareas y tiene '+s.pend.length:'')+(!bienMarc?(bienPend?':':';')+' marcar no tacha la tarea':'')+(!bienResp?'; el respaldo dice «Copia pendiente» aunque la copia está hecha':'')+'. Ningún error lo avisó'+(leng==='ts'&&D.length?' al ejecutar (Node corre igual aunque tsc proteste)':'')+'.');
+    else if(n>0&&(leng==='js'||!D.length))m.push('<span class="ok">Al ejecutar, todo sale bien.</span>');
+    if(cambio.o8||cambio.o9)m.push('Tocaste la copia de seguridad, que no tiene nada que ver con las tareas.');
+    if(cambio.o4&&n===9)m.push('El comentario también cambió: es inofensivo, pero muestra que buscar y reemplazar solo ve letras.');
+    if(leng==='ts'&&!D.length&&nt===5&&!cambio.o7&&!cambio.o8&&!cambio.o9)m.push('Es exactamente lo que hace F2: las cinco de <code>Tarea</code> y ninguna más.');
+    q('#t1l2-out').innerHTML=m.join(' ');
+  }
+  const poner=lista=>{Object.keys(cambio).forEach(k=>cambio[k]=lista.includes(k));render();};
+  q('#t1l2-js').addEventListener('click',()=>{leng='js';render();});
+  q('#t1l2-ts').addEventListener('click',()=>{leng='ts';render();});
+  q('#t1l2-rep').addEventListener('click',()=>poner(Object.keys(OC)));
+  q('#t1l2-dec').addEventListener('click',()=>poner(['o1']));
+  q('#t1l2-f2').addEventListener('click',()=>poner(['o1','o2','o3','o5','o6']));
+  q('#t1l2-und').addEventListener('click',()=>poner([]));
+  render();
+})();
+</script>
+</body>
+</html>

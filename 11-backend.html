@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>En el backend · TypeScript · TypeScript</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Por qué JavaScript necesitó tipos, cómo funciona el sistema de tipos de TypeScript y cómo ganó en el frontend y en el backend, con laboratorios donde el compilador responde mientras escribes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="backend">
+<header class="topbar"><a class="brand" href="index.html">Type<b>Script</b></a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 11 DE 12</span><h1>TypeScript en el backend</h1><p class="lede">La lista de tareas ya tiene tipos en el navegador; ahora los lleva al servidor. Este capítulo escribe la API de tareas en TypeScript con el módulo http de Node, la ejecuta directo con Node quitando los tipos, lee el código de NestJS, Deno y Bun, y convierte las variables de entorno en una configuración con tipos que falla al arrancar y no a medianoche.</p></header>
+<section><h2>Node con TypeScript</h2><div class="prose"><p>Hasta aquí la lista de tareas vivió sobre todo en el navegador. Del otro lado de cada <code>fetch</code> hay un servidor que guarda las tareas, valida lo que llega y responde con JSON. En «Aplicaciones web» ese servidor está escrito en Python. Este capítulo lo escribe en TypeScript, con las mismas rutas y la misma forma de JSON, para que el lector vea qué ganan los tipos del lado del servidor y dónde dejan de ayudar.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en un restaurante donde el salón y la cocina hablan idiomas distintos. El mesero anota el pedido en su idioma, alguien lo traduce para la cocina y, a veces, «sin cebolla» llega como «con cebolla». Si los dos lados usan la misma comanda impresa, con las mismas casillas, el error de traducción desaparece. TypeScript en el servidor es esa comanda común: el mismo lenguaje y los mismos tipos en el salón (el navegador) y en la cocina (el servidor).</p></div><div class="prose"><p><b>Node</b> (<i>Node.js</i>), el entorno que ejecuta JavaScript fuera del navegador, es la cocina más usada. Cómo funciona por dentro (el bucle de eventos, los módulos, npm) se enseña en el curso <a href="https://aaramirez.github.io/javascript/temario.html" target="_blank" rel="noopener">JavaScript</a>; aquí importa una sola cosa: Node está escrito en C++ y JavaScript, no en TypeScript, así que sus tipos vienen aparte, en el paquete <code>@types/node</code> de <b>DefinitelyTyped</b> (<i>DefinitelyTyped</i>, el repositorio comunitario de declaraciones de tipos). El proyecto <code>tareas-ts</code> lo trae fijado, y gracias a él el editor sabe que <code>createServer</code> recibe una función con una petición <code>IncomingMessage</code> y una respuesta <code>ServerResponse</code>. Cómo funcionan las declaraciones <code>.d.ts</code> está en el <a href="08-herramientas.html">capítulo 8</a>.</p><h3>La API de tareas, con tipos</h3><p>El servidor del capítulo está en <code>cap11-backend/</code> y no usa ningún framework: solo el módulo <code>node:http</code>. Sigue algunos lineamientos de referencia para APIs REST, los mismos de «Aplicaciones web»: recursos en plural y en <code>kebab-case</code> bajo una versión en la ruta (<code>/api/v1/tareas</code>), JSON con nombres en <code>camelCase</code>, códigos de estado con significado (<code>201</code> al crear, <code>204</code> al borrar, <code>422</code> si los datos no sirven), el éxito dentro de un sobre <code>{ "data": ... }</code> y los errores con un <code>traceId</code> para encontrarlos en el registro. El diseño de APIs a fondo es del curso <a href="https://aaramirez.github.io/backend/temario.html" target="_blank" rel="noopener">Backend y APIs</a>.</p><p>Lo primero es escribir lo que el servidor promete. Está en <code>tipos.ts</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export interface Tarea {</span>
+<span class="ln">  readonly id: number;</span>
+<span class="ln">  titulo: string;</span>
+<span class="ln">  hecha: boolean;</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">export interface RespuestaApi&lt;T&gt; {</span>
+<span class="ln">  data: T;</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">export interface CuerpoError {</span>
+<span class="ln">  error: { codigo: string; mensaje: string };</span>
+<span class="ln">  traceId: string;</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">export type Respuesta =</span>
+<span class="ln">  | { estado: 200 | 201; cuerpo: RespuestaApi&lt;unknown&gt;; cabeceras?: Record&lt;string, string&gt; }</span>
+<span class="ln">  | { estado: 204 };</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>RespuestaApi&lt;T&gt;</code> es el mismo sobre genérico del <a href="06-genericos.html">capítulo 6</a>. <code>CuerpoError</code> es la forma en que un error viaja por la red, con su <code>codigo</code>; el cliente se queda con el <code>mensaje</code> y el <code>traceId</code>, que es el <code>ErrorApi</code> de ese mismo capítulo. La <code>Respuesta</code> es una <b>unión discriminada</b> (<i>discriminated union</i>) como las del <a href="05-uniones.html">capítulo 5</a>: el campo <code>estado</code> decide la forma. Un <code>204</code> no lleva cuerpo, y el compilador no deja escribir <code>{ estado: 204, cuerpo: ... }</code>; tampoco deja inventar un <code>estado: 202</code>, porque solo existen los literales de la unión. El manejador de rutas, en <code>app.ts</code>, devuelve siempre una <code>Respuesta</code> o lanza un <code>ErrorHttp</code>, y una sola función convierte las dos cosas en bytes:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">async function atender(almacen: Almacen, v: Validadores, req: IncomingMessage, url: URL): Promise&lt;Respuesta&gt; {</span>
+<span class="ln">  // …</span>
+<span class="ln">  if (metodo === "POST") {</span>
+<span class="ln">    const nueva = v.nuevaTarea(await leerJson(req));</span>
+<span class="ln">    const tarea = almacen.crear(nueva.titulo);</span>
+<span class="ln">    return { estado: 201, cuerpo: { data: tarea }, cabeceras: { Location: `${PREFIJO}/${tarea.id}` } };</span>
+<span class="ln">  }</span>
+<span class="ln">  // …</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-arquitectura" id="11-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 380" style="min-width:760px" role="img" aria-label="El servidor de tareas archivo por archivo. A la izquierda, el cliente manda una petición HTTP. Dentro del proceso de Node: servidor.ts arranca y lee la configuración de config.ts; app.ts recibe la petición y la enruta; validar.ts convierte el cuerpo unknown en una NuevaTarea o lanza un ErrorHttp; almacen.ts guarda las tareas en memoria, cargadas de datos/tareas.json. Debajo, tipos.ts, cuyos tipos importan app, validar y almacen. A la derecha, las dos salidas: el sobre data con 200, 201 o 204, y el error con codigo, mensaje y traceId.">
+<defs>
+<marker id="ts11d1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-apl)"/></marker>
+<marker id="ts11d1-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+
+<rect x="14" y="140" width="120" height="62" rx="10" class="d-casa"/>
+<text x="74" y="166" class="t t-s t-b k-casa" text-anchor="middle">cliente</text>
+<text x="74" y="184" class="t t-s t-m" text-anchor="middle">navegador o curl</text>
+
+<rect x="160" y="26" width="560" height="340" rx="12" class="caja"/>
+<text x="176" y="46" class="t t-xs t-b t-m">PROCESO DE NODE · cap11-backend/</text>
+
+<rect x="180" y="64" width="150" height="54" rx="8" class="c-tra"/>
+<text x="255" y="86" class="t t-s t-b t-mono k-tra" text-anchor="middle">servidor.ts</text>
+<text x="255" y="104" class="t t-s k-tra" text-anchor="middle">arranca y escucha</text>
+<rect x="180" y="226" width="150" height="54" rx="8" class="c-tra"/>
+<text x="255" y="248" class="t t-s t-b t-mono k-tra" text-anchor="middle">config.ts</text>
+<text x="255" y="266" class="t t-s k-tra" text-anchor="middle">entorno → Config</text>
+<path d="M255 226V122" class="ln" marker-end="url(#ts11d1-m)"/>
+<text x="262" y="204" class="t t-s t-m">leerConfig()</text>
+
+<rect x="360" y="138" width="140" height="66" rx="8" class="c-apl"/>
+<text x="430" y="164" class="t t-s t-b t-mono k-apl" text-anchor="middle">app.ts</text>
+<text x="430" y="184" class="t t-s k-apl" text-anchor="middle">enruta y responde</text>
+<path d="M330 100Q360 110 372 136" class="ln" marker-end="url(#ts11d1-m)"/>
+<text x="338" y="124" class="t t-s t-m">crea</text>
+
+<path d="M134 171H356" class="ln s-apl" style="stroke-width:2" marker-end="url(#ts11d1-a)"/>
+<text x="150" y="160" class="t t-s t-b k-apl">petición HTTP</text>
+
+<rect x="540" y="64" width="160" height="62" rx="8" class="c-red"/>
+<text x="620" y="88" class="t t-s t-b t-mono k-red" text-anchor="middle">validar.ts</text>
+<text x="620" y="106" class="t t-s k-red" text-anchor="middle">unknown → NuevaTarea</text>
+<text x="620" y="120" class="t t-s k-red" text-anchor="middle">o ErrorHttp</text>
+<path d="M500 156L538 112" class="ln" marker-end="url(#ts11d1-m)"/>
+
+<rect x="540" y="160" width="160" height="56" rx="8" class="c-enl"/>
+<text x="620" y="184" class="t t-s t-b t-mono k-enl" text-anchor="middle">almacen.ts</text>
+<text x="620" y="202" class="t t-s k-enl" text-anchor="middle">tareas en memoria</text>
+<path d="M500 182H536" class="ln" marker-end="url(#ts11d1-m)"/>
+<rect x="550" y="232" width="140" height="30" rx="6" class="caja"/>
+<text x="620" y="252" class="t t-s t-mono" text-anchor="middle">datos/tareas.json</text>
+<path d="M620 232V220" class="ln" marker-end="url(#ts11d1-m)"/>
+<text x="628" y="229" class="t t-s t-m">lee</text>
+
+<rect x="336" y="300" width="328" height="48" rx="8" class="c-fis"/>
+<text x="500" y="320" class="t t-s t-b t-mono k-fis" text-anchor="middle">tipos.ts</text>
+<text x="500" y="338" class="t t-s t-mono k-fis" text-anchor="middle">Tarea · RespuestaApi&lt;T&gt; · CuerpoError · Respuesta</text>
+<path d="M430 298V208M664 324H712V95H704M712 188H704" class="ln ln-d"/>
+<text x="436" y="252" class="t t-s t-m">import type</text>
+
+<path d="M500 148C580 146 660 146 736 112" class="ln s-apl" style="stroke-width:2" marker-end="url(#ts11d1-a)"/>
+<path d="M500 200C520 290 700 288 736 284" class="ln s-warm" style="stroke-width:2" marker-end="url(#ts11d1-a)"/>
+<rect x="740" y="62" width="150" height="86" rx="10" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="815" y="84" class="t t-s t-b" style="fill:var(--good)" text-anchor="middle">éxito</text>
+<text x="815" y="104" class="t t-s t-mono" text-anchor="middle">200 · 201 · 204</text>
+<text x="815" y="124" class="t t-s t-mono" text-anchor="middle">{ "data": … }</text>
+<text x="815" y="140" class="t t-s t-m" text-anchor="middle">201 con Location</text>
+<rect x="740" y="228" width="150" height="96" rx="10" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="815" y="250" class="t t-s t-b k-warm" text-anchor="middle">error</text>
+<text x="815" y="270" class="t t-s t-mono" text-anchor="middle">400 404 405 415 422</text>
+<text x="815" y="290" class="t t-s t-mono" text-anchor="middle">{ error: { codigo,</text>
+<text x="815" y="306" class="t t-s t-mono" text-anchor="middle">mensaje }, traceId }</text>
+</svg></div><figcaption><b>El servidor de tareas, archivo por archivo.</b> A la izquierda, el cliente (el navegador o <code>curl</code>) manda una petición HTTP. Dentro del recuadro del servidor, de izquierda a derecha: <code>servidor.ts</code> arranca y lee la configuración de <code>config.ts</code>; <code>app.ts</code> recibe la petición, la enruta y llama a <code>validar.ts</code>, que convierte el cuerpo <code>unknown</code> en una <code>NuevaTarea</code> o lanza un <code>ErrorHttp</code>; <code>almacen.ts</code> guarda las tareas en memoria, cargadas de <code>datos/tareas.json</code>. Debajo, <code>tipos.ts</code>, del que dependen todos: las flechas punteadas muestran quién importa sus tipos. A la derecha, las dos salidas posibles: el sobre <code>{ data }</code> con 200, 201 o 204, y el error con <code>codigo</code>, <code>mensaje</code> y <code>traceId</code>.</figcaption></figure><div class="prose"><h3>Lo que llega por la red no tiene tipo</h3><p>Hay un detalle que separa a un servidor tipado de verdad de uno que solo lo parece. El cuerpo de la petición llega como texto y se convierte con <code>JSON.parse</code>, que en las declaraciones de TypeScript devuelve <code>any</code>: el tipo que apaga al compilador. Si el resultado se usa tal cual, <code>cuerpo.titulo</code> compila aunque el cliente haya mandado <code>{"nombre": "Regar las plantas"}</code>. Por eso <code>leerJson</code> declara que devuelve <code>Promise&lt;unknown&gt;</code>: <b><code>unknown</code></b> obliga a comprobar antes de usar, como se vio en el <a href="03-tipos-basicos.html">capítulo 3</a>.</p><p>La comprobación se escribe a mano en <code>validar.ts</code>, estrechando el tipo paso a paso:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export function validarTitulo(valor: unknown): string {</span>
+<span class="ln">  if (typeof valor !== "string" || valor.trim() === "") {</span>
+<span class="ln">    throw new ErrorHttp(422, "titulo-invalido", "El título es obligatorio y debe ser texto.");</span>
+<span class="ln">  }</span>
+<span class="ln">  const titulo = valor.trim();</span>
+<span class="ln">  if (titulo.length &gt; LARGO_MAXIMO_TITULO) {</span>
+<span class="ln">    throw new ErrorHttp(422, "titulo-invalido", `El título tiene más de ${LARGO_MAXIMO_TITULO} caracteres.`);</span>
+<span class="ln">  }</span>
+<span class="ln">  return titulo;</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Después del <code>if</code>, el compilador sabe que <code>valor</code> es un <code>string</code>: es el <b>estrechamiento</b> (<i>narrowing</i>) del capítulo 5, ahora aplicado al borde del sistema. El mismo cuidado vale para el archivo de datos: <code>leerTareas</code> lee <code>datos/tareas.json</code>, lo trata como <code>unknown</code> y comprueba con la guarda <code>esTarea</code> que cada elemento tiene <code>id</code>, <code>titulo</code> y <code>hecha</code> antes de devolver un <code>Tarea[]</code>.</p></div><figure class="fig fig-flujo" id="11-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 450" style="min-width:760px" role="img" aria-label="Diagrama de secuencia de un POST a /api/v1/tareas. Participantes: cliente, app.ts, validar.ts y almacén. 1, el cliente manda POST con el título Regar las plantas. 2, app.ts revisa el Content-Type (si no es JSON responde 415) y convierte el texto con JSON.parse (si falla, 400); el resultado es unknown. 3, validar.ts lo estrecha; si el título falta, está vacío o no es texto, lanza 422 titulo-invalido. 4, con una NuevaTarea válida, el almacén crea la tarea 4. 5, app.ts responde 201 Created con Location /api/v1/tareas/4 y el sobre data. A la derecha, una barra indica que antes del paso 3 el dato es unknown y desde el paso 3 tiene tipo.">
+<defs>
+<marker id="ts11d2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-apl)"/></marker>
+<marker id="ts11d2-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker>
+<marker id="ts11d2-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<rect x="30" y="16" width="120" height="38" rx="8" class="d-casa"/><text x="90" y="40" class="t t-s t-b k-casa" text-anchor="middle">cliente</text>
+<rect x="250" y="16" width="120" height="38" rx="8" class="c-apl"/><text x="310" y="40" class="t t-s t-b t-mono k-apl" text-anchor="middle">app.ts</text>
+<rect x="450" y="16" width="120" height="38" rx="8" class="c-red"/><text x="510" y="40" class="t t-s t-b t-mono k-red" text-anchor="middle">validar.ts</text>
+<rect x="640" y="16" width="120" height="38" rx="8" class="c-enl"/><text x="700" y="40" class="t t-s t-b k-enl" text-anchor="middle">almacén</text>
+<path d="M90 54V430M310 54V430M510 54V430M700 54V430" class="vida"/>
+
+<path d="M92 86H306" class="ln s-apl" style="stroke-width:2" marker-end="url(#ts11d2-a)"/>
+<text x="198" y="78" class="t t-s t-b k-apl" text-anchor="middle">① POST /api/v1/tareas</text>
+<text x="198" y="102" class="t t-s t-mono t-m" text-anchor="middle">{"titulo":"Regar las plantas"}</text>
+
+<rect x="302" y="112" width="16" height="70" rx="3" class="c-apl"/>
+<text x="326" y="128" class="t t-s t-b k-apl">② Content-Type y JSON.parse</text>
+<text x="326" y="146" class="t t-s t-mono">cuerpo: unknown</text>
+<path d="M302 160H96" class="ln ln-d s-warm" marker-end="url(#ts11d2-w)"/>
+<text x="198" y="154" class="t t-s k-warm" text-anchor="middle">415 · 400 si no es JSON</text>
+
+<path d="M318 204H506" class="ln s-red" style="stroke-width:2" marker-end="url(#ts11d2-r)"/>
+<text x="412" y="196" class="t t-s t-b k-red" text-anchor="middle">③ validarNuevaTarea(cuerpo)</text>
+<rect x="502" y="212" width="16" height="56" rx="3" class="c-red"/>
+<text x="526" y="230" class="t t-s k-red">typeof, trim, largo</text>
+<path d="M502 250H96" class="ln ln-d s-warm" marker-end="url(#ts11d2-w)"/>
+<text x="300" y="244" class="t t-s k-warm" text-anchor="middle">422 titulo-invalido + traceId</text>
+<path d="M502 282H314" class="ln s-red" marker-end="url(#ts11d2-r)"/>
+<text x="412" y="276" class="t t-s t-mono k-red" text-anchor="middle">NuevaTarea</text>
+
+<path d="M318 314H696" class="ln s-apl" style="stroke-width:2" marker-end="url(#ts11d2-a)"/>
+<text x="506" y="306" class="t t-s t-b k-apl" text-anchor="middle">④ almacen.crear("Regar las plantas")</text>
+<path d="M696 344H314" class="ln s-apl" marker-end="url(#ts11d2-a)"/>
+<text x="506" y="338" class="t t-s t-mono k-apl" text-anchor="middle">Tarea { id: 4, hecha: false }</text>
+
+<path d="M306 384H94" class="ln s-apl" style="stroke-width:2" marker-end="url(#ts11d2-a)"/>
+<text x="198" y="376" class="t t-s t-b k-apl" text-anchor="middle">⑤ 201 Created</text>
+<text x="198" y="402" class="t t-s t-mono t-m" text-anchor="middle">Location: /api/v1/tareas/4</text>
+<text x="198" y="420" class="t t-s t-mono t-m" text-anchor="middle">{ "data": { "id": 4, … } }</text>
+
+<rect x="800" y="70" width="18" height="128" rx="4" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="826" y="128" class="t t-s k-warm">unknown</text>
+<text x="826" y="144" class="t t-s t-m">sin tipo</text>
+<rect x="800" y="204" width="18" height="216" rx="4" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="826" y="300" class="t t-s" style="fill:var(--good)">con tipo</text>
+<text x="826" y="316" class="t t-s t-m">NuevaTarea,</text>
+<text x="826" y="332" class="t t-s t-m">Tarea</text>
+</svg></div><figcaption><b>Un POST /api/v1/tareas, paso a paso.</b> Cuatro participantes con su línea de vida: el cliente, <code>app.ts</code>, <code>validar.ts</code> y el almacén. ① El cliente manda <code>POST /api/v1/tareas</code> con <code>{"titulo": "Regar las plantas"}</code>. ② <code>app.ts</code> revisa el <code>Content-Type</code> (si no es <code>application/json</code>, responde 415) y convierte el texto con <code>JSON.parse</code> (si no es JSON, 400); el resultado es <code>unknown</code>. ③ <code>validar.ts</code> lo estrecha: si el título falta, está vacío o no es texto, lanza el error 422 <code>titulo-invalido</code>. ④ Con una <code>NuevaTarea</code> válida, el almacén crea la tarea 4. ⑤ <code>app.ts</code> responde <code>201 Created</code> con la cabecera <code>Location: /api/v1/tareas/4</code> y el sobre <code>{ data }</code>. A la derecha, una columna marca qué parte está tipada: del paso ③ en adelante todo tiene tipo; antes, solo <code>unknown</code>.</figcaption></figure><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Levanta la API de tareas escrita en TypeScript</h3></div><p>Vas a descargar el proyecto del curso, instalar el compilador y correr el servidor del capítulo directo con Node, sin compilar. Necesitas Node 22.18 o más nuevo (<code>node --version</code> lo dice) y una terminal. Si ya bajaste el proyecto en un capítulo anterior, empieza en el <code>cd tareas-ts</code>.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>cd $HOME</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl.exe -L -o tareas-ts.zip https://aaramirez.github.io/typescript/tareas-ts.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>Expand-Archive tareas-ts.zip -DestinationPath .</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd tareas-ts</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm install</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap11-backend/servidor.ts</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd ~</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -L -o tareas-ts.zip https://aaramirez.github.io/typescript/tareas-ts.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>unzip tareas-ts.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd tareas-ts</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm install</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap11-backend/servidor.ts</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Deja el servidor corriendo y, en otra terminal, prueba la API:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>curl.exe -i http://localhost:8000/api/v1/tareas</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>'{"titulo":"Regar las plantas"}' | curl.exe -i -X POST -H "Content-Type: application/json" -d "@-" http://localhost:8000/api/v1/tareas</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>'{"titulo":""}' | curl.exe -i -X POST -H "Content-Type: application/json" -d "@-" http://localhost:8000/api/v1/tareas</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>curl -i http://localhost:8000/api/v1/tareas</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -i -X POST -H "Content-Type: application/json" -d '{"titulo":"Regar las plantas"}' http://localhost:8000/api/v1/tareas</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -i -X POST -H "Content-Type: application/json" -d '{"titulo":""}' http://localhost:8000/api/v1/tareas</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Mira la primera línea de la terminal del servidor: <code>API de tareas (TypeScript, entorno desarrollo): http://localhost:8000/api/v1/tareas</code>.</span></li><li><span>Compara las tres respuestas: el código de estado, las cabeceras y el cuerpo.</span></li><li><span>Mira las líneas que el servidor escribe por cada petición. Detén el servidor con Ctrl+C.</span></li></ol><p><b>Qué observar:</b> Node ejecutó un archivo <code>.ts</code> sin ningún paso de compilación. La lista llega en el sobre <code>{"data": [...]}</code> con las tres tareas iniciales; el <code>POST</code> responde <code>201 Created</code> con <code>Location: /api/v1/tareas/4</code>; el título vacío responde <code>422 Unprocessable Entity</code> con <code>{"error": {"codigo": "titulo-invalido", ...}, "traceId": "..."}</code>, y el mismo <code>traceId</code> aparece en la cabecera <code>X-Trace-Id</code> y en la terminal del servidor (<code>POST /api/v1/tareas -&gt; 422  traceId=...</code>). Es la misma conversación que la API en Python de «Aplicaciones web»: el cliente no puede saber en qué lenguaje está escrito el servidor. En PowerShell el JSON entra a <code>curl.exe</code> por una tubería (<code>-d "@-"</code> lee el cuerpo de la entrada estándar), porque PowerShell cambia las comillas de los argumentos que le pasa a un programa externo.</p></div><div class="lab" id="11-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Un endpoint tipado de punta a punta</h3></div><p class="hint">Elige cómo escribir cada línea del manejador de <code>POST /api/v1/tareas</code> y qué cuerpo manda el cliente. Mira qué errores da <code>tsc</code>, qué JavaScript ejecuta Node después de borrar los tipos y qué recibe el cliente. Busca una combinación que <code>tsc</code> acepte y que igual le entregue al cliente una tarea rota.</p><style>
+[id="11-lab-1"] .t11-aviso{font:500 .8rem var(--f-display);color:var(--muted);margin:0 0 8px}
+[id="11-lab-1"] .t11-ctls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px 16px;margin-bottom:10px}
+[id="11-lab-1"] .t11-ctls label{display:grid;gap:3px;font:600 .8rem var(--f-display)}
+[id="11-lab-1"] .t11-ctls select{font:500 .82rem var(--f-mono);padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);max-width:100%}
+[id="11-lab-1"] .t11-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;align-items:start}
+[id="11-lab-1"] .t11-ancho{grid-column:1/-1}
+[id="11-lab-1"] .t11-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px;min-width:0}
+[id="11-lab-1"] .t11-rot{font:600 .72rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+[id="11-lab-1"] .t11-cod{margin:0;font:400 .76rem/1.6 var(--f-mono);white-space:pre;overflow-x:auto;color:var(--ink)}
+[id="11-lab-1"] .t11-cod .t11-n{display:inline-block;width:1.8em;color:var(--muted);user-select:none}
+[id="11-lab-1"] .t11-cod .t11-mal{text-decoration:underline wavy var(--warm);text-underline-offset:3px}
+[id="11-lab-1"] .t11-cod .t11-sel{background:var(--accent-soft);border-radius:3px}
+[id="11-lab-1"] .t11-cod .t11-borrado{background:var(--mark);border-radius:2px}
+[id="11-lab-1"] .t11-out{margin:0;font:400 .74rem/1.5 var(--f-mono);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+[id="11-lab-1"] .t11-err{color:var(--warm)}
+[id="11-lab-1"] .t11-ok{color:var(--good)}
+[id="11-lab-1"] .t11-tubo{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0;font:600 .78rem var(--f-display)}
+[id="11-lab-1"] .t11-paso{border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--card)}
+[id="11-lab-1"] .t11-paso.t11-bien{border-color:var(--good);color:var(--good);background:var(--good-soft)}
+[id="11-lab-1"] .t11-paso.t11-malo{border-color:var(--warm);color:var(--warm);background:var(--warm-soft)}
+[id="11-lab-1"] .t11-flecha{color:var(--muted)}
+</style>
+<p class="t11-aviso">Verificador simplificado de este laboratorio: conoce solo estas nueve variantes del manejador y da los mismos errores que <code>tsc</code> 7.0.2 con la configuración estricta del proyecto. El de verdad es <code>tsc</code>.</p>
+<div class="t11-ctls">
+  <label for="t11-a">Línea 5: de dónde sale el título
+    <select id="t11-a">
+      <option value="1">validarNuevaTarea(cuerpo).titulo</option>
+      <option value="2">cuerpo.titulo</option>
+      <option value="3">(cuerpo as NuevaTarea).titulo</option>
+    </select>
+  </label>
+  <label for="t11-b">Línea 6: la tarea nueva
+    <select id="t11-b">
+      <option value="1">hecha: false</option>
+      <option value="2">hecho: false</option>
+      <option value="3">hecha: "no"</option>
+    </select>
+  </label>
+  <label for="t11-c">Línea 7: lo que devuelve
+    <select id="t11-c">
+      <option value="1">{ data: tarea }</option>
+      <option value="2">{ datos: tarea }</option>
+      <option value="3">tarea</option>
+    </select>
+  </label>
+  <label for="t11-d">El cuerpo que manda el cliente
+    <select id="t11-d">
+      <option value="1">{"titulo":"Regar las plantas"}</option>
+      <option value="2">{"titulo":""}</option>
+      <option value="3">{"nombre":"Regar las plantas"}</option>
+      <option value="4">{"titulo":42}</option>
+    </select>
+  </label>
+</div>
+<div class="t11-tubo" id="t11-tubo" aria-hidden="true"></div>
+<div class="t11-cols">
+  <div class="t11-caja t11-ancho">
+    <div class="t11-rot">cap11-backend/ruta.ts (lo que escribes)</div>
+    <pre class="t11-cod" id="t11-ts"></pre>
+  </div>
+  <div class="t11-caja t11-ancho">
+    <div class="t11-rot">Lo que ejecuta Node (tipos borrados, resaltados)</div>
+    <pre class="t11-cod" id="t11-js"></pre>
+  </div>
+  <div class="t11-caja">
+    <div class="t11-rot">npx tsc -p cap11-backend</div>
+    <pre class="t11-out" id="t11-tsc" aria-live="polite"></pre>
+  </div>
+  <div class="t11-caja">
+    <div class="t11-rot">POST /api/v1/tareas: la respuesta</div>
+    <pre class="t11-out" id="t11-res" aria-live="polite"></pre>
+  </div>
+</div>
+<div class="readout" id="t11-veredicto" aria-live="polite"></div></div><div class="prose"><p>Si probaste el laboratorio, viste las dos mitades del capítulo. La primera: con el cuerpo como <code>unknown</code>, el compilador atrapa cada promesa rota del manejador (un campo mal escrito, un sobre con otro nombre, un cuerpo usado sin validar). La segunda: Node ejecuta el archivo igual, con errores o sin ellos, porque los tipos no existen en ejecución. Y un <code>as</code> basta para que <code>tsc</code> acepte un cuerpo que nadie revisó.</p><h3>Y los frameworks</h3><p>Casi nadie escribe un servidor de producción con <code>node:http</code> a pelo. <b>Express</b> (2010), el framework más usado de Node, está escrito en JavaScript y sus tipos vienen de DefinitelyTyped (<code>@types/express</code>); <b>Fastify</b> trae sus propios tipos y puede derivarlos de un esquema JSON de cada ruta; <b>Hono</b> nació escrito en TypeScript y corre igual en Node, Deno, Bun y en servicios <i>serverless</i>. Los tres hacen lo que hace <code>app.ts</code>: enrutar, leer el cuerpo y responder. El recorrido por los frameworks de cada lenguaje, con el mismo endpoint en cada uno, está en <a href="https://aaramirez.github.io/backend/temario.html" target="_blank" rel="noopener">Backend y APIs</a>. Aquí se queda el servidor sin framework, porque deja ver dónde entran y dónde salen los tipos.</p></div></section>
+<section><h2>NestJS: decoradores e inyección de dependencias heredados de Angular</h2><div class="prose"><p>En 2017, Kamil Myśliwiec publicó <b>NestJS</b>, un framework para Node con una idea clara: llevar al servidor la arquitectura de Angular. Quien venía del frontend con Angular, o del backend con Spring (Java) o ASP.NET (C#), encontraba lo que ya conocía: módulos, controladores, servicios e <b>inyección de dependencias</b> (<i>dependency injection</i>), el patrón en el que una clase no crea las piezas que necesita sino que las recibe ya armadas. Cómo llegó Angular a ese diseño en 2016 está en el <a href="10-frontend.html">capítulo 10</a> y, del lado de la historia de la web, en <a href="https://aaramirez.github.io/aplicaciones-web/10-mvc-en-el-cliente.html" target="_blank" rel="noopener">«MVC en el cliente»</a> de «Aplicaciones web».</p></div><div class="analogia"><b>Imagínalo así</b><p>En una obra grande, el albañil no sale a comprar cemento: lo pide y el encargado de bodega se lo entrega. Si mañana cambia el proveedor del cemento, el albañil ni se entera. La inyección de dependencias es ese encargado de bodega: el controlador pide «un servicio de tareas» y el framework le entrega uno, que en las pruebas puede ser uno falso.</p></div><div class="prose"><p>El mismo recurso de tareas, en NestJS, se lee así (código para leer: el proyecto del curso no instala NestJS):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">// tareas.service.ts</span>
+<span class="ln">@Injectable()</span>
+<span class="ln">export class TareasService {</span>
+<span class="ln">  private tareas: Tarea[] = [];</span>
+<span class="ln">  listar(): Tarea[] { return this.tareas; }</span>
+<span class="ln">  crear(titulo: string): Tarea { /* … */ }</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">// nueva-tarea.dto.ts</span>
+<span class="ln">export class NuevaTareaDto {</span>
+<span class="ln">  @IsString() @IsNotEmpty() @MaxLength(200)</span>
+<span class="ln">  titulo!: string;</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">// tareas.controller.ts</span>
+<span class="ln">@Controller("api/v1/tareas")</span>
+<span class="ln">export class TareasController {</span>
+<span class="ln">  constructor(private readonly tareas: TareasService) {}</span>
+<span class="ln"></span>
+<span class="ln">  @Get()</span>
+<span class="ln">  listar() { return { data: this.tareas.listar() }; }</span>
+<span class="ln"></span>
+<span class="ln">  @Post()</span>
+<span class="ln">  @HttpCode(201)</span>
+<span class="ln">  crear(@Body() cuerpo: NuevaTareaDto) {</span>
+<span class="ln">    return { data: this.tareas.crear(cuerpo.titulo) };</span>
+<span class="ln">  }</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">// tareas.module.ts</span>
+<span class="ln">@Module({ controllers: [TareasController], providers: [TareasService] })</span>
+<span class="ln">export class TareasModule {}</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 32 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Las líneas que empiezan con <code>@</code> son <b>decoradores</b> (<i>decorators</i>): funciones que se aplican a una clase, un método, una propiedad o un parámetro y le agregan comportamiento o información. <code>@Controller("api/v1/tareas")</code> registra la clase como dueña de esa ruta; <code>@Post()</code> asocia el método al verbo; <code>@Body()</code> le dice a Nest que ese parámetro es el cuerpo de la petición. Los decoradores <code>@IsString()</code> y <code>@IsNotEmpty()</code> vienen de la biblioteca <code>class-validator</code>, y con ellos Nest valida el cuerpo antes de llamar al método: hacen lo mismo que nuestro <code>validar.ts</code>, escrito como anotaciones sobre una clase.</p></div><figure class="fig fig-esquema" id="11-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="Cómo arma NestJS el recurso de tareas. Arriba, el contenedor de inyección de dependencias lee los decoradores al arrancar. En la fila del medio, TareasModule declara el controlador y el proveedor; el contenedor crea una instancia de TareasService, marcado con Injectable, y se la entrega por el constructor a TareasController, marcado con Controller api/v1/tareas. Abajo, una petición POST /api/v1/tareas pasa por la validación de NuevaTareaDto con los decoradores de class-validator, llega al método crear con el parámetro Body y este llama al servicio. Al pie, la misma idea en Angular: un componente que recibe un servicio por el constructor.">
+<defs>
+<marker id="ts11d3-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="ts11d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-apl)"/></marker>
+</defs>
+<rect x="230" y="14" width="440" height="54" rx="10" class="c-tra"/>
+<text x="450" y="36" class="t t-s t-b k-tra" text-anchor="middle">contenedor de inyección de dependencias</text>
+<text x="450" y="55" class="t t-s k-tra" text-anchor="middle">al arrancar, lee los decoradores y los tipos del constructor</text>
+
+<rect x="20" y="110" width="210" height="84" rx="8" class="caja"/>
+<text x="125" y="134" class="t t-s t-b t-mono" text-anchor="middle">TareasModule</text>
+<text x="125" y="154" class="t t-s t-mono t-m" text-anchor="middle">@Module({</text>
+<text x="125" y="170" class="t t-s t-mono t-m" text-anchor="middle">controllers, providers })</text>
+<rect x="320" y="110" width="250" height="84" rx="8" class="c-apl"/>
+<text x="445" y="134" class="t t-s t-b t-mono k-apl" text-anchor="middle">TareasController</text>
+<text x="445" y="154" class="t t-s t-mono k-apl" text-anchor="middle">@Controller("api/v1/tareas")</text>
+<text x="445" y="172" class="t t-s t-mono k-apl" text-anchor="middle">constructor(tareas: TareasService)</text>
+<rect x="660" y="110" width="220" height="84" rx="8" class="c-enl"/>
+<text x="770" y="134" class="t t-s t-b t-mono k-enl" text-anchor="middle">TareasService</text>
+<text x="770" y="154" class="t t-s t-mono k-enl" text-anchor="middle">@Injectable()</text>
+<text x="770" y="172" class="t t-s k-enl" text-anchor="middle">listar · crear</text>
+<path d="M230 152H316" class="ln ln-d" marker-end="url(#ts11d3-m)"/>
+<text x="273" y="144" class="t t-s t-m" text-anchor="middle">declara</text>
+<path d="M660 160H574" class="ln s-apl" style="stroke-width:2" marker-end="url(#ts11d3-a)"/>
+<text x="617" y="152" class="t t-s t-b k-apl" text-anchor="middle">se inyecta</text>
+<path d="M670 50Q770 50 770 106" class="ln" marker-end="url(#ts11d3-m)"/>
+<text x="690" y="36" class="t t-s t-m">① crea el servicio</text>
+<path d="M440 68V106" class="ln" marker-end="url(#ts11d3-m)"/>
+<text x="448" y="92" class="t t-s t-m">② crea el controlador</text>
+
+<text x="20" y="232" class="t t-xs t-b t-m">UNA PETICIÓN</text>
+<rect x="20" y="244" width="180" height="62" rx="8" class="d-casa"/>
+<text x="110" y="270" class="t t-s t-b k-casa" text-anchor="middle">POST /api/v1/tareas</text>
+<text x="110" y="288" class="t t-s t-mono t-m" text-anchor="middle">{"titulo": "…"}</text>
+<rect x="240" y="244" width="200" height="62" rx="8" class="c-red"/>
+<text x="340" y="266" class="t t-s t-b t-mono k-red" text-anchor="middle">NuevaTareaDto</text>
+<text x="340" y="284" class="t t-s t-mono k-red" text-anchor="middle">@IsString @IsNotEmpty</text>
+<text x="340" y="299" class="t t-s k-red" text-anchor="middle">si falla: 400</text>
+<rect x="480" y="244" width="190" height="62" rx="8" class="c-apl"/>
+<text x="575" y="270" class="t t-s t-b t-mono k-apl" text-anchor="middle">crear(@Body() cuerpo)</text>
+<text x="575" y="288" class="t t-s t-mono k-apl" text-anchor="middle">@Post() @HttpCode(201)</text>
+<rect x="710" y="244" width="170" height="62" rx="8" class="c-enl"/>
+<text x="795" y="270" class="t t-s t-b t-mono k-enl" text-anchor="middle">tareas.crear()</text>
+<text x="795" y="288" class="t t-s k-enl" text-anchor="middle">en el servicio</text>
+<path d="M200 275H236" class="ln s-apl" style="stroke-width:2" marker-end="url(#ts11d3-a)"/>
+<path d="M440 275H476" class="ln s-apl" style="stroke-width:2" marker-end="url(#ts11d3-a)"/>
+<path d="M670 275H706" class="ln s-apl" style="stroke-width:2" marker-end="url(#ts11d3-a)"/>
+
+<rect x="20" y="334" width="860" height="50" rx="8" class="caja"/>
+<text x="36" y="356" class="t t-s t-b">La misma idea en Angular (2016):</text>
+<text x="36" y="374" class="t t-s t-mono t-m">@Component({ … }) class ListaComponent { constructor(private tareas: TareasService) {} }</text>
+</svg></div><figcaption><b>Cómo arma NestJS el recurso de tareas.</b> Arriba, el contenedor de inyección de dependencias, que lee los decoradores al arrancar. El <code>TareasModule</code> (<code>@Module</code>) declara un controlador y un proveedor. El contenedor ve que el constructor de <code>TareasController</code> pide un <code>TareasService</code>, crea una sola instancia del servicio (marcado con <code>@Injectable</code>) y se la entrega. Abajo, una petición <code>POST /api/v1/tareas</code> entra por la ruta de <code>@Controller</code>, pasa por la validación de <code>NuevaTareaDto</code> (los decoradores de <code>class-validator</code>) y llega al método <code>crear</code>, que llama al servicio. Al pie, la misma pieza en Angular: un componente que recibe un servicio por el constructor.</figcaption></figure><div class="prose"><p>Lo curioso es cómo sabe Nest qué inyectar. En el constructor solo dice <code>tareas: TareasService</code>, y ese tipo se borra al compilar. El truco son dos opciones del compilador de 2015, de TypeScript 1.5: <b><code>experimentalDecorators</code></b>, que activa los decoradores de entonces, y <b><code>emitDecoratorMetadata</code></b>, que hace que <code>tsc</code> deje escrito en el JavaScript, junto a cada clase decorada, la lista de tipos de los parámetros de su constructor. La biblioteca <code>reflect-metadata</code> la lee al ejecutar. Es una de las pocas veces en que un tipo de TypeScript sobrevive a la compilación, y solo porque una opción lo copia a propósito.</p><p>Esos decoradores no son los del estándar. TypeScript 5.0, de marzo de 2023, implementó los <b>decoradores de ECMAScript</b> que avanzaban en el comité TC39, con otras reglas, y esa propuesta no incluye decoradores de parámetros como <code>@Body()</code>. Por eso NestJS sigue con los experimentales. Y hay una consecuencia práctica para este capítulo: un decorador genera código, no se puede borrar sin más, así que un proyecto Nest <b>no corre</b> con la ejecución nativa de tipos de Node; necesita compilarse con <code>tsc</code> o con <code>swc</code> antes de ejecutar.</p><p>¿Cuándo conviene Nest? Cuando el servidor es grande, el equipo es grande y una estructura impuesta vale más que la libertad: cada pieza tiene su lugar y las pruebas reemplazan servicios sin tocar los controladores. Para un servicio pequeño, como el de este capítulo, son cuatro archivos y un contenedor donde alcanzaba con uno. Las arquitecturas del servidor (en capas, hexagonal, por funcionalidad) y cuándo elegir cada una son de <a href="https://aaramirez.github.io/backend/temario.html" target="_blank" rel="noopener">Backend y APIs</a>.</p></div></section>
+<section><h2>Deno y Bun</h2><div class="prose"><p>Node no es el único entorno que ejecuta JavaScript en el servidor. En los últimos años le salieron dos competidores que, entre otras cosas, prometieron algo que Node no tenía: ejecutar TypeScript sin instalar nada.</p><p><b>Deno</b> lo creó Ryan Dahl, el mismo autor de Node. En la conferencia JSConf EU de 2018 dio una charla titulada «10 cosas de las que me arrepiento de Node.js» y presentó un prototipo que las corregía: seguro por defecto (un programa no puede leer archivos ni abrir conexiones si no se le da permiso con <code>--allow-read</code> o <code>--allow-net</code>), módulos con URL en lugar de <code>node_modules</code> y TypeScript de fábrica. Deno 1.0 salió en mayo de 2020 y Deno 2.0, el 9 de octubre de 2024, ya compatible con los paquetes de npm. La API de tareas, en Deno, cabe en pocas líneas (código para leer):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">// servidor.ts para Deno: deno run --allow-net --allow-read servidor.ts</span>
+<span class="ln">import tareasIniciales from "./datos/tareas.json" with { type: "json" };</span>
+<span class="ln"></span>
+<span class="ln">interface Tarea { id: number; titulo: string; hecha: boolean }</span>
+<span class="ln">const tareas: Tarea[] = [...tareasIniciales];</span>
+<span class="ln"></span>
+<span class="ln">Deno.serve({ port: 8000 }, (req: Request): Response =&gt; {</span>
+<span class="ln">  const url = new URL(req.url);</span>
+<span class="ln">  if (req.method === "GET" &amp;&amp; url.pathname === "/api/v1/tareas") {</span>
+<span class="ln">    return Response.json({ data: tareas });</span>
+<span class="ln">  }</span>
+<span class="ln">  return Response.json(</span>
+<span class="ln">    { error: { codigo: "ruta-no-encontrada", mensaje: `No existe ${url.pathname}.` }, traceId: crypto.randomUUID() },</span>
+<span class="ln">    { status: 404 },</span>
+<span class="ln">  );</span>
+<span class="ln">});</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Fíjate en <code>Request</code> y <code>Response</code>: son las mismas clases del <code>fetch</code> del navegador. Deno, y después también Bun, eligieron las API web estándar en lugar de inventar las suyas, así que el mismo manejador sirve en varios entornos.</p><p><b>Bun</b> lo presentó Jarred Sumner, y su versión 1.0 salió el 8 de septiembre de 2023. Está escrito en el lenguaje Zig y usa JavaScriptCore, el motor de JavaScript de Safari, en lugar del V8 de Chrome que usan Node y Deno. Su apuesta es la velocidad y el «todo en uno»: es a la vez entorno de ejecución, gestor de paquetes, empaquetador y ejecutor de pruebas. El servidor se escribe con <code>Bun.serve({ port: 8000, fetch(req) { ... } })</code>, con el mismo <code>Request</code> y <code>Response</code>.</p><p>Los dos ejecutan archivos <code>.ts</code> directo, pero hay que leer la letra chica: <b>ninguno revisa los tipos al ejecutar</b>. Bun solo transpila, es decir, convierte el TypeScript en JavaScript sin mirar si los tipos cuadran. Deno revisaba los tipos en cada <code>deno run</code> hasta su versión 1.23, de 2022; desde entonces tampoco lo hace por defecto, porque era lento, y la revisión se pide aparte con <code>deno check</code>. La razón es la misma en todos: revisar tipos es el trabajo caro, el que necesita leer el proyecto entero, y el que no hace falta repetir cada vez que se arranca el servidor.</p></div><figure class="fig fig-comparacion" id="11-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="Node, Deno y Bun frente a un archivo .ts, en una tabla. Cómo ejecuta TypeScript: Node borra los tipos; Deno y Bun lo transpilan. Si revisa los tipos al ejecutar: ninguno; en Node y Bun se usa tsc --noEmit y en Deno, deno check. Si lee tsconfig.json: Node no, Deno usa deno.json y Bun lee algunas opciones. enum y decoradores: Node los rechaza, Deno y Bun los aceptan. Motor: V8 en Node y Deno, JavaScriptCore en Bun. Abajo, una franja común: la revisión de tipos es siempre un paso aparte.">
+<rect x="236" y="20" width="208" height="52" rx="8" class="c-tra"/>
+<text x="340.0" y="42" class="t t-s t-b k-tra" text-anchor="middle">Node 22.18+</text>
+<text x="340.0" y="60" class="t t-s k-tra" text-anchor="middle">sin opciones desde 2025</text>
+<rect x="456" y="20" width="208" height="52" rx="8" class="c-tra"/>
+<text x="560.0" y="42" class="t t-s t-b k-tra" text-anchor="middle">Deno 2</text>
+<text x="560.0" y="60" class="t t-s k-tra" text-anchor="middle">1.0 en 2020</text>
+<rect x="676" y="20" width="208" height="52" rx="8" class="c-tra"/>
+<text x="780.0" y="42" class="t t-s t-b k-tra" text-anchor="middle">Bun 1.x</text>
+<text x="780.0" y="60" class="t t-s k-tra" text-anchor="middle">1.0 en 2023</text>
+<rect x="14" y="84" width="872" height="44" rx="6" class="caja" style="opacity:.55"/>
+<text x="26" y="111" class="t t-s t-b">Cómo ejecuta un .ts</text>
+<text x="340.0" y="111" class="t t-s" text-anchor="middle">borra los tipos</text>
+<text x="560.0" y="111" class="t t-s" text-anchor="middle">transpila</text>
+<text x="780.0" y="111" class="t t-s" text-anchor="middle">transpila</text>
+<text x="26" y="161" class="t t-s t-b">¿Revisa tipos al ejecutar?</text>
+<text x="340.0" y="161" class="t t-s t-mono" text-anchor="middle">no: tsc --noEmit</text>
+<text x="560.0" y="161" class="t t-s t-mono" text-anchor="middle">no: deno check</text>
+<text x="780.0" y="161" class="t t-s t-mono" text-anchor="middle">no: tsc --noEmit</text>
+<rect x="14" y="184" width="872" height="44" rx="6" class="caja" style="opacity:.55"/>
+<text x="26" y="211" class="t t-s t-b">¿Lee tsconfig.json?</text>
+<text x="340.0" y="211" class="t t-s" text-anchor="middle">no</text>
+<text x="560.0" y="211" class="t t-s t-mono" text-anchor="middle">usa deno.json</text>
+<text x="780.0" y="211" class="t t-s" text-anchor="middle">algunas opciones</text>
+<text x="26" y="261" class="t t-s t-b">enum y decoradores</text>
+<text x="340.0" y="261" class="t t-s" text-anchor="middle">los rechaza</text>
+<text x="560.0" y="261" class="t t-s" text-anchor="middle">los acepta</text>
+<text x="780.0" y="261" class="t t-s" text-anchor="middle">los acepta</text>
+<rect x="14" y="284" width="872" height="44" rx="6" class="caja" style="opacity:.55"/>
+<text x="26" y="311" class="t t-s t-b">Motor de JavaScript</text>
+<text x="340.0" y="311" class="t t-s" text-anchor="middle">V8</text>
+<text x="560.0" y="311" class="t t-s" text-anchor="middle">V8</text>
+<text x="780.0" y="311" class="t t-s" text-anchor="middle">JavaScriptCore</text>
+<rect x="230" y="342" width="660" height="50" rx="10" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="560" y="364" class="t t-s t-b" style="fill:var(--accent)" text-anchor="middle">La revisión de tipos es siempre un paso aparte</text>
+<text x="560" y="382" class="t t-s t-m" text-anchor="middle">en el editor, antes del commit y en la integración continua</text>
+</svg></div><figcaption><b>Node, Deno y Bun frente a un archivo .ts.</b> Una tabla con tres columnas, una por entorno, y cinco filas. Cómo ejecuta TypeScript: Node borra los tipos (desde la 22.18, sin opciones); Deno y Bun lo transpilan. Si revisa los tipos al ejecutar: ninguno (en Deno, <code>deno check</code> aparte; en Node y Bun, <code>tsc --noEmit</code>). Si lee <code>tsconfig.json</code>: Node no; Deno toma sus opciones de <code>deno.json</code>; Bun lee algunas, como <code>paths</code>. <code>enum</code> y decoradores: Node los rechaza; Deno y Bun los aceptan. Motor: V8 en Node y Deno, JavaScriptCore en Bun. Abajo, en una franja común a las tres columnas: «La revisión de tipos es siempre un paso aparte».</figcaption></figure></section>
+<section><h2>La ejecución nativa de tipos en Node</h2><div class="prose"><p>Durante una década, ejecutar un servidor en TypeScript con Node exigía un paso previo: compilar con <code>tsc</code> a una carpeta <code>dist/</code> y ejecutar el JavaScript, o usar una herramienta como <code>ts-node</code> o <code>tsx</code> que compila al vuelo. Las herramientas de ese paso (esbuild, swc, tsx) se comparan en el <a href="08-herramientas.html">capítulo 8</a>. Desde 2024, Node puede hacerlo solo.</p><p>La historia es corta. Node 22.6, de agosto de 2024, agregó la opción experimental <code>--experimental-strip-types</code>. Node 23.6, de enero de 2025, la dejó activada por defecto, y Node 22.18, de julio de 2025, trajo ese mismo cambio a la versión de soporte largo. La documentación de Node la marca como estable desde las versiones 24.12 y 25.2. Por eso el proyecto del curso pide Node 22.18 o más nuevo: es la primera versión de soporte largo en la que <code>node servidor.ts</code> funciona sin opciones.</p></div><div class="analogia"><b>Imagínalo así</b><p>Imagina un libro de texto con notas al margen en lápiz: «ojo, aquí va un número», «esto es una lista de tareas». Las notas ayudan a quien estudia, pero el libro se lee igual sin ellas. Lo que hace Node es borrar las notas con una goma, sin mover ninguna palabra de su lugar, y leer lo que queda.</p></div><div class="prose"><p>La técnica se llama <b>quitar tipos</b> (<i>type stripping</i>): Node recorre el archivo, encuentra cada anotación de tipo y la reemplaza por espacios en blanco del mismo largo. Lo que queda es JavaScript válido, y como nada cambió de lugar, las líneas y columnas de un error en ejecución son las mismas del archivo <code>.ts</code>, sin necesidad de un mapa de código fuente.</p></div><figure class="fig fig-esquema" id="11-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:780px" role="img" aria-label="Quitar tipos: el mismo archivo antes y después. Arriba, cinco líneas de TypeScript con las anotaciones resaltadas: import type NuevaTarea, dos puntos unknown, dos puntos NuevaTarea y dos puntos string. Abajo, las mismas líneas como las ejecuta Node: cada anotación se volvió espacios del mismo ancho, dibujados como puntos, y la línea del import type quedó en blanco; validarTitulo sigue en la columna 26 de la línea 3. A la derecha, en rojo, lo que Node no puede borrar porque genera JavaScript: enum, namespace con valores, propiedades de parámetro y decoradores.">
+<defs>
+<marker id="ts11d5-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="20" y="24" class="t t-xs t-b t-m">LO QUE ESCRIBES · crear.ts</text>
+<rect x="16" y="34" width="590" height="124" rx="10" class="caja"/>
+<g class="t t-mono" style="font-size:12px">
+<text x="28" y="60"><tspan class="t-m">1 </tspan><tspan class="k-warm">import type { NuevaTarea } from "./tipos.ts";</tspan></text>
+<text x="28" y="82"><tspan class="t-m">2 </tspan>export function crear(cuerpo<tspan class="k-warm">: unknown</tspan>)<tspan class="k-warm">: NuevaTarea</tspan> {</text>
+<text x="28" y="104"><tspan class="t-m">3 </tspan>  const titulo<tspan class="k-warm">: string</tspan> = validarTitulo(cuerpo);</text>
+<text x="28" y="126"><tspan class="t-m">4 </tspan>  return { titulo };</text>
+<text x="28" y="148"><tspan class="t-m">5 </tspan>}</text>
+</g>
+<path d="M300 162V196" class="ln" style="stroke-width:2" marker-end="url(#ts11d5-m)"/>
+<text x="312" y="184" class="t t-s t-b">node crear.ts: cada tipo se cambia por espacios</text>
+<text x="20" y="218" class="t t-xs t-b t-m">LO QUE EJECUTA NODE (· = un espacio)</text>
+<rect x="16" y="228" width="590" height="124" rx="10" class="caja"/>
+<g class="t t-mono" style="font-size:12px">
+<text x="28" y="254"><tspan class="t-m">1 </tspan><tspan style="fill:var(--good)">·············································</tspan></text>
+<text x="28" y="276"><tspan class="t-m">2 </tspan>export function crear(cuerpo<tspan style="fill:var(--good)">·········</tspan>)<tspan style="fill:var(--good)">············</tspan> {</text>
+<text x="28" y="298"><tspan class="t-m">3 </tspan>  const titulo<tspan style="fill:var(--good)">········</tspan> = validarTitulo(cuerpo);</text>
+<text x="28" y="320"><tspan class="t-m">4 </tspan>  return { titulo };</text>
+<text x="28" y="342"><tspan class="t-m">5 </tspan>}</text>
+</g>
+<text x="20" y="380" class="t t-s">Nada cambia de lugar: <tspan class="t-mono">validarTitulo</tspan> sigue en la línea 3, columna 26.</text>
+<text x="20" y="400" class="t t-s t-m">Un error al ejecutar señala la misma posición del .ts, sin mapa de código fuente. No se revisa ningún tipo.</text>
+
+<text x="630" y="24" class="t t-xs t-b k-warm">NO SE PUEDE BORRAR: GENERA CÓDIGO</text>
+<g>
+<rect x="630" y="34" width="256" height="62" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="642" y="56" class="t t-s t-mono">enum Estado { Pendiente, Hecha }</text>
+<text x="642" y="78" class="t t-s t-m">se convierte en un objeto</text>
+<rect x="630" y="106" width="256" height="62" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="642" y="128" class="t t-s t-mono">namespace A { export let x = 1 }</text>
+<text x="642" y="150" class="t t-s t-m">crea una variable</text>
+<rect x="630" y="178" width="256" height="62" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="642" y="200" class="t t-s t-mono">constructor(readonly id: number)</text>
+<text x="642" y="222" class="t t-s t-m">crea y asigna una propiedad</text>
+<rect x="630" y="250" width="256" height="62" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="642" y="272" class="t t-s t-mono">@Controller("api/v1/tareas")</text>
+<text x="642" y="294" class="t t-s t-m">llama a una función sobre la clase</text>
+</g>
+<text x="630" y="338" class="t t-s">Node: <tspan class="t-mono">ERR_UNSUPPORTED_</tspan></text>
+<text x="630" y="354" class="t t-s t-mono">TYPESCRIPT_SYNTAX</text>
+<text x="630" y="376" class="t t-s">tsc con erasableSyntaxOnly: <tspan class="t-mono">TS1294</tspan></text>
+</svg></div><figcaption><b>Quitar tipos: el mismo archivo antes y después.</b> Arriba, cinco líneas de un archivo <code>crear.ts</code> tal como se escriben, con las anotaciones en naranja: la línea <code>import type { NuevaTarea } from "./tipos.ts";</code>, <code>: unknown</code>, <code>: NuevaTarea</code> y <code>: string</code>. Abajo, las mismas cinco líneas como las ejecuta Node: cada anotación se volvió espacios del mismo ancho (dibujados como puntos verdes) y la línea del <code>import type</code> quedó en blanco. <code>validarTitulo</code> sigue en la línea 3, columna 26, así que un error al ejecutar señala la misma posición del archivo <code>.ts</code>. A la derecha, en rojo, lo que Node no puede borrar sin más porque genera JavaScript: un <code>enum</code>, un <code>namespace</code> con valores, una propiedad de parámetro en un constructor y un decorador.</figcaption></figure><div class="prose"><p>Esa simplicidad tiene tres consecuencias que el proyecto <code>tareas-ts</code> tiene en cuenta en su <code>tsconfig.base.json</code>:</p><ul><li><b>Solo sintaxis borrable.</b> Lo que genera código no se puede borrar: un <code>enum</code> (que se convierte en un objeto), un <code>namespace</code> con valores, las <b>propiedades de parámetro</b> (<i>parameter properties</i>, <code>constructor(readonly estado: number)</code>, que crean una propiedad y la asignan) y los decoradores. TypeScript 5.8, de 2025, agregó la opción <b><code>erasableSyntaxOnly</code></b>, que marca esos casos como error de compilación con el código <code>TS1294</code>. Por eso <code>ErrorHttp</code>, en <code>errores.ts</code>, declara sus propiedades y las asigna a mano en el constructor.</li><li><b>Importaciones con su extensión.</b> Node no adivina archivos: <code>import { Almacen } from "./almacen.ts"</code> lleva el <code>.ts</code>. La opción <code>allowImportingTsExtensions</code> hace que el compilador lo acepte, y <code>verbatimModuleSyntax</code> obliga a escribir <code>import type</code> cuando lo que se importa es solo un tipo, para que Node sepa que puede borrar la línea entera.</li><li><b>Node no lee <code>tsconfig.json</code> y no revisa nada.</b> Ignora las opciones del proyecto (las rutas abreviadas con <code>paths</code>, por ejemplo, no funcionan) y no mira si los tipos cuadran. La revisión sigue siendo trabajo de <code>tsc --noEmit</code>, en el editor, antes de cada commit y en la integración continua; el script <code>npm run check</code> del proyecto hace exactamente eso.</li></ul><p>La propuesta de llevar esta idea al propio lenguaje, que los motores de JavaScript ignoren las anotaciones de tipo sin ningún paso previo, está en el <a href="02-historia.html">capítulo 2</a>.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Lo que revisa tsc y lo que ejecuta Node</h3></div><p>Vas a pasar los dos archivos que fallan a propósito por el compilador y por Node, para ver que son dos trabajos distintos. Desde la carpeta <code>tareas-ts</code>.</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx tsc -p cap11-backend</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap11-backend/tsconfig.error.json</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap11-backend/ruta-error.ts</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap11-backend/enum-error.ts</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>El primer comando revisa el servidor: no imprime nada.</span></li><li><span>El segundo revisa los dos archivos <code>-error</code>. Abre <code>cap11-backend/ruta-error.ts</code> y busca cada línea que señala.</span></li><li><span>Los dos últimos los ejecuta Node. Compara qué pasa con cada uno.</span></li></ol><p><b>Qué observar:</b> <code>tsc</code> da cuatro errores: <code>TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.</code> en el <code>enum</code>, y tres en <code>ruta-error.ts</code>: <code>TS18046: 'cuerpo' is of type 'unknown'.</code>, <code>TS2561</code> (el campo <code>hecho</code>, con la sugerencia «Did you mean to write 'hecha'?») y <code>TS2353</code> (el sobre <code>datos</code> en lugar de <code>data</code>). Node, en cambio, ejecuta <code>ruta-error.ts</code> sin decir nada: borra los tipos, el JavaScript que queda es válido y los errores de tipo no le importan. Con <code>enum-error.ts</code> sí se detiene, con <code>SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: TypeScript enum is not supported in strip-only mode</code>, porque un <code>enum</code> no es una nota al margen que se pueda borrar: es código. El primer caso es un error de tipos y solo lo ve <code>tsc</code>; el segundo es un error de sintaxis para Node, y <code>erasableSyntaxOnly</code> lo adelanta al compilador.</p></div></section>
+<section><h2>Tipar la configuración y las variables de entorno</h2><div class="prose"><p>Un servidor necesita datos que no van en el código: el puerto, la dirección de la base de datos, una clave para firmar sesiones. Se pasan por <b>variables de entorno</b> (<i>environment variables</i>), pares nombre-valor que el sistema operativo le entrega a cada proceso. La metodología <i>The Twelve-Factor App</i> (2011) popularizó la regla: la configuración que cambia entre entornos (desarrollo, pruebas, producción) vive en el entorno, no en el repositorio. Cómo se guardan y se reparten los secretos en producción es del curso <a href="https://aaramirez.github.io/devops/temario.html" target="_blank" rel="noopener">DevOps</a>.</p><p>En Node se leen en <code>process.env</code>, y aquí TypeScript es honesto de una forma incómoda: <code>@types/node</code> declara <code>process.env</code> como un objeto cuyas claves son texto y cuyos valores son <code>string | undefined</code>. Cualquier nombre compila (<code>process.env.PUERTOO</code>, con una letra de más, también) y todo valor puede faltar. Con la opción <code>noUncheckedIndexedAccess</code> del proyecto, el compilador además obliga a considerar ese <code>undefined</code> en cada lectura.</p></div><div class="analogia"><b>Imagínalo así</b><p>Las variables de entorno son como las notas que deja el turno anterior pegadas en la nevera de un restaurante: «el horno 2 está fallando», «quedan 4 kilos de harina». Pueden estar o no, pueden decir «cuatro» con letras o tener un número de más. El cocinero sensato las lee todas al empezar el turno, las pasa en limpio a su libreta y, si alguna no tiene sentido, pregunta antes de abrir la cocina. No va a buscar la nota a la nevera en medio del servicio.</p></div><div class="prose"><p>El patrón es ese: leer el entorno <b>una sola vez, al arrancar</b>, validarlo y convertirlo en un objeto con tipos de verdad que el resto del programa recibe. Si algo está mal, el servidor no arranca, con un mensaje claro, en lugar de fallar horas después en la primera petición que usa el valor roto. En <code>cap11-backend/config.ts</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export interface Config {</span>
+<span class="ln">  readonly puerto: number;</span>
+<span class="ln">  readonly datos: string;</span>
+<span class="ln">  readonly retrasoMs: number;</span>
+<span class="ln">  readonly entorno: "desarrollo" | "produccion";</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">export function leerConfig(env: NodeJS.ProcessEnv = process.env): Config {</span>
+<span class="ln">  const entorno = env["NODE_ENV"] === "production" ? "produccion" : "desarrollo";</span>
+<span class="ln">  return {</span>
+<span class="ln">    puerto: entero("PUERTO", env["PUERTO"], 8000, 0, 65535),</span>
+<span class="ln">    datos: env["DATOS"] || DATOS_POR_DEFECTO,</span>
+<span class="ln">    retrasoMs: entero("RETRASO_MS", env["RETRASO_MS"], 0, 0, 10000),</span>
+<span class="ln">    entorno,</span>
+<span class="ln">  };</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La función <code>entero</code> convierte el texto en número y lanza un error si no es un entero dentro del rango. Que <code>leerConfig</code> reciba el entorno como parámetro, con <code>process.env</code> como valor por defecto, permite probarla sin tocar las variables reales: las pruebas del capítulo le pasan <code>{ PUERTO: "abc" }</code> y comprueban el mensaje. Y el <code>entorno</code> es una unión de dos literales: en el resto del código no hay forma de escribir <code>"prod"</code> por error.</p></div><figure class="fig fig-flujo" id="11-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 360" style="min-width:760px" role="img" aria-label="De las variables de entorno a una configuración con tipos. A la izquierda, el entorno del proceso con tres variables, todas texto o ausentes, de tipo string o undefined: PUERTO igual a 8001, RETRASO_MS ausente y NODE_ENV igual a production. En el centro, leerConfig convierte y valida cada una, pone el valor por defecto a las que faltan y, si alguna no sirve, detiene el arranque. A la derecha, el objeto Config: puerto 8001 como número, retrasoMs 0 y entorno produccion, uno de dos literales. Abajo, la rama de error: con PUERTO igual a abc, el servidor termina con el mensaje Configuración inválida antes de abrir el puerto.">
+<defs>
+<marker id="ts11d6-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-apl)"/></marker>
+<marker id="ts11d6-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<text x="20" y="24" class="t t-xs t-b t-m">EL ENTORNO DEL PROCESO</text>
+<rect x="20" y="34" width="240" height="180" rx="10" class="d-oper"/>
+<text x="36" y="58" class="t t-s t-b t-mono k-oper">process.env</text>
+<text x="36" y="76" class="t t-s t-mono t-m">cada valor: string | undefined</text>
+<text x="36" y="110" class="t t-s t-mono">PUERTO = "8001"</text>
+<text x="36" y="136" class="t t-s t-mono">RETRASO_MS   (no está)</text>
+<text x="36" y="162" class="t t-s t-mono">NODE_ENV = "production"</text>
+<text x="36" y="196" class="t t-s t-m">todo es texto, todo puede faltar</text>
+<path d="M260 124H316" class="ln s-apl" style="stroke-width:2" marker-end="url(#ts11d6-a)"/>
+<text x="336" y="24" class="t t-xs t-b t-m">UNA SOLA VEZ, AL ARRANCAR</text>
+<rect x="320" y="34" width="260" height="180" rx="10" class="c-apl"/>
+<text x="450" y="58" class="t t-s t-b t-mono k-apl" text-anchor="middle">leerConfig(env)</text>
+<text x="336" y="92" class="t t-s k-apl">① convierte y valida</text>
+<text x="352" y="110" class="t t-s t-mono k-apl">"8001" → 8001</text>
+<text x="336" y="138" class="t t-s k-apl">② valor por defecto</text>
+<text x="352" y="156" class="t t-s t-mono k-apl">RETRASO_MS → 0</text>
+<text x="336" y="184" class="t t-s k-apl">③ si algo no sirve, detiene</text>
+<text x="352" y="202" class="t t-s k-apl">el arranque</text>
+<path d="M580 124H626" class="ln s-apl" style="stroke-width:2" marker-end="url(#ts11d6-a)"/>
+<text x="646" y="24" class="t t-xs t-b t-m">LO QUE RECIBE EL PROGRAMA</text>
+<rect x="630" y="34" width="250" height="180" rx="10" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="646" y="58" class="t t-s t-b t-mono" style="fill:var(--good)">Config</text>
+<text x="646" y="92" class="t t-s t-mono">puerto: 8001</text>
+<text x="646" y="110" class="t t-s t-m">number</text>
+<text x="646" y="138" class="t t-s t-mono">retrasoMs: 0</text>
+<text x="646" y="156" class="t t-s t-m">number</text>
+<text x="646" y="184" class="t t-s t-mono">entorno: "produccion"</text>
+<text x="646" y="202" class="t t-s t-m">"desarrollo" | "produccion"</text>
+<path d="M450 214V256" class="ln s-warm" style="stroke-width:2" marker-end="url(#ts11d6-w)"/>
+<text x="460" y="240" class="t t-s k-warm">con PUERTO="abc"</text>
+<rect x="160" y="262" width="580" height="74" rx="10" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="450" y="288" class="t t-s t-mono k-warm" text-anchor="middle">Configuración inválida: PUERTO debe ser un entero</text>
+<text x="450" y="306" class="t t-s t-mono k-warm" text-anchor="middle">entre 0 y 65535, y vale «abc».</text>
+<text x="450" y="326" class="t t-s t-m" text-anchor="middle">el proceso termina con código 1 antes de abrir el puerto</text>
+</svg></div><figcaption><b>De las variables de entorno a una configuración con tipos.</b> A la izquierda, el entorno del proceso con tres variables tal como llegan, todas texto: <code>PUERTO="8001"</code>, <code>RETRASO_MS</code> ausente y <code>NODE_ENV="production"</code>, con el tipo <code>string | undefined</code> encima. En el centro, <code>leerConfig()</code>: ① convierte y valida cada una, ② pone el valor por defecto a las que faltan y ③ si alguna no sirve, detiene el arranque con un mensaje. A la derecha, el objeto <code>Config</code> que recibe el resto del programa: <code>puerto: 8001</code> (número), <code>retrasoMs: 0</code>, <code>entorno: "produccion"</code> (uno de dos literales). Debajo, la rama de error: con <code>PUERTO="abc"</code>, el servidor termina con «Configuración inválida: PUERTO debe ser un entero entre 0 y 65535, y vale «abc».» antes de abrir el puerto.</figcaption></figure><div class="prose"><p>Hay un atajo que conviene conocer para no confundirlo con la solución. TypeScript permite <b>ampliar</b> (<i>augment</i>) la interfaz <code>ProcessEnv</code> de <code>@types/node</code> con una declaración propia, <code>declare global { namespace NodeJS { interface ProcessEnv { PUERTO?: string } } }</code>, y desde entonces el editor autocompleta <code>process.env.PUERTO</code>. Documenta qué variables existen, pero no comprueba ninguna: si la variable no está, o dice <code>abc</code>, el programa se entera al ejecutar. Solo una función como <code>leerConfig</code> convierte la promesa en un hecho.</p><p>Node también aprendió a cargar archivos <code>.env</code> sin bibliotecas: la opción <code>--env-file=.env</code> existe desde la versión 20.6 y la función <code>process.loadEnvFile()</code> desde la 21.7. Cargan las variables; validarlas sigue siendo tarea del programa. En el capítulo 12, la misma validación se escribe con un esquema de Zod en una sola línea.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Un servidor que se niega a arrancar mal configurado</h3></div><p>Vas a arrancar el servidor con un puerto inválido y después con uno válido. Desde la carpeta <code>tareas-ts</code>.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>$env:PUERTO="abc"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap11-backend/servidor.ts</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>$env:PUERTO="8001"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap11-backend/servidor.ts</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>Remove-Item Env:PUERTO</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>PUERTO=abc node cap11-backend/servidor.ts</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>PUERTO=8001 node cap11-backend/servidor.ts</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Con <code>abc</code>, mira el mensaje y el código de salida (en PowerShell, <code>$LASTEXITCODE</code>; en macOS y Linux, <code>echo $?</code>).</span></li><li><span>Con <code>8001</code>, abre <code>http://localhost:8001/api/v1/tareas</code> en el navegador. Detén el servidor con Ctrl+C.</span></li></ol><p><b>Qué observar:</b> con <code>abc</code> el servidor ni siquiera abre el puerto: imprime <code>Configuración inválida: PUERTO debe ser un entero entre 0 y 65535, y vale «abc».</code> y termina con código 1. Con <code>8001</code> arranca en ese puerto y el navegador muestra la lista en su sobre <code>{ "data": ... }</code>. El error de configuración apareció en el primer segundo, en la terminal de quien arranca el servidor, y no en la primera petición de un usuario. En PowerShell la variable queda puesta en esa ventana hasta que la borras con <code>Remove-Item</code>.</p></div><div class="ml"><b>En la práctica</b><p><b>Un repositorio, dos lados, un lenguaje.</b> El argumento más fuerte para usar TypeScript en el servidor no es el servidor en sí: es que el cliente y el servidor pueden compartir los tipos del contrato, las funciones de validación y las pruebas. Un equipo pequeño mantiene una sola caja de herramientas (el mismo editor, el mismo <code>tsc</code>, las mismas reglas de lint) y una persona puede seguir un cambio desde la pantalla hasta el almacén sin cambiar de lenguaje. La contracara es que el servidor hereda el modelo de Node, un solo hilo con bucle de eventos, que conviene para servicios con mucha entrada y salida (APIs, puertas de enlace, aplicaciones en tiempo real) y no tanto para cálculos pesados, donde suelen elegirse Go, Java o Rust. Los modelos de concurrencia de cada lenguaje se comparan en <a href="https://aaramirez.github.io/backend/temario.html" target="_blank" rel="noopener">Backend y APIs</a>.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>El mismo lenguaje y los mismos tipos en el cliente y en el servidor.</b> El servidor de tareas promete en <code>tipos.ts</code> lo que devuelve (<code>Tarea</code>, el sobre <code>RespuestaApi&lt;T&gt;</code>, el <code>CuerpoError</code> con su <code>traceId</code>, la unión <code>Respuesta</code>) y el compilador vigila cada ruta para que cumpla. Esa promesa se termina en el borde: lo que llega por la red, del archivo de datos o del entorno es <code>unknown</code> hasta que una función lo revisa y lo convierte en un tipo. Node, Deno y Bun ejecutan TypeScript directo, pero ninguno revisa los tipos al ejecutar: <code>tsc --noEmit</code> sigue siendo un paso aparte, y la opción <code>erasableSyntaxOnly</code> mantiene el código dentro de lo que se puede borrar. NestJS muestra el otro extremo, decoradores e inyección de dependencias al estilo de Angular, a costa de compilar antes de ejecutar. El capítulo 12 da el paso que falta: un solo contrato que el cliente y el servidor importan, y que también se revisa en ejecución.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué <code>leerJson</code> devuelve <code>Promise&lt;unknown&gt;</code> y no el resultado de <code>JSON.parse</code> tal cual?</summary><p>Porque <code>JSON.parse</code> devuelve <code>any</code>, que apaga al compilador: cualquier acceso como <code>cuerpo.titulo</code> compilaría aunque el cliente mandara otra cosa. Con <code>unknown</code>, el compilador obliga a validar el cuerpo antes de usarlo.</p></details><details><summary>¿Qué hace Node con <code>const titulo: string = valor.trim();</code> al ejecutar un archivo <code>.ts</code>?</summary><p>Reemplaza <code>: string</code> por espacios del mismo largo y ejecuta el JavaScript que queda. No comprueba que <code>valor.trim()</code> devuelva un texto: eso solo lo revisa <code>tsc</code>.</p></details><details><summary>¿Por qué <code>ErrorHttp</code> no usa <code>constructor(readonly estado: number, …)</code>?</summary><p>Porque una propiedad de parámetro genera código (crea la propiedad y la asigna), así que Node no puede borrarla, y la opción <code>erasableSyntaxOnly</code> del proyecto la marca como error <code>TS1294</code>.</p></details><details><summary>¿Cómo sabe NestJS qué servicio inyectar en un constructor si los tipos se borran al compilar?</summary><p>Por <code>emitDecoratorMetadata</code>: <code>tsc</code> escribe en el JavaScript, junto a cada clase decorada, la lista de tipos de los parámetros del constructor, y <code>reflect-metadata</code> la lee al ejecutar.</p></details><details><summary>Deno y Bun ejecutan TypeScript sin instalar nada. ¿Alcanza con eso para saber que los tipos están bien?</summary><p>No. Bun solo transpila y Deno no revisa tipos en <code>deno run</code> desde la versión 1.23; hay que pedirlo aparte con <code>deno check</code> o con <code>tsc --noEmit</code>.</p></details><details><summary>¿Qué gana <code>leerConfig</code> frente a leer <code>process.env.PUERTO</code> donde haga falta?</summary><p>Valida todo una sola vez, al arrancar: si un valor no sirve, el servidor no arranca y lo dice. El resto del código recibe un <code>Config</code> con un número, no un <code>string | undefined</code> que podría ser cualquier cosa.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es swc, en qué lenguaje está escrito y por qué las herramientas que transpilan TypeScript dejaron de escribirse en JavaScript?<small>Pista: busca «swc Rust TypeScript transpiler speed».</small></li><li>¿Qué propone la especificación de metadatos de decoradores de TC39 y en qué se diferencia de <code>emitDecoratorMetadata</code>?<small>Pista: busca «TC39 decorator metadata proposal Symbol.metadata».</small></li><li>¿En qué se diferencian V8 y JavaScriptCore, y por qué un mismo programa puede arrancar más rápido en uno que en otro?<small>Pista: busca «JavaScriptCore vs V8 startup time JIT tiers».</small></li><li>¿Qué es el modelo de permisos de Node (<code>--permission</code>) y cómo se compara con los permisos de Deno?<small>Pista: busca «Node.js permission model --allow-fs-read».</small></li><li>¿Qué es un mapa de código fuente (<i>source map</i>) y por qué un compilador que reordena el código lo necesita para mostrar el error en la línea correcta?<small>Pista: busca «source map v3 specification mappings».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://nodejs.org/api/typescript.html" target="_blank" rel="noopener">Modules: TypeScript <small>la documentación de Node sobre quitar tipos: versiones, límites y la configuración recomendada, en inglés</small></a><a class="vid" href="https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-8.html" target="_blank" rel="noopener">TypeScript 5.8 <small>las notas de versión que presentan <code>erasableSyntaxOnly</code> y explican por qué existe, en inglés</small></a><a class="vid" href="https://docs.nestjs.com/" target="_blank" rel="noopener">NestJS: Introduction <small>la documentación oficial de NestJS, con controladores, proveedores y módulos, en inglés</small></a><a class="vid" href="https://docs.deno.com/runtime/fundamentals/typescript/" target="_blank" rel="noopener">TypeScript support en Deno <small>cómo ejecuta y revisa TypeScript Deno, y qué hace <code>deno check</code>, en inglés</small></a><a class="vid" href="https://12factor.net/es/config" target="_blank" rel="noopener">III. Configuración <small>el factor de <i>The Twelve-Factor App</i> sobre guardar la configuración en el entorno, en español</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="11-lab-1"]');
+  const $=s=>raiz.querySelector(s);
+  const A={1:'validarNuevaTarea(cuerpo).titulo',2:'cuerpo.titulo',3:'(cuerpo as NuevaTarea).titulo'};
+  const B={1:'hecha: false',2:'hecho: false',3:'hecha: "no"'};
+  const C={1:'{ data: tarea }',2:'{ datos: tarea }',3:'tarea'};
+  const CUERPOS={1:{titulo:'Regar las plantas'},2:{titulo:''},3:{nombre:'Regar las plantas'},4:{titulo:42}};
+  /* Los mensajes exactos de tsc 7.0.2 para cada variante (son independientes entre líneas). */
+  const ERR_A={2:{l:5,c:18,cod:'TS18046',m:"'cuerpo' is of type 'unknown'.",marca:'cuerpo.titulo'}};
+  const ERR_B={2:{l:6,c:41,cod:'TS2561',m:"Object literal may only specify known properties, but 'hecho' does not exist in type 'Tarea'. Did you mean to write 'hecha'?",marca:'hecho'},
+               3:{l:6,c:41,cod:'TS2322',m:"Type 'string' is not assignable to type 'boolean'.",marca:'hecha'}};
+  const ERR_C={2:{l:7,c:12,cod:'TS2353',m:"Object literal may only specify known properties, and 'datos' does not exist in type 'RespuestaApi<Tarea>'.",marca:'datos'},
+               3:{l:7,c:3,cod:'TS2741',m:"Property 'data' is missing in type 'Tarea' but required in type 'RespuestaApi<Tarea>'.",marca:'return'}};
+  function lineas(a,b,c){
+    return [
+      'import { validarNuevaTarea } from "./validar.ts";',
+      'import type { RespuestaApi, NuevaTarea, Tarea } from "./tipos.ts";',
+      '',
+      'export function crearTarea(cuerpo: unknown): RespuestaApi<Tarea> {',
+      '  const titulo = '+A[a]+';',
+      '  const tarea: Tarea = { id: 4, titulo, '+B[b]+' };',
+      '  return '+C[c]+';',
+      '}'];
+  }
+  /* Lo que quita Node: cada tipo se cambia por espacios del mismo largo (las columnas no se mueven). */
+  const BORRAR=[
+    [2,/^.*$/],
+    [4,/: unknown/],[4,/: RespuestaApi<Tarea>/],
+    [5,/ as NuevaTarea/],
+    [6,/: Tarea(?= =)/]
+  ];
+  function span(cls,txt){const s=document.createElement('span');if(cls)s.className=cls;s.textContent=txt;return s;}
+  function pintar(pre,ls,decorar){
+    pre.textContent='';
+    ls.forEach((txt,i)=>{
+      pre.appendChild(span('t11-n',String(i+1)));
+      decorar(pre,txt,i+1);
+      pre.appendChild(document.createTextNode('\n'));
+    });
+  }
+  function conMarca(pre,txt,marca,cls){
+    const k=marca?txt.indexOf(marca):-1;
+    if(k<0){pre.appendChild(document.createTextNode(txt));return;}
+    pre.appendChild(document.createTextNode(txt.slice(0,k)));
+    pre.appendChild(span(cls,marca));
+    pre.appendChild(document.createTextNode(txt.slice(k+marca.length)));
+  }
+  function ejecutar(a,b,c,d){
+    const cuerpo=CUERPOS[d];
+    let titulo;
+    if(a==='1'){
+      if(typeof cuerpo.titulo!=='string'||cuerpo.titulo.trim()===''){
+        return {estado:422,cuerpo:{error:{codigo:'titulo-invalido',mensaje:'El título es obligatorio y debe ser texto.'},traceId:'3f9a0c1d2b7e4a65'}};
+      }
+      titulo=cuerpo.titulo.trim();
+    }else titulo=cuerpo.titulo;
+    const tarea={id:4,titulo:titulo};
+    if(b==='1')tarea.hecha=false; else if(b==='2')tarea.hecho=false; else tarea.hecha='no';
+    const resp=c==='1'?{data:tarea}:c==='2'?{datos:tarea}:tarea;
+    return {estado:201,cuerpo:resp};
+  }
+  /* El cliente espera { data: { id: number, titulo: string, hecha: boolean } } y muestra «[x] título». */
+  function cliente(r){
+    if(r.estado>=400)return {ok:true,txt:'El cliente muestra el aviso: «'+r.cuerpo.error.mensaje+'» (traceId '+r.cuerpo.traceId+').'};
+    const d=r.cuerpo.data;
+    if(d===undefined)return {ok:false,txt:'El cliente lee respuesta.data.titulo y se cae: TypeError: Cannot read properties of undefined (reading \'titulo\').'};
+    const prob=[];
+    if(d.titulo===undefined)prob.push('la tarea llega sin título y la lista muestra «undefined»');
+    else if(typeof d.titulo!=='string')prob.push('el título llega como el número '+d.titulo+' y el primer t.titulo.trim() del cliente lanza TypeError: t.titulo.trim is not a function');
+    else if(d.titulo==='')prob.push('se guardó una tarea con el título vacío');
+    if(d.hecha===undefined)prob.push('no llega «hecha» (llega «hecho»): el cliente lee undefined y la casilla sale vacía de casualidad');
+    else if(typeof d.hecha!=='boolean')prob.push('«hecha» llega como el texto "no", que en un if cuenta como verdadero: la tarea nueva aparece marcada [x]');
+    if(!prob.length)return {ok:true,txt:'El cliente agrega «[ ] '+d.titulo+'» a la lista. Todo coincide con el contrato.'};
+    return {ok:false,txt:'El cliente no se queja, pero '+prob.join('; ')+'.'};
+  }
+  function actualizar(){
+    const a=$('#t11-a').value,b=$('#t11-b').value,c=$('#t11-c').value,d=$('#t11-d').value;
+    const ls=lineas(a,b,c);
+    const errs=[ERR_A[a],ERR_B[b],ERR_C[c]].filter(Boolean);
+    const porLinea={};errs.forEach(e=>{porLinea[e.l]=e;});
+    pintar($('#t11-ts'),ls,(pre,txt,n)=>{
+      if(porLinea[n])conMarca(pre,txt,porLinea[n].marca,'t11-mal');
+      else conMarca(pre,txt,n===5?A[a]:n===6?B[b]:n===7?C[c]:null,'t11-sel');
+    });
+    pintar($('#t11-js'),ls,(pre,txt,n)=>{
+      const reglas=BORRAR.filter(r=>r[0]===n);
+      if(!reglas.length||!txt){pre.appendChild(document.createTextNode(txt));return;}
+      const tramos=[];
+      reglas.forEach(r=>{const m=r[1].exec(txt);if(m&&m[0].length)tramos.push([m.index,m.index+m[0].length]);});
+      tramos.sort((x,y)=>x[0]-y[0]);
+      let k=0;
+      tramos.forEach(([i,f])=>{pre.appendChild(document.createTextNode(txt.slice(k,i)));pre.appendChild(span('t11-borrado',' '.repeat(f-i)));k=f;});
+      pre.appendChild(document.createTextNode(txt.slice(k)));
+    });
+    const tsc=$('#t11-tsc');tsc.textContent='';
+    if(!errs.length){tsc.appendChild(span('t11-ok','(no imprime nada: 0 errores)'));}
+    else{
+      errs.forEach(e=>tsc.appendChild(span('t11-err','cap11-backend/ruta.ts('+e.l+','+e.c+'): error '+e.cod+': '+e.m+'\n')));
+    }
+    const r=ejecutar(a,b,c,d);
+    const res=$('#t11-res');res.textContent='';
+    const razon=r.estado===201?'Created':'Unprocessable Entity';
+    res.appendChild(span(r.estado<400?'t11-ok':'t11-err','HTTP/1.1 '+r.estado+' '+razon+'\n'));
+    res.appendChild(document.createTextNode((r.estado===201?'Location: /api/v1/tareas/4\n':'X-Trace-Id: '+r.cuerpo.traceId+'\n')+'\n'+JSON.stringify(r.cuerpo,null,2)));
+    const cl=cliente(r);
+    const tubo=$('#t11-tubo');tubo.textContent='';
+    const paso=(t,cls)=>tubo.appendChild(span('t11-paso '+cls,t));
+    const fl=()=>tubo.appendChild(span('t11-flecha','→'));
+    paso('escribes ruta.ts','');fl();
+    paso(errs.length?'tsc: '+errs.length+' error'+(errs.length>1?'es':''):'tsc: sin errores',errs.length?'t11-malo':'t11-bien');fl();
+    paso('node quita los tipos y ejecuta','t11-bien');fl();
+    paso(cl.ok?'el cliente recibe lo prometido':'el cliente recibe otra cosa',cl.ok?'t11-bien':'t11-malo');
+    const v=$('#t11-veredicto');v.textContent='';
+    const linea=(t,cls)=>{const x=document.createElement('div');if(cls)x.className=cls;x.textContent=t;v.appendChild(x);};
+    linea(errs.length?'tsc encontró '+errs.length+' error'+(errs.length>1?'es':'')+' antes de ejecutar nada.':'tsc no encontró errores.',errs.length?'warn':'ok');
+    linea('Node lo ejecuta igual: borra los tipos y corre el JavaScript que queda, sin revisarlos.');
+    linea(cl.txt,cl.ok?'ok':'warn');
+    if(a==='3'&&!errs.length&&!cl.ok)linea('El «as» le prometió al compilador que el cuerpo era una NuevaTarea; nadie lo comprobó en tiempo de ejecución.','warn');
+  }
+  ['#t11-a','#t11-b','#t11-c','#t11-d'].forEach(s=>$(s).addEventListener('change',actualizar));
+  actualizar();
+})();
+</script>
+</body>
+</html>

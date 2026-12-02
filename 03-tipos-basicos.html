@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tipos básicos · TypeScript · TypeScript</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Por qué JavaScript necesitó tipos, cómo funciona el sistema de tipos de TypeScript y cómo ganó en el frontend y en el backend, con laboratorios donde el compilador responde mientras escribes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="tipos-basicos">
+<header class="topbar"><a class="brand" href="index.html">Type<b>Script</b></a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 03 DE 12</span><h1>Tipos básicos, inferencia y anotaciones</h1><p class="lede">El primer paso para que el compilador sepa algo de la lista de tareas es decirle qué forma tiene una tarea. Este capítulo presenta los tipos primitivos, los arreglos, las tuplas y los objetos; los tres tipos especiales any, unknown y never; la inferencia, que hace que casi nunca haga falta anotar; las funciones con sus sobrecargas, y el modo estricto, que convierte el undefined olvidado en un error antes de ejecutar.</p></header>
+<section><div class="prose"><p>En el capítulo 1 viste la lista de tareas en JavaScript fallar al ejecutar, con un error que ningún programa había revisado antes. Para que eso no pase, el compilador necesita saber qué es una tarea: que tiene un <code>id</code> que es un número, un <code>titulo</code> que es texto y un campo <code>hecha</code> que es verdadero o falso. Con esa información, y con muy poca más, puede revisar cada línea que toca una tarea.</p><p>Conviene tener a la vista qué hace cada herramienta. El compilador de TypeScript, <b><code>tsc</code></b> (<i>TypeScript compiler</i>), lee los archivos <code>.ts</code>, revisa los tipos y produce dos cosas: una lista de errores y, si se lo pides, el mismo programa en JavaScript con los tipos borrados. Node, desde la versión 22.18, puede ejecutar un archivo <code>.ts</code> directamente: le quita los tipos y lo corre, <b>sin revisar nada</b>. Las dos cosas son independientes. Un archivo con errores de tipo se ejecuta igual en Node, y <code>tsc</code> puede revisar un proyecto entero sin ejecutar una sola línea. El curso usa el <code>tsc</code> de TypeScript 7.0.2, el compilador nativo publicado en julio de 2026; los errores que verás aquí son los que imprime esa versión.</p></div><figure class="fig fig-flujo" id="03-diagrama-1"><div class="lienzo"><svg viewBox="0 0 780 330" style="min-width:680px" role="img" aria-label="Lo que entra a tsc y lo que sale. A la izquierda, el archivo tarea.ts con sus anotaciones de tipo. Arriba, tsc revisa los tipos y entrega dos cosas: la lista de errores con su código, como TS2322, y tarea.js, el mismo código sin anotaciones. Abajo, Node 22.18 o más nuevo le quita los tipos al archivo y lo ejecuta en el momento, sin revisar si los tipos están bien. Revisar y ejecutar son trabajos separados">
+<defs>
+<marker id="t3d1-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="t3d1-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker>
+</defs>
+<text x="10" y="20" class="t t-xs t-b t-m">REVISAR Y EJECUTAR SON DOS TRABAJOS DISTINTOS</text>
+
+<rect x="14" y="88" width="232" height="150" rx="8" class="caja" style="stroke-width:1.6"/>
+<text x="26" y="110" class="t t-s t-b">tarea.ts</text>
+<text x="26" y="134" class="t t-s t-mono">type Tarea = {</text>
+<text x="40" y="152" class="t t-s t-mono">id<tspan class="k-red">: number</tspan>;</text>
+<text x="40" y="170" class="t t-s t-mono">titulo<tspan class="k-red">: string</tspan>;</text>
+<text x="40" y="188" class="t t-s t-mono">hecha<tspan class="k-red">: boolean</tspan>;</text>
+<text x="26" y="206" class="t t-s t-mono">};</text>
+<text x="26" y="226" class="t t-xs t-m">EN AZUL, LO QUE SE BORRA</text>
+
+<path d="M248 130C290 110 300 82 330 76" class="ln s-tra" style="stroke-width:1.8" marker-end="url(#t3d1-t)"/>
+<rect x="334" y="50" width="160" height="54" rx="27" class="c-tra" style="stroke-width:2"/>
+<text x="414" y="74" class="t t-s t-b k-tra" text-anchor="middle">tsc</text>
+<text x="414" y="91" class="t t-xs" text-anchor="middle">REVISA LOS TIPOS</text>
+<path d="M496 66L560 50" class="ln s-tra" style="stroke-width:1.6" marker-end="url(#t3d1-t)"/>
+<path d="M496 90L560 112" class="ln s-tra" style="stroke-width:1.6" marker-end="url(#t3d1-t)"/>
+<rect x="564" y="28" width="204" height="44" rx="8" class="c-apl"/>
+<text x="574" y="46" class="t t-s t-b k-apl">errores (o ninguno)</text>
+<text x="574" y="63" class="t t-xs t-mono">error TS2322: Type …</text>
+<rect x="564" y="92" width="204" height="44" rx="8" class="caja"/>
+<text x="574" y="110" class="t t-s t-b">tarea.js (si se pide)</text>
+<text x="574" y="127" class="t t-xs t-mono">const tareas = [ … ];</text>
+
+<path d="M248 200C290 222 300 250 330 256" class="ln" style="stroke-width:1.8" marker-end="url(#t3d1-m)"/>
+<rect x="334" y="228" width="160" height="58" rx="8" class="caja" style="stroke-width:1.6"/>
+<text x="414" y="250" class="t t-s t-b" text-anchor="middle">node tarea.ts</text>
+<text x="414" y="267" class="t t-xs t-m" text-anchor="middle">NODE 22.18 O MÁS NUEVO</text>
+<text x="414" y="281" class="t t-xs t-m" text-anchor="middle">QUITA LOS TIPOS</text>
+<path d="M496 257L560 257" class="ln" style="stroke-width:1.6" marker-end="url(#t3d1-m)"/>
+<rect x="564" y="226" width="204" height="62" rx="8" class="c-fis"/>
+<text x="574" y="246" class="t t-s t-b k-fis">el programa se ejecuta</text>
+<text x="574" y="263" class="t t-xs">CON O SIN ERRORES DE TIPO:</text>
+<text x="574" y="278" class="t t-xs">NADIE LOS REVISÓ</text>
+<line x1="300" y1="165" x2="768" y2="165" class="ln ln-d"/>
+<text x="768" y="185" class="t t-xs t-m" text-anchor="end">LOS DOS CAMINOS SALEN DEL MISMO ARCHIVO Y NO SE TOCAN</text>
+<text x="200" y="318" class="t t-s t-m" text-anchor="middle">npx tsc -p carpeta · revisa sin ejecutar</text><text x="590" y="318" class="t t-s t-m" text-anchor="middle">node archivo.ts · ejecuta sin revisar</text>
+</svg></div><figcaption><b>Lo que entra a <code>tsc</code> y lo que sale.</b> A la izquierda, <code>tarea.ts</code> con sus anotaciones (<code>id: number</code>, <code>titulo: string</code>) resaltadas en azul. Arriba, el camino de <code>tsc</code>: revisa los tipos y entrega, por un lado, la lista de errores (en rosa, con su código, como <code>TS2322</code>) y, por otro, <code>tarea.js</code>, el mismo código sin las anotaciones. Abajo, el camino de Node 22.18 o más nuevo: le quita los tipos al archivo y lo ejecuta en el momento, sin mirar si los tipos están bien. Las dos flechas salen del mismo archivo y no se tocan: revisar y ejecutar son trabajos separados.</figcaption></figure></section>
+<section><h2>Primitivos, arreglos, tuplas y objetos</h2><div class="analogia"><b>Imagínalo así</b><p>Piensa en un formulario en papel para inscribirte en un curso. La casilla «Edad» espera un número, la casilla «Nombre» espera texto y la casilla «¿Tiene computadora?» espera una cruz en «sí» o en «no». Nadie escribe «azul» en la casilla de la edad, y si alguien lo hace, quien recibe el formulario lo nota antes de cargarlo en el sistema. Un tipo es eso: lo que cabe en cada casilla, escrito para que alguien lo revise antes de que el dato llegue a destino.</p></div><div class="prose"><p>En TypeScript, el tipo de una variable, de un parámetro o de un retorno se escribe después del nombre, separado por dos puntos. Eso es una <b>anotación de tipo</b> (<i>type annotation</i>): <code>let titulo: string = 'Comprar pan'</code>. Los tres tipos que usa la tarea son <b>primitivos</b> (<i>primitive types</i>), los valores más simples del lenguaje: <code>number</code> para cualquier número (JavaScript no distingue enteros de decimales), <code>string</code> para el texto y <code>boolean</code> para <code>true</code> y <code>false</code>. Hay otros cuatro, <code>bigint</code>, <code>symbol</code>, <code>null</code> y <code>undefined</code>, que son los mismos primitivos de JavaScript; qué es cada uno, y la sorpresa de que <code>typeof null</code> dé <code>'object'</code>, está en <a href="https://aaramirez.github.io/javascript/temario.html" target="_blank" rel="noopener">JavaScript</a>, capítulo 2, «Valores, tipos y coerción». Los tipos se escriben en minúscula: <code>String</code>, con mayúscula, es el objeto envoltorio de JavaScript y casi nunca es lo que quieres.</p><p>Un <b>arreglo</b> (<i>array</i>) de tareas se escribe <code>Tarea[]</code>: cualquier cantidad de elementos, todos del mismo tipo. La misma idea tiene otra forma de escribirse, <code>Array&lt;Tarea&gt;</code>, que usa un tipo genérico; los genéricos son el tema del capítulo 6. Con el arreglo anotado, el compilador sabe que <code>tareas[0].titulo</code> es texto y que <code>tareas.push(42)</code> está mal.</p><p>Una <b>tupla</b> (<i>tuple</i>) es un arreglo de largo fijo donde cada posición tiene su propio tipo. La lista de tareas la usa para devolver dos números a la vez, las pendientes y las hechas, sin inventar un objeto:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export type Resumen = [pendientes: number, hechas: number];</span>
+<span class="ln"></span>
+<span class="ln">const [pendientes, hechas] = resumir(tareas);   // pendientes: number, hechas: number</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Las etiquetas <code>pendientes:</code> y <code>hechas:</code> no cambian nada al ejecutar: solo documentan qué hay en cada posición y aparecen en el editor. Llegaron en TypeScript 4.0 (2020). Una tupla de dos números y un arreglo de números se escriben distinto (<code>[number, number]</code> frente a <code>number[]</code>) y el compilador los trata distinto: en la tupla, <code>resumen[2]</code> es un error, porque la posición 2 no existe.</p><p>Para un <b>objeto</b> (<i>object</i>) se escribe la lista de sus propiedades con el tipo de cada una, entre llaves y separadas por punto y coma. Esa lista se puede usar directamente o se le puede poner nombre con <code>type</code>, que crea un <b>alias de tipo</b> (<i>type alias</i>):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">// La forma de una tarea: tres propiedades, cada una con un tipo primitivo.</span>
+<span class="ln">export type Tarea = { id: number; titulo: string; hecha: boolean };</span>
+<span class="ln"></span>
+<span class="ln">export const tareasIniciales: Tarea[] = [</span>
+<span class="ln">  { id: 1, titulo: 'Comprar pan', hecha: false },</span>
+<span class="ln">  { id: 2, titulo: 'Pagar la luz', hecha: true },</span>
+<span class="ln">  { id: 3, titulo: 'Llamar a la abuela', hecha: false },</span>
+<span class="ln">];</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El alias no crea nada nuevo al ejecutar: <code>Tarea</code> es solo un nombre para esa forma, y desaparece cuando se quitan los tipos. Cuándo conviene <code>type</code> y cuándo <code>interface</code>, y por qué para TypeScript basta con tener la forma, es el capítulo 4.</p></div><figure class="fig fig-esquema" id="03-diagrama-2"><div class="lienzo"><svg viewBox="0 0 780 360" style="min-width:680px" role="img" aria-label="El mapa de los tipos básicos con la tarea como ejemplo. A la izquierda, los tres primitivos que usa la lista, number, string y boolean, con un valor de ejemplo, y debajo en gris bigint, symbol, null y undefined. En el centro, cómo se combinan: el objeto Tarea con una flecha desde cada propiedad a su primitivo, el arreglo Tarea[] que repite la misma forma, y la tupla Resumen con dos casillas fijas, pendientes y hechas, cada una un number. A la derecha, lo que queda en JavaScript: los mismos valores sin anotaciones">
+<defs>
+<marker id="t3d2-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker>
+<marker id="t3d2-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="14" y="22" class="t t-xs t-b t-m">PRIMITIVOS</text>
+<text x="250" y="22" class="t t-xs t-b t-m">COMBINACIONES</text>
+<text x="594" y="22" class="t t-xs t-b t-m">AL EJECUTAR (JAVASCRIPT)</text>
+
+<rect x="14" y="36" width="170" height="44" rx="8" class="c-red"/>
+<text x="26" y="55" class="t t-s t-b k-red t-mono">number</text><text x="26" y="72" class="t t-xs t-mono">1 · 2 · 3,5</text>
+<rect x="14" y="92" width="170" height="44" rx="8" class="c-red"/>
+<text x="26" y="111" class="t t-s t-b k-red t-mono">string</text><text x="26" y="128" class="t t-xs t-mono">'Comprar pan'</text>
+<rect x="14" y="148" width="170" height="44" rx="8" class="c-red"/>
+<text x="26" y="167" class="t t-s t-b k-red t-mono">boolean</text><text x="26" y="184" class="t t-xs t-mono">true · false</text>
+<rect x="14" y="210" width="170" height="80" rx="8" class="caja apagado"/>
+<g class="apagado"><text x="26" y="230" class="t t-s t-mono">bigint · symbol</text><text x="26" y="250" class="t t-s t-mono">null · undefined</text><text x="26" y="276" class="t t-xs">EXISTEN, LA TAREA NO LOS USA</text></g>
+
+<rect x="250" y="36" width="260" height="104" rx="8" class="caja" style="stroke-width:1.6"/>
+<text x="262" y="56" class="t t-s t-b">objeto · type Tarea</text>
+<text x="262" y="80" class="t t-s t-mono">id:</text><text x="340" y="80" class="t t-s t-mono k-red">number</text>
+<text x="262" y="102" class="t t-s t-mono">titulo:</text><text x="340" y="102" class="t t-s t-mono k-red">string</text>
+<text x="262" y="124" class="t t-s t-mono">hecha:</text><text x="340" y="124" class="t t-s t-mono k-red">boolean</text>
+<path d="M258 76L188 58" class="ln s-red" marker-end="url(#t3d2-m)"/>
+<path d="M258 98L188 114" class="ln s-red" marker-end="url(#t3d2-m)"/>
+<path d="M258 120L188 170" class="ln s-red" marker-end="url(#t3d2-m)"/>
+
+<rect x="250" y="160" width="260" height="70" rx="8" class="caja" style="stroke-width:1.6"/>
+<text x="262" y="180" class="t t-s t-b">arreglo · Tarea[]</text>
+<rect x="262" y="192" width="70" height="26" rx="5" class="c-red"/><text x="297" y="210" class="t t-xs t-mono" text-anchor="middle">Tarea</text>
+<rect x="340" y="192" width="70" height="26" rx="5" class="c-red"/><text x="375" y="210" class="t t-xs t-mono" text-anchor="middle">Tarea</text>
+<rect x="418" y="192" width="70" height="26" rx="5" class="c-red"/><text x="453" y="210" class="t t-xs t-mono" text-anchor="middle">Tarea</text>
+<text x="496" y="210" class="t t-s t-m">…</text>
+<path d="M380 160L380 142" class="ln" marker-end="url(#t3d2-g)"/>
+<text x="386" y="155" class="t t-xs t-m">LA MISMA FORMA, N VECES</text>
+
+<rect x="250" y="250" width="260" height="90" rx="8" class="caja" style="stroke-width:1.6"/>
+<text x="262" y="270" class="t t-s t-b">tupla · type Resumen</text>
+<rect x="262" y="282" width="112" height="44" rx="5" class="c-red"/>
+<text x="318" y="300" class="t t-xs" text-anchor="middle">POSICIÓN 0</text><text x="318" y="318" class="t t-xs t-mono" text-anchor="middle">pendientes</text>
+<rect x="384" y="282" width="112" height="44" rx="5" class="c-red"/>
+<text x="440" y="300" class="t t-xs" text-anchor="middle">POSICIÓN 1</text><text x="440" y="318" class="t t-xs t-mono" text-anchor="middle">hechas</text>
+<text x="380" y="352" class="t t-xs t-m" text-anchor="middle">DOS CASILLAS FIJAS, CADA UNA UN NUMBER</text>
+
+<path d="M516 88L586 88" class="ln ln-d" marker-end="url(#t3d2-g)"/>
+<path d="M516 195L586 195" class="ln ln-d" marker-end="url(#t3d2-g)"/>
+<path d="M516 304L586 304" class="ln ln-d" marker-end="url(#t3d2-g)"/>
+<rect x="590" y="56" width="178" height="64" rx="8" class="caja"/>
+<text x="600" y="80" class="t t-xs t-mono">{ id: 1,</text><text x="612" y="96" class="t t-xs t-mono">titulo: 'Comprar pan',</text><text x="612" y="112" class="t t-xs t-mono">hecha: false }</text>
+<rect x="590" y="172" width="178" height="46" rx="8" class="caja"/>
+<text x="600" y="192" class="t t-xs t-mono">[ {…}, {…}, {…} ]</text><text x="600" y="209" class="t t-xs t-m">UN ARREGLO COMÚN</text>
+<rect x="590" y="282" width="178" height="46" rx="8" class="caja"/>
+<text x="600" y="302" class="t t-xs t-mono">[2, 1]</text><text x="600" y="319" class="t t-xs t-m">TAMBIÉN UN ARREGLO COMÚN</text>
+</svg></div><figcaption><b>El mapa de los tipos básicos, con la tarea como ejemplo.</b> En la columna izquierda, los tres primitivos que usa la lista (<code>number</code>, <code>string</code>, <code>boolean</code>), cada uno con un valor de ejemplo, y debajo los otros cuatro en gris. En el centro, cómo se combinan: el objeto <code>Tarea</code>, con una flecha desde cada propiedad hacia su primitivo; el arreglo <code>Tarea[]</code>, que repite la misma forma tantas veces como haga falta; y la tupla <code>Resumen</code>, con dos casillas fijas, <code>pendientes</code> y <code>hechas</code>, cada una un <code>number</code>. A la derecha, lo que queda de todo eso en JavaScript: los mismos valores, sin ninguna anotación.</figcaption></figure></section>
+<section><h2><code>any</code>, <code>unknown</code> y <code>never</code></h2><div class="analogia"><b>Imagínalo así</b><p>En un aeropuerto, una pulsera de «pase libre» te deja pasar por todos los controles sin que nadie revise tu equipaje: cómodo, pero si llevas algo prohibido, nadie se entera hasta que es tarde. Un paquete que llega a la aduana sin etiqueta es lo contrario: puede contener cualquier cosa, y por eso nadie lo entrega hasta abrirlo y revisarlo. Y una puerta que no da a ninguna parte es una puerta por la que nunca pasa nadie. TypeScript tiene un tipo para cada una de esas tres situaciones.</p></div><div class="prose"><p><b><code>any</code></b> es el pase libre. Una variable de tipo <code>any</code> acepta cualquier valor y deja hacer cualquier cosa con ella: leer propiedades que no existen, llamarla como función, asignarla a un <code>number</code>. El compilador deja de revisar. Es la salida de emergencia del sistema de tipos y el valor que recibe todo lo que viene de fuera sin tipo: <code>JSON.parse</code> devuelve <code>any</code>, y <code>res.json()</code> de <code>fetch</code> devuelve una promesa de <code>any</code>. El problema de <code>any</code> es que se contagia: lo que lees de un <code>any</code> también es <code>any</code>, y un solo <code>any</code> en la entrada de una función apaga la revisión de todo lo que sigue.</p><p><b><code>unknown</code></b> es el paquete sin etiqueta. Llegó en TypeScript 3.0 (2018) como la versión segura de <code>any</code>. A una variable <code>unknown</code> le puedes asignar cualquier valor, igual que a <code>any</code>, pero no puedes <b>usarla</b> para nada hasta que compruebes qué es: ni leer una propiedad, ni llamarla, ni asignarla a otro tipo. En el lenguaje de la teoría de tipos es el <b>tipo superior</b> (<i>top type</i>): todo valor cabe en él. El proyecto del curso lee las tareas de un archivo JSON y las guarda como <code>unknown</code> para obligarse a revisarlas:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export function leerTareas(texto: string): Tarea[] {</span>
+<span class="ln">  const dato: unknown = JSON.parse(texto);</span>
+<span class="ln">  if (!Array.isArray(dato)) fallar('Se esperaba un arreglo de tareas.');</span>
+<span class="ln">  return dato.map((x: unknown, i: number) =&gt; aTarea(x, i));</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">function aTarea(x: unknown, i: number): Tarea {</span>
+<span class="ln">  if (typeof x !== 'object' || x === null) fallar(`La tarea ${i} no es un objeto.`);</span>
+<span class="ln">  if (!('id' in x) || typeof x.id !== 'number') fallar(`La tarea ${i} no tiene un id numérico.`);</span>
+<span class="ln">  if (!('titulo' in x) || typeof x.titulo !== 'string') fallar(`La tarea ${i} no tiene un título de texto.`);</span>
+<span class="ln">  if (!('hecha' in x) || typeof x.hecha !== 'boolean') fallar(`La tarea ${i} no dice si está hecha.`);</span>
+<span class="ln">  return { id: x.id, titulo: x.titulo, hecha: x.hecha };</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Cada <code>if</code> le enseña algo al compilador: después de <code>Array.isArray(dato)</code> sabe que <code>dato</code> es un arreglo; después de <code>typeof x.id !== 'number'</code> seguido de <code>fallar</code>, sabe que <code>x.id</code> es un número. Al llegar al <code>return</code> puede comprobar que el objeto tiene la forma de una <code>Tarea</code>. Ese mecanismo, el <b>estrechamiento</b> (<i>narrowing</i>), es el tema del capítulo 5; aquí importa que con <code>unknown</code> el compilador <b>exige</b> esas comprobaciones, y con <code>any</code> no.</p><p>La diferencia se ve en dos líneas casi iguales del archivo <code>unknown-error.ts</code>. El JSON trae el campo en inglés, <code>title</code>, como podría mandarlo otra API:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const comoAny: any = JSON.parse('{"title": "Comprar pan"}');</span>
+<span class="ln">comoAny.titulo.toUpperCase();      // compila... y falla al ejecutar</span>
+<span class="ln"></span>
+<span class="ln">const comoUnknown: unknown = JSON.parse('{"title": "Comprar pan"}');</span>
+<span class="ln">comoUnknown.titulo.toUpperCase();  // TS18046</span>
+<span class="ln">const n: number = comoUnknown;     // TS2322</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">cap03-tipos-basicos/unknown-error.ts(6,1): error TS18046: 'comoUnknown' is of type 'unknown'.</span>
+<span class="ln">cap03-tipos-basicos/unknown-error.ts(7,7): error TS2322: Type 'unknown' is not assignable to type 'number'.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>tsc</code> no dice nada de la línea 3, la del <code>any</code>. Pero si ejecutas el archivo con Node, que no revisa tipos, se cae justo ahí: <code>TypeError: Cannot read properties of undefined (reading 'toUpperCase')</code>. El objeto no tiene <code>titulo</code>, así que <code>comoAny.titulo</code> es <code>undefined</code>, y <code>undefined</code> no tiene métodos.</p></div><div class="lab" id="03-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3><code>any</code> frente a <code>unknown</code>: qué deja pasar cada uno</h3></div><p class="hint">Elige el JSON que llega del servidor y una operación sobre el dato. La tabla compara las dos declaraciones, <code>dato: any</code> y <code>dato: unknown</code>: en la columna «tsc» ves si el compilador acepta la línea y con qué error, y en la columna «al ejecutar», lo que pasa de verdad cuando el navegador corre esa línea con ese JSON. Prueba <code>dato.titulo.toUpperCase()</code> con el JSON que trae <code>title</code> en inglés: ¿cuál de las dos versiones te avisa antes de ejecutar? Después prueba la operación que primero pregunta <code>typeof</code>: ¿por qué compila con las dos?</p><style>
+[id="03-lab-2"] .readout.texto{display:block;line-height:1.55}
+[id="03-lab-2"] .ts3b-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:4px 0 6px}
+[id="03-lab-2"] .ts3b-ops button{font-family:var(--f-mono);font-variant-ligatures:none;font-weight:500;font-size:.8rem;text-align:left}
+[id="03-lab-2"] pre.ts3b-cod{margin:0;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);font:500 .82rem/1.55 var(--f-mono);font-variant-ligatures:none;white-space:pre-wrap;overflow-wrap:anywhere}
+[id="03-lab-2"] .ts3b-ctx{color:var(--muted)}
+[id="03-lab-2"] table{font-size:.88rem}
+[id="03-lab-2"] td,[id="03-lab-2"] th{overflow-wrap:anywhere}
+[id="03-lab-2"] td code{font-size:.82rem}
+[id="03-lab-2"] .ts3b-si{color:var(--good);font-weight:700;font-family:var(--f-display)}
+[id="03-lab-2"] .ts3b-no{color:var(--warm);font-weight:700;font-family:var(--f-display)}
+[id="03-lab-2"] .ts3b-msg{display:block;font:500 .8rem var(--f-mono);color:var(--warm);margin-top:3px}
+[id="03-lab-2"] .ts3b-run{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--paper);display:grid;gap:4px}
+[id="03-lab-2"] .ts3b-run.cae{border-color:var(--warm);background:var(--warm-soft)}
+[id="03-lab-2"] .ts3b-run.raro{border-color:var(--c-fis)}
+[id="03-lab-2"] .ts3b-run code{overflow-wrap:anywhere}
+[id="03-lab-2"] .ts3b-res{font:500 .84rem var(--f-mono);overflow-wrap:anywhere}
+</style>
+<div class="opciones">
+  <label>El JSON que llega del servidor
+    <select id="ts3b-json">
+      <option value="0">{"id":1,"titulo":"Comprar pan","hecha":false}</option>
+      <option value="1">{"id":1,"title":"Comprar pan","done":false}</option>
+      <option value="2">"Comprar pan"</option>
+      <option value="3">null</option>
+      <option value="4">[]</option>
+    </select></label>
+</div>
+<span class="ts3b-rot">La operación sobre el dato</span>
+<div class="btns ts3b-ops" id="ts3b-ops" role="group" aria-label="Operación sobre el dato"></div>
+<pre class="ts3b-cod" id="ts3b-cod"></pre>
+<div class="tbl"><table>
+  <thead><tr><th>Declaración</th><th>¿tsc la acepta?</th></tr></thead>
+  <tbody id="ts3b-filas"></tbody>
+</table></div>
+<div class="ts3b-run" id="ts3b-run" aria-live="polite"></div>
+<div class="readout texto" id="ts3b-out" aria-live="polite"></div>
+<p class="hint">Verificador simplificado de este laboratorio: conoce solo estas operaciones y da los mismos veredictos y mensajes que <code>tsc</code> 7.0.2. El de verdad es <code>tsc</code>. La columna «al ejecutar» no es simulada: tu navegador corre de verdad el JavaScript de la línea, con el JSON elegido.</p></div><div class="prose"><p><b><code>never</code></b> es la puerta que no da a ninguna parte: el tipo que no tiene ningún valor, el <b>tipo inferior</b> (<i>bottom type</i>). Llegó en TypeScript 2.0 (2016). Lo tiene, por ejemplo, el retorno de una función que nunca termina normalmente porque siempre lanza un error:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export function fallar(mensaje: string): never {</span>
+<span class="ln">  throw new Error(mensaje);</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Por eso funcionaban las comprobaciones de <code>aTarea</code>: como <code>fallar</code> devuelve <code>never</code>, el compilador sabe que después de llamarla no se sigue, y que si el código continúa es porque la condición no se cumplió. <code>never</code> también aparece cuando el compilador descarta todas las posibilidades de un valor; el capítulo 5 lo usa para obligarte a cubrir todos los casos de un <code>switch</code>.</p></div><figure class="fig fig-esquema" id="03-diagrama-3"><div class="lienzo"><svg viewBox="0 0 780 340" style="min-width:680px" role="img" aria-label="Dónde está cada tipo especial. Arriba, unknown, el tipo superior: flechas verdes muestran que number, string, boolean, Tarea y Tarea[] caben en él. En el medio, esos tipos uno al lado del otro. Abajo, never, el tipo inferior, que cabe en todos y no tiene ningún valor. A un costado, any, con una línea punteada rosa que sube y baja: se puede asignar a todos y todos se le pueden asignar, saltándose la revisión. Para bajar de unknown a number hay que comprobar">
+<defs>
+<marker id="t3d3-v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker>
+<marker id="t3d3-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker>
+<marker id="t3d3-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="10" y="20" class="t t-xs t-b t-m">LAS FLECHAS VAN DE «SE PUEDE ASIGNAR A»</text>
+
+<rect x="200" y="34" width="300" height="50" rx="10" class="c-enl" style="stroke-width:2"/>
+<text x="350" y="56" class="t t-b k-enl t-mono" text-anchor="middle">unknown</text>
+<text x="350" y="74" class="t t-xs" text-anchor="middle">TIPO SUPERIOR · CUALQUIER VALOR CABE</text>
+
+<g>
+<rect x="40" y="150" width="104" height="40" rx="7" class="c-red"/><text x="92" y="175" class="t t-s t-mono" text-anchor="middle">number</text>
+<rect x="160" y="150" width="104" height="40" rx="7" class="c-red"/><text x="212" y="175" class="t t-s t-mono" text-anchor="middle">string</text>
+<rect x="280" y="150" width="104" height="40" rx="7" class="c-red"/><text x="332" y="175" class="t t-s t-mono" text-anchor="middle">boolean</text>
+<rect x="400" y="150" width="104" height="40" rx="7" class="c-red"/><text x="452" y="175" class="t t-s t-mono" text-anchor="middle">Tarea</text>
+<rect x="520" y="150" width="104" height="40" rx="7" class="c-red"/><text x="572" y="175" class="t t-s t-mono" text-anchor="middle">Tarea[]</text>
+</g>
+<path d="M92 148L250 88" class="ln s-enl" marker-end="url(#t3d3-v)"/>
+<path d="M212 148L300 88" class="ln s-enl" marker-end="url(#t3d3-v)"/>
+<path d="M332 148L350 88" class="ln s-enl" marker-end="url(#t3d3-v)"/>
+<path d="M452 148L400 88" class="ln s-enl" marker-end="url(#t3d3-v)"/>
+<path d="M572 148L450 88" class="ln s-enl" marker-end="url(#t3d3-v)"/>
+
+<path d="M198 66C130 72 84 104 78 146" class="ln ln-d" marker-end="url(#t3d3-g)"/>
+<line x1="107" y1="82" x2="121" y2="96" class="ln s-apl" style="stroke-width:2.2"/>
+<line x1="121" y1="82" x2="107" y2="96" class="ln s-apl" style="stroke-width:2.2"/>
+<text x="14" y="40" class="t t-xs k-apl">SIN COMPROBAR, NO BAJA:</text>
+<text x="14" y="54" class="t t-xs t-m">TYPEOF, IN, ARRAY.ISARRAY…</text>
+
+<rect x="200" y="264" width="300" height="50" rx="10" class="caja" style="stroke-width:2"/>
+<text x="350" y="286" class="t t-b t-mono" text-anchor="middle">never</text>
+<text x="350" y="304" class="t t-xs t-m" text-anchor="middle">TIPO INFERIOR · NINGÚN VALOR</text>
+<path d="M290 262L100 194" class="ln s-enl" marker-end="url(#t3d3-v)"/>
+<path d="M310 262L212 194" class="ln s-enl" marker-end="url(#t3d3-v)"/>
+<path d="M340 262L332 194" class="ln s-enl" marker-end="url(#t3d3-v)"/>
+<path d="M370 262L452 194" class="ln s-enl" marker-end="url(#t3d3-v)"/>
+<path d="M400 262L566 194" class="ln s-enl" marker-end="url(#t3d3-v)"/>
+<text x="190" y="294" class="t t-xs t-m" text-anchor="end">p. ej. fallar(): never</text>
+
+<rect x="660" y="140" width="104" height="60" rx="10" class="c-apl" style="stroke-width:2"/>
+<text x="712" y="166" class="t t-b k-apl t-mono" text-anchor="middle">any</text>
+<text x="712" y="184" class="t t-xs" text-anchor="middle">SIN REVISIÓN</text>
+<path d="M712 138C712 90 640 60 506 58" class="ln ln-d s-apl" marker-start="url(#t3d3-r)" marker-end="url(#t3d3-r)"/>
+<path d="M658 170L628 170" class="ln ln-d s-apl" marker-start="url(#t3d3-r)" marker-end="url(#t3d3-r)"/>
+<path d="M712 202C712 260 640 290 506 290" class="ln ln-d s-apl" marker-start="url(#t3d3-r)" marker-end="url(#t3d3-r)"/>
+<text x="390" y="334" class="t t-s t-m" text-anchor="middle">unknown: todo entra, nada sale sin comprobar · any: todo entra y todo sale, sin preguntar</text>
+</svg></div><figcaption><b>Dónde está cada tipo especial.</b> Arriba, <code>unknown</code>, el tipo superior: las flechas verdes muestran que <code>number</code>, <code>string</code>, <code>boolean</code>, <code>Tarea</code> y <code>Tarea[]</code> caben en él. En el medio, esos tipos, uno al lado del otro. Abajo, <code>never</code>, el tipo inferior, que cabe en todos y no tiene ningún valor. A un costado, <code>any</code> con una línea punteada rosa que sube y baja: se puede asignar a todos y todos se le pueden asignar, saltándose la revisión. Las flechas de arriba hacia abajo, del <code>unknown</code> al <code>number</code>, están cortadas: para bajar hay que comprobar.</figcaption></figure></section>
+<section><h2>Inferencia: cuándo no hace falta anotar</h2><div class="analogia"><b>Imagínalo así</b><p>Si en la lista del supermercado escribes «Comprar pan», nadie te pregunta si eso es un texto o un número: se ve. Y si a continuación escribes «2 kg», cualquiera entiende que es una cantidad. Un buen asistente deduce lo obvio y solo te pregunta lo que no puede adivinar, como para quién es el encargo.</p></div><div class="prose"><p>La mayor parte del código TypeScript no lleva anotaciones. Cuando declaras <code>let titulo = 'Comprar pan'</code>, el compilador mira el valor inicial y decide que <code>titulo</code> es <code>string</code>. Eso es la <b>inferencia de tipos</b> (<i>type inference</i>): calcular el tipo a partir del código, sin que lo escribas. Si después intentas <code>titulo = 3</code>, el error aparece igual que si lo hubieras anotado. El archivo <code>inferencia-error.ts</code> no tiene ni una anotación en las variables, y aun así:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">let titulo = 'Comprar pan';   // let titulo: string</span>
+<span class="ln">titulo = 3;                   // TS2322</span>
+<span class="ln"></span>
+<span class="ln">let pendientes = 0;           // let pendientes: number</span>
+<span class="ln">pendientes.toUpperCase();     // TS2339</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">cap03-tipos-basicos/inferencia-error.ts(5,1): error TS2322: Type 'number' is not assignable to type 'string'.</span>
+<span class="ln">cap03-tipos-basicos/inferencia-error.ts(8,12): error TS2339: Property 'toUpperCase' does not exist on type 'number'.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La inferencia funciona en varios lugares. Del <b>valor inicial</b> de una variable, como en el ejemplo. Del <b>retorno</b> de una función: si <code>resumir</code> devuelve <code>tareas.filter(...).length</code>, el compilador sabe que devuelve un número aunque no lo digas. Y del <b>contexto</b>: en <code>tareas.filter((t) =&gt; !t.hecha)</code>, nadie anotó <code>t</code>, pero como <code>filter</code> se llama sobre un <code>Tarea[]</code>, el compilador sabe que <code>t</code> es una <code>Tarea</code>. Esto último se llama <b>tipado contextual</b> (<i>contextual typing</i>), y es lo que hace que los <i>callbacks</i> de <code>map</code>, <code>filter</code> o un manejador de eventos casi nunca necesiten anotaciones.</p><h3><code>let</code>, <code>const</code> y los tipos literales</h3><p>Hay un detalle que sorprende al principio. <code>let titulo = 'Comprar pan'</code> da <code>string</code>, pero <code>const titulo = 'Comprar pan'</code> da otro tipo: <code>"Comprar pan"</code>, un <b>tipo literal</b> (<i>literal type</i>) que solo admite ese texto exacto. Tiene sentido: una constante nunca va a cambiar, así que su tipo puede ser tan preciso como su valor. Una variable <code>let</code> sí puede cambiar, y el compilador <b>ensancha</b> (<i>widening</i>) el tipo al primitivo, para que puedas asignarle otro texto después.</p><p>El ensanchamiento también ocurre dentro de los objetos y los arreglos, aunque los declares con <code>const</code>: en <code>const t = { id: 1, titulo: 'Comprar pan', hecha: false }</code>, las propiedades se pueden reasignar, así que el tipo es <code>{ id: number; titulo: string; hecha: boolean; }</code>. Si de verdad quieres que nada cambie, la <b>aserción <code>const</code></b> (<i>const assertion</i>), <code>as const</code>, de TypeScript 3.4 (2019), congela el tipo: las propiedades pasan a ser <code>readonly</code> y los valores, literales. Y cuando un arreglo mezcla tipos, como <code>[1, 'Comprar pan']</code>, el compilador busca un tipo que sirva para todos los elementos y da <code>(string | number)[]</code>, un arreglo de números o textos; las uniones con <code>|</code> son el tema del capítulo 5.</p></div><div class="lab" id="03-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El editor que infiere mientras escribes</h3></div><p class="hint">Arma una declaración con los selectores: <code>let</code> o <code>const</code>, un valor de la lista de tareas y, si quieres, una anotación o <code>as const</code>. Arriba ves la línea como la escribirías; debajo, lo que mostraría el editor al pasar el ratón sobre <code>x</code>, los errores que daría <code>tsc</code> y el JavaScript que queda al quitar los tipos. Compara <code>let</code> y <code>const</code> con <code>'Comprar pan'</code>, después con el objeto. Prueba anotar <code>Tarea</code> sobre <code>tareas.find(...)</code>: ¿qué te dice el compilador y por qué? ¿Qué anotación acepta <code>JSON.parse(texto)</code> y qué te dice eso de <code>any</code>?</p><style>
+[id="03-lab-1"] .readout.texto{display:block;line-height:1.55}
+[id="03-lab-1"] .ts3a-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:6px}
+[id="03-lab-1"] .opciones label.ts3a-chk{display:flex;align-items:center;gap:8px;font:600 .86rem var(--f-display);color:var(--ink);align-self:end;padding-bottom:6px}
+[id="03-lab-1"] .ts3a-chk input{width:18px;height:18px;accent-color:var(--accent);margin:0}
+[id="03-lab-1"] .ts3a-chk.off{color:var(--muted)}
+[id="03-lab-1"] .ts3a-ed{border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
+[id="03-lab-1"] .ts3a-cab{padding:6px 12px;background:var(--paper);border-bottom:1px solid var(--line);font:600 .78rem var(--f-display);color:var(--muted)}
+[id="03-lab-1"] pre.ts3a-cod{margin:0;padding:10px 12px;font:500 .84rem/1.6 var(--f-mono);font-variant-ligatures:none;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);background:none;border:0}
+[id="03-lab-1"] .ts3a-ctx{color:var(--muted)}
+[id="03-lab-1"] .ts3a-x{border-bottom:2px dotted var(--accent);font-weight:700}
+[id="03-lab-1"] .ts3a-err{text-decoration:underline wavy var(--warm);text-underline-offset:3px}
+[id="03-lab-1"] .ts3a-hover{display:inline-block;margin:0 12px 10px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--paper);box-shadow:0 2px 6px rgba(0,0,0,.12);font:500 .84rem var(--f-mono);overflow-wrap:anywhere;max-width:calc(100% - 24px)}
+[id="03-lab-1"] .ts3a-hover b{color:var(--accent)}
+[id="03-lab-1"] .ts3a-dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+[id="03-lab-1"] pre.ts3a-sal{margin:0;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--paper);font:500 .8rem/1.5 var(--f-mono);font-variant-ligatures:none;white-space:pre-wrap;overflow-wrap:anywhere;min-height:3.2em}
+[id="03-lab-1"] pre.ts3a-sal.mal{border-color:var(--warm);color:var(--warm)}
+[id="03-lab-1"] pre.ts3a-sal.bien{border-color:var(--good);color:var(--good)}
+</style>
+<div class="opciones">
+  <label>Declaración
+    <select id="ts3a-pal"><option value="let">let</option><option value="const">const</option></select></label>
+  <label>Valor
+    <select id="ts3a-val"></select></label>
+  <label>Anotación
+    <select id="ts3a-ann"></select></label>
+  <label class="ts3a-chk" id="ts3a-acl"><input type="checkbox" id="ts3a-ac"> Agregar <code>as const</code></label>
+</div>
+<div class="ts3a-ed">
+  <div class="ts3a-cab">ejemplo.ts · lo que verías en el editor</div>
+  <pre class="ts3a-cod" id="ts3a-cod"></pre>
+  <div class="ts3a-hover" id="ts3a-hover" aria-live="polite"></div>
+</div>
+<div class="ts3a-dos">
+  <div><span class="ts3a-rot">Lo que dice tsc</span><pre class="ts3a-sal" id="ts3a-tsc" aria-live="polite"></pre></div>
+  <div><span class="ts3a-rot">El JavaScript que queda</span><pre class="ts3a-sal" id="ts3a-js"></pre></div>
+</div>
+<div class="readout texto" id="ts3a-out" aria-live="polite"></div>
+<p class="hint">Verificador simplificado de este laboratorio: conoce solo estos valores y estas anotaciones, y da los mismos tipos, veredictos y mensajes que <code>tsc</code> 7.0.2 en estos casos. El de verdad es <code>tsc</code>.</p></div><div class="prose"><h3>Dónde anotar</h3><p>Si la inferencia hace casi todo, ¿dónde hace falta escribir tipos? En los <b>bordes</b>: los lugares por donde entran o salen datos de una parte del programa.</p><ul><li><b>Los parámetros de las funciones.</b> TypeScript no deduce el tipo de un parámetro mirando cómo se llama la función: la inferencia es <b>local</b>, va del valor al nombre dentro de cada función. Sin anotación, el parámetro queda en <code>any</code> y, en modo estricto, es un error. Otros lenguajes, como OCaml o Haskell, sí deducen los parámetros con la inferencia de Hindley-Milner; cómo funciona y por qué TypeScript eligió otro camino está en <a href="https://aaramirez.github.io/lenguajes-de-programacion/temario.html" target="_blank" rel="noopener">Lenguajes de programación</a>, capítulo 10, «Polimorfismo e inferencia de Hindley-Milner».</li><li><b>El retorno de las funciones que exportas.</b> El compilador lo infiere, pero escribirlo tiene dos ventajas: documenta lo que promete la función y, si te equivocas adentro, el error aparece en la función y no en los diez archivos que la usan.</li><li><b>Los datos que vienen de fuera.</b> Un JSON, una respuesta de <code>fetch</code>, una variable de entorno: anótalos como <code>unknown</code> y revísalos, como hace <code>leerTareas</code>.</li></ul><p>Dentro de las funciones, deja que el compilador infiera. Anotar <code>const pendientes: number = tareas.filter(...).length</code> no agrega información y es una línea más que mantener.</p></div><figure class="fig fig-esquema" id="03-diagrama-4"><div class="lienzo"><svg viewBox="0 0 780 350" style="min-width:680px" role="img" aria-label="Anotar en los bordes, inferir adentro. La función resumir dibujada como una caja. En su borde, en azul, lo anotado: el parámetro tareas de tipo Tarea[] a la izquierda, por donde entran los datos, y el retorno Resumen a la derecha, por donde salen. Adentro, en gris, lo que el compilador infiere solo: pendientes es number y el t del callback es una Tarea por el contexto. Abajo, el ensanchamiento: let titulo igual a Comprar pan da string, const da el literal Comprar pan, y con as const el objeto queda con propiedades readonly y literales">
+<defs>
+<marker id="t3d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker>
+</defs>
+<text x="10" y="20" class="t t-xs t-b t-m">EL BORDE SE ANOTA, EL INTERIOR SE INFIERE</text>
+
+<text x="16" y="84" class="t t-s t-b">entra</text>
+<text x="16" y="100" class="t t-xs t-m">DE AFUERA</text>
+<path d="M16 114L150 114" class="ln s-red" style="stroke-width:2" marker-end="url(#t3d4-a)"/>
+
+<rect x="154" y="40" width="440" height="170" rx="12" class="caja" style="stroke-width:1.6"/>
+<rect x="154" y="40" width="440" height="30" rx="12" class="c-red"/>
+<text x="166" y="60" class="t t-s t-mono">function resumir(<tspan class="t-b k-red">tareas: Tarea[]</tspan>)<tspan class="t-b k-red">: Resumen</tspan> {</text>
+<text x="180" y="98" class="t t-s t-mono t-m">const pendientes = tareas</text>
+<text x="196" y="118" class="t t-s t-mono t-m">.filter((t) =&gt; !t.hecha).length;</text>
+<text x="180" y="146" class="t t-s t-mono t-m">return [pendientes, tareas.length - pendientes];</text>
+<text x="166" y="198" class="t t-s t-mono">}</text>
+<rect x="320" y="160" width="262" height="40" rx="6" class="caja"/>
+<text x="332" y="177" class="t t-xs t-m">INFERIDO: pendientes: number</text>
+<text x="332" y="192" class="t t-xs t-m">t: Tarea (POR EL CONTEXTO DE FILTER)</text>
+
+<path d="M596 96L664 96" class="ln s-red" style="stroke-width:2" marker-end="url(#t3d4-a)"/>
+<text x="670" y="88" class="t t-s t-b">sale</text>
+<text x="670" y="104" class="t t-xs t-m">[NUMBER, NUMBER]</text>
+<text x="374" y="230" class="t t-xs k-red" text-anchor="middle">PARÁMETROS Y RETORNO EXPORTADO: ANOTADOS · TODO LO DEMÁS: INFERIDO</text>
+<line x1="10" y1="246" x2="770" y2="246" class="ln ln-d"/>
+
+<text x="10" y="268" class="t t-xs t-b t-m">EL ENSANCHAMIENTO (WIDENING)</text>
+<rect x="10" y="278" width="240" height="56" rx="8" class="caja"/>
+<text x="20" y="298" class="t t-xs t-mono">let titulo = 'Comprar pan'</text>
+<text x="20" y="320" class="t t-s t-mono">→ <tspan class="t-b k-red">string</tspan></text>
+<rect x="266" y="278" width="240" height="56" rx="8" class="caja"/>
+<text x="276" y="298" class="t t-xs t-mono">const titulo = 'Comprar pan'</text>
+<text x="276" y="320" class="t t-s t-mono">→ <tspan class="t-b k-red">"Comprar pan"</tspan></text>
+<rect x="522" y="278" width="248" height="56" rx="8" class="caja"/>
+<text x="532" y="298" class="t t-xs t-mono">const t = { id: 1 } as const</text>
+<text x="532" y="320" class="t t-s t-mono">→ <tspan class="t-b k-red">{ readonly id: 1 }</tspan></text>
+</svg></div><figcaption><b>Anotar en los bordes, inferir adentro.</b> Una función grande, <code>resumir</code>, dibujada como una caja. En su borde, en azul, las dos cosas anotadas: el parámetro <code>tareas: Tarea[]</code> a la izquierda, por donde entran los datos, y el retorno <code>: Resumen</code> a la derecha, por donde salen. Adentro, en gris, las variables que el compilador infiere solo (<code>pendientes: number</code>, el <code>t</code> del <i>callback</i>, que es una <code>Tarea</code> por el contexto). Abajo, una franja con el ensanchamiento: <code>let titulo = 'Comprar pan'</code> da <code>string</code>, <code>const titulo = 'Comprar pan'</code> da <code>"Comprar pan"</code>, y con <code>as const</code> el objeto entero queda con propiedades <code>readonly</code> y literales.</figcaption></figure></section>
+<section><h2>Funciones: parámetros, retornos y sobrecargas</h2><div class="prose"><p>Una función se tipa en dos lugares: cada parámetro lleva su anotación y, después de los paréntesis, el retorno. Un parámetro <b>opcional</b> (<i>optional parameter</i>) lleva un signo de pregunta, <code>titulo?: string</code>, y dentro de la función vale <code>string | undefined</code>. Un parámetro con <b>valor por defecto</b> (<i>default parameter</i>) no necesita anotación, porque el compilador la infiere del valor, y quien llama puede omitirlo:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export function agregar(tareas: Tarea[], titulo: string, hecha = false): Tarea[] {</span>
+<span class="ln">  const id = Math.max(0, ...tareas.map((t) =&gt; t.id)) + 1;</span>
+<span class="ln">  return [...tareas, { id, titulo, hecha }];</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">agregar(tareasIniciales, 'Regar las plantas');          // hecha vale false</span>
+<span class="ln">agregar(tareasIniciales, 'Regar las plantas', 'sí');    // TS2345: 'sí' no es boolean</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Una función que no devuelve nada útil tiene retorno <code>void</code>, y una que recibe cualquier cantidad de argumentos usa un <b>parámetro de resto</b> (<i>rest parameter</i>): <code>function agregarVarias(tareas: Tarea[], ...titulos: string[])</code>. Las funciones también son valores, así que tienen su tipo propio: <code>(t: Tarea) =&gt; boolean</code> es el tipo de cualquier función que recibe una tarea y devuelve un booleano, como la que recibe <code>filter</code>.</p><h3>Sobrecargas</h3><p>A veces el tipo del retorno depende del tipo del argumento. <code>formatear</code> recibe una tarea y devuelve una línea de texto, o recibe un arreglo de tareas y devuelve un arreglo de líneas. Con una sola firma, <code>(x: Tarea | Tarea[]): string | string[]</code>, quien la llame con una tarea recibiría <code>string | string[]</code> y tendría que preguntar qué le tocó. Las <b>sobrecargas</b> (<i>overloads</i>) resuelven eso: varias firmas públicas, una debajo de otra, y una implementación que las cubre a todas:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export function formatear(tarea: Tarea): string;</span>
+<span class="ln">export function formatear(tareas: Tarea[]): string[];</span>
+<span class="ln">export function formatear(x: Tarea | Tarea[]): string | string[] {</span>
+<span class="ln">  if (Array.isArray(x)) return x.map((t) =&gt; formatearUna(t));</span>
+<span class="ln">  return formatearUna(x);</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Quien llama solo ve las dos primeras firmas: la tercera, la de la implementación, queda escondida. Al revisar una llamada, el compilador prueba las firmas en orden, de arriba abajo, y se queda con la primera que encaja. Si ninguna encaja, el error dice cuál falló por último:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">cap03-tipos-basicos/estricto-error.ts(14,23): error TS2769: No overload matches this call.</span>
+<span class="ln">  The last overload gave the following error.</span>
+<span class="ln">    Argument of type 'number' is not assignable to parameter of type 'Tarea[]'.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-flujo" id="03-diagrama-5"><div class="lienzo"><svg viewBox="0 0 780 340" style="min-width:680px" role="img" aria-label="Cómo elige el compilador una sobrecarga. Tres llamadas entran por la izquierda: formatear de pan, formatear de tareas y formatear de 42. Cada una baja por las dos firmas públicas en orden. Uno: pan encaja en la primera firma, que recibe una Tarea y devuelve string, y sale con tipo string. Dos: tareas no encaja en la primera, pasa a la segunda, que recibe Tarea[] y devuelve string[], y sale con string[]. Tres: 42 no encaja en ninguna y termina en el error TS2769, que cita lo que dijo la última firma. A la derecha, en gris, la firma de la implementación, que nadie de afuera puede usar">
+<defs>
+<marker id="t3d5-v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker>
+<marker id="t3d5-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker>
+<marker id="t3d5-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="10" y="20" class="t t-xs t-b t-m">LAS FIRMAS SE PRUEBAN EN ORDEN, DE ARRIBA ABAJO</text>
+
+<rect x="10" y="50" width="150" height="34" rx="7" class="caja"/><text x="85" y="72" class="t t-s t-mono" text-anchor="middle">formatear(pan)</text>
+<rect x="10" y="140" width="150" height="34" rx="7" class="caja"/><text x="85" y="162" class="t t-s t-mono" text-anchor="middle">formatear(tareas)</text>
+<rect x="10" y="230" width="150" height="34" rx="7" class="caja"/><text x="85" y="252" class="t t-s t-mono" text-anchor="middle">formatear(42)</text>
+
+<rect x="230" y="40" width="250" height="54" rx="8" class="c-red"/>
+<text x="242" y="60" class="t t-xs t-b k-red">FIRMA 1</text>
+<text x="242" y="80" class="t t-s t-mono">(tarea: Tarea): string</text>
+<rect x="230" y="130" width="250" height="54" rx="8" class="c-red"/>
+<text x="242" y="150" class="t t-xs t-b k-red">FIRMA 2</text>
+<text x="242" y="170" class="t t-s t-mono">(tareas: Tarea[]): string[]</text>
+
+<path d="M162 67L226 67" class="ln s-enl" style="stroke-width:1.8" marker-end="url(#t3d5-v)"/>
+<text x="194" y="60" class="t t-s t-b k-enl" text-anchor="middle">1</text>
+<path d="M482 67L556 67" class="ln s-enl" style="stroke-width:1.8" marker-end="url(#t3d5-v)"/>
+<rect x="560" y="50" width="96" height="34" rx="7" class="c-enl"/><text x="608" y="72" class="t t-s t-mono t-b k-enl" text-anchor="middle">string</text>
+
+<path d="M162 152C190 152 196 90 226 82" class="ln ln-d" marker-end="url(#t3d5-g)"/>
+<text x="196" y="120" class="t t-s t-b" text-anchor="middle">2</text>
+<line x1="489" y1="86" x2="501" y2="98" class="ln s-apl" style="stroke-width:2"/><line x1="501" y1="86" x2="489" y2="98" class="ln s-apl" style="stroke-width:2"/>
+<path d="M480 90C520 100 520 140 484 150" class="ln ln-d" marker-end="url(#t3d5-g)"/>
+<text x="526" y="122" class="t t-xs t-m">NO ENCAJA: SIGUIENTE</text>
+<path d="M482 166L556 166" class="ln s-enl" style="stroke-width:1.8" marker-end="url(#t3d5-v)"/>
+<rect x="560" y="149" width="96" height="34" rx="7" class="c-enl"/><text x="608" y="171" class="t t-s t-mono t-b k-enl" text-anchor="middle">string[]</text>
+
+<path d="M162 240C196 236 200 104 226 92" class="ln ln-d" marker-end="url(#t3d5-g)"/>
+<text x="208" y="226" class="t t-s t-b k-apl">3</text>
+<path d="M356 186L356 226" class="ln s-apl" style="stroke-width:1.8" marker-end="url(#t3d5-r)"/>
+<text x="364" y="208" class="t t-xs k-apl">NINGUNA ENCAJA</text>
+<rect x="230" y="230" width="430" height="72" rx="8" class="c-apl"/>
+<text x="242" y="250" class="t t-s t-b k-apl t-mono">error TS2769: No overload matches this call.</text>
+<text x="256" y="268" class="t t-xs t-mono">The last overload gave the following error.</text>
+<text x="270" y="286" class="t t-xs t-mono">Argument of type 'number' is not assignable to … 'Tarea[]'.</text>
+
+<rect x="664" y="40" width="112" height="144" rx="8" class="caja apagado"/>
+<g class="apagado"><text x="720" y="58" class="t t-xs t-b" text-anchor="middle">FIRMA DE LA</text><text x="720" y="72" class="t t-xs t-b" text-anchor="middle">IMPLEMENTACIÓN</text>
+<text x="720" y="88" class="t t-xs t-mono" text-anchor="middle">(x: Tarea |</text>
+<text x="720" y="104" class="t t-xs t-mono" text-anchor="middle">Tarea[]):</text>
+<text x="720" y="120" class="t t-xs t-mono" text-anchor="middle">string |</text>
+<text x="720" y="136" class="t t-xs t-mono" text-anchor="middle">string[]</text>
+<text x="720" y="164" class="t t-xs" text-anchor="middle">INVISIBLE</text>
+<text x="720" y="177" class="t t-xs" text-anchor="middle">DESDE AFUERA</text></g>
+<text x="390" y="330" class="t t-s t-m" text-anchor="middle">La primera firma que encaja decide el tipo del resultado; la de la implementación no cuenta.</text>
+</svg></div><figcaption><b>Cómo elige el compilador una sobrecarga.</b> Tres llamadas entran por la izquierda: <code>formatear(pan)</code>, <code>formatear(tareas)</code> y <code>formatear(42)</code>. Cada una baja por las dos firmas públicas, en orden. ① <code>pan</code> encaja en la primera, <code>(tarea: Tarea): string</code>, y sale con tipo <code>string</code> (verde). ② <code>tareas</code> no encaja en la primera, pasa a la segunda, <code>(tareas: Tarea[]): string[]</code>, y sale con <code>string[]</code>. ③ <code>42</code> no encaja en ninguna y termina en el error <code>TS2769</code> (rosa), que cita lo que dijo la última firma. A la derecha, en gris, la firma de la implementación, que nadie de afuera puede usar.</figcaption></figure><div class="prose"><p>Las sobrecargas son útiles, pero conviene no abusar de ellas. Si el retorno no depende del argumento, una unión en el parámetro basta. Y cuando la relación entre lo que entra y lo que sale es más general («devuelve un arreglo del mismo tipo que recibió»), la herramienta son los genéricos del capítulo 6 o los tipos condicionales del capítulo 7.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Ejecuta la lista con tipos y lee los errores del capítulo</h3></div><p>Vas a usar el proyecto <code>tareas-ts</code> que descargaste e instalaste en la práctica del capítulo 1. Primero ejecutas el programa del capítulo con Node, que quita los tipos y lo corre; después le pides a <code>tsc</code> que revise el código bueno y los archivos que fallan a propósito.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>cd $HOME\tareas-ts</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap03-tipos-basicos/resumen.ts</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap03-tipos-basicos</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap03-tipos-basicos/tsconfig.error.json</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap03-tipos-basicos/unknown-error.ts</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd ~/tareas-ts</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap03-tipos-basicos/resumen.ts</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap03-tipos-basicos</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx tsc -p cap03-tipos-basicos/tsconfig.error.json</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap03-tipos-basicos/unknown-error.ts</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Mira la salida de <code>resumen.ts</code>: lee <code>datos/tareas.json</code>, agrega «Regar las plantas» y busca una tarea que no existe.</span></li><li><span>Corre <code>tsc</code> sobre la carpeta del capítulo y fíjate en que no imprime nada.</span></li><li><span>Corre <code>tsc</code> con <code>tsconfig.error.json</code> y busca en la salida un error de cada sección del capítulo.</span></li><li><span>Abre <code>cap03-tipos-basicos/estricto-error.ts</code> en tu editor, borra el <code>t</code> sin tipo de la línea 4, escribe <code>t: Tarea</code> y vuelve a correr el paso 3.</span></li></ol><p><b>Qué observar:</b> <code>resumen.ts</code> imprime las cuatro tareas, <code>Pendientes: 3 · Hechas: 1</code>, «La tarea 9 no existe.» y, al final, el mensaje de <code>leerTareas</code> para un JSON con <code>title</code> y <code>done</code> en inglés: la revisión de <code>unknown</code> atrapó el error al leer, con un mensaje propio. <code>tsc</code> sobre la carpeta no dice nada porque el código bueno no tiene errores. Con <code>tsconfig.error.json</code> aparecen diez errores, entre ellos <code>TS18046</code> (usar un <code>unknown</code> sin revisar), <code>TS2339</code> (un método que un <code>number</code> no tiene) y <code>TS2769</code> (ninguna sobrecarga acepta un número). Después del paso 4, el <code>TS7006</code> desaparece. Y <code>node</code> ejecuta <code>unknown-error.ts</code> aunque <code>tsc</code> lo rechaza, y se cae en la línea 3 con el <code>TypeError</code> que el <code>any</code> dejó pasar.</p></div></section>
+<section><h2>El modo estricto y <code>strictNullChecks</code></h2><div class="analogia"><b>Imagínalo así</b><p>En el estante de una despensa hay un frasco con la etiqueta «Azúcar». Si alguien lo vació y no avisó, lo descubres cuando vas a endulzar el café. Una etiqueta honesta diría «Azúcar, o vacío»: te obligaría a mirar adentro antes de usarlo. Durante años, en casi todos los lenguajes, la etiqueta de cada variable decía «Tarea» aunque adentro pudiera no haber nada.</p></div><div class="prose"><p>En 1965, mientras diseñaba el lenguaje ALGOL W, Tony Hoare agregó la referencia nula: un valor que significa «aquí no hay nada» y que cabe en cualquier variable que apunte a un objeto. En una charla de 2009 la llamó su «error de mil millones de dólares», por todas las fallas, caídas y agujeros de seguridad que provocó en cuarenta años. JavaScript tiene dos versiones de esa idea, <code>null</code> y <code>undefined</code>, y el error que producen es el más común del lenguaje: «Cannot read properties of undefined».</p><p>En las primeras versiones de TypeScript, <code>null</code> y <code>undefined</code> cabían en cualquier tipo, como en Java o en C#. Una función que devolvía <code>Tarea</code> podía devolver <code>undefined</code> sin que el compilador dijera nada. TypeScript 2.0, en 2016, agregó la opción <b><code>strictNullChecks</code></b>: con ella encendida, <code>null</code> y <code>undefined</code> son tipos aparte, y una variable solo los admite si su tipo lo dice. <code>buscar</code> lo dice:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export function buscar(tareas: Tarea[], id: number): Tarea | undefined {</span>
+<span class="ln">  return tareas.find((t) =&gt; t.id === id);</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El tipo <code>Tarea | undefined</code> (una tarea o nada) no lo inventó quien escribió <code>buscar</code>: es el que declara <code>find</code> en la biblioteca estándar, porque buscar puede no encontrar. Con <code>strictNullChecks</code>, usar el resultado sin preguntar es un error:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const encontrada = buscar(tareasIniciales, 9);</span>
+<span class="ln">console.log(encontrada.titulo);                    // TS18048</span>
+<span class="ln">console.log(buscar(tareasIniciales, 1).titulo);   // TS2532</span>
+<span class="ln">let vacia: Tarea = null;                          // TS2322</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">cap03-tipos-basicos/estricto-error.ts(9,13): error TS18048: 'encontrada' is possibly 'undefined'.</span>
+<span class="ln">cap03-tipos-basicos/estricto-error.ts(10,13): error TS2532: Object is possibly 'undefined'.</span>
+<span class="ln">cap03-tipos-basicos/estricto-error.ts(12,5): error TS2322: Type 'null' is not assignable to type 'Tarea'.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El arreglo es preguntar antes de usar. Con un <code>if (encontrada === undefined)</code> y un retorno temprano, el compilador sabe que después del <code>if</code> hay una tarea. Para casos cortos, JavaScript tiene dos operadores que el compilador entiende: el <b>encadenamiento opcional</b> (<i>optional chaining</i>) <code>encontrada?.titulo</code>, que da <code>undefined</code> en lugar de fallar, y el <b>operador de fusión nula</b> (<i>nullish coalescing</i>) <code>??</code>, que da un valor por defecto: <code>encontrada?.titulo ?? '(sin tarea)'</code>. Existe también la <b>aserción de no nulo</b> (<i>non-null assertion</i>), un <code>!</code> al final, <code>encontrada!.titulo</code>, que le dice al compilador «confía en mí, no es <code>undefined</code>». No comprueba nada al ejecutar: si te equivocaste, el error vuelve a ser el de JavaScript. Úsala solo cuando sabes algo que el compilador no puede saber.</p></div><figure class="fig fig-comparacion" id="03-diagrama-6"><div class="lienzo"><svg viewBox="0 0 780 380" style="min-width:680px" role="img" aria-label="El mismo código sin y con strictNullChecks. Dos columnas con las mismas tres líneas: const t igual a buscar de tareas y 9, t.titulo y t.titulo.toUpperCase. Sin la opción, el tipo de t es Tarea, tsc no marca nada y al ejecutar aparece un TypeError en la segunda línea. Con la opción, el tipo de t es Tarea o undefined, tsc marca TS18048 en la segunda línea antes de ejecutar. Debajo de la columna derecha, tres arreglos: un if con retorno temprano, encadenamiento opcional con un valor por defecto y, con cuidado, la aserción de no nulo, que calla al compilador sin comprobar nada">
+<text x="10" y="20" class="t t-xs t-b t-m">BUSCAR LA TAREA 9, QUE NO EXISTE</text>
+
+<text x="20" y="48" class="t t-s t-b">Sin strictNullChecks</text>
+<rect x="14" y="58" width="360" height="104" rx="8" class="caja"/>
+<text x="26" y="80" class="t t-s t-mono">const t = buscar(tareas, 9);</text>
+<text x="26" y="98" class="t t-xs t-m">t: Tarea</text>
+<text x="26" y="122" class="t t-s t-mono">t.titulo;</text>
+<text x="26" y="146" class="t t-s t-mono">t.titulo.toUpperCase();</text>
+<rect x="14" y="172" width="360" height="40" rx="8" class="c-enl"/>
+<text x="26" y="197" class="t t-s k-enl">tsc: sin errores</text>
+<rect x="14" y="222" width="360" height="56" rx="8" class="c-apl"/>
+<text x="26" y="242" class="t t-s t-b k-apl">al ejecutar: TypeError</text>
+<text x="26" y="262" class="t t-xs t-mono">Cannot read properties of undefined</text>
+
+<text x="414" y="48" class="t t-s t-b">Con strictNullChecks</text>
+<rect x="408" y="58" width="360" height="104" rx="8" class="caja"/>
+<text x="420" y="80" class="t t-s t-mono">const t = buscar(tareas, 9);</text>
+<text x="420" y="98" class="t t-xs k-red">t: Tarea | undefined</text>
+<text x="420" y="122" class="t t-s t-mono"><tspan style="text-decoration:underline wavy">t</tspan>.titulo;</text>
+<text x="420" y="146" class="t t-s t-mono"><tspan style="text-decoration:underline wavy">t</tspan>.titulo.toUpperCase();</text>
+<rect x="408" y="172" width="360" height="40" rx="8" class="c-apl"/>
+<text x="420" y="197" class="t t-s t-b k-apl t-mono">TS18048: 't' is possibly 'undefined'.</text>
+<text x="420" y="240" class="t t-xs t-b t-m">TRES FORMAS DE ARREGLARLO</text>
+<rect x="408" y="250" width="360" height="30" rx="6" class="c-enl"/>
+<text x="420" y="270" class="t t-xs t-mono">if (t === undefined) return; t.titulo</text>
+<rect x="408" y="288" width="360" height="30" rx="6" class="c-enl"/>
+<text x="420" y="308" class="t t-xs t-mono">t?.titulo ?? '(sin tarea)'</text>
+<rect x="408" y="326" width="360" height="40" rx="6" class="c-fis"/>
+<text x="420" y="343" class="t t-xs t-mono">t!.titulo</text>
+<text x="420" y="358" class="t t-xs k-fis">CALLA AL COMPILADOR Y NO COMPRUEBA NADA</text>
+<text x="194" y="310" class="t t-s t-m" text-anchor="middle">El error aparece en producción,</text>
+<text x="194" y="328" class="t t-s t-m" text-anchor="middle">lejos de donde se cometió.</text>
+</svg></div><figcaption><b>El mismo código, sin y con <code>strictNullChecks</code>.</b> Dos columnas con las mismas tres líneas: <code>const t = buscar(tareas, 9)</code>, <code>t.titulo</code> y <code>t.titulo.toUpperCase()</code>. En la columna de la izquierda, sin la opción, el tipo de <code>t</code> es <code>Tarea</code> y <code>tsc</code> no marca nada; abajo, en rosa, lo que pasa al ejecutar: <code>TypeError</code> en la segunda línea. En la de la derecha, con la opción, el tipo de <code>t</code> es <code>Tarea | undefined</code>, <code>tsc</code> marca <code>TS18048</code> en la segunda línea y el programa no llega a ejecutarse con el error. Debajo de la columna derecha, tres formas de arreglarlo: el <code>if</code> con retorno temprano, <code>t?.titulo ?? '(sin tarea)'</code> y, en ámbar, <code>t!.titulo</code>, que calla al compilador sin comprobar nada.</figcaption></figure><div class="prose"><h3>El modo estricto completo</h3><p><code>strictNullChecks</code> es parte de un grupo. La opción <b><code>strict</code></b>, de TypeScript 2.3 (2017), enciende de una vez varias revisiones más exigentes, entre ellas <code>strictNullChecks</code>, <b><code>noImplicitAny</code></b>, que convierte en error un parámetro sin tipo que quedaría en <code>any</code> (el <code>TS7006</code> de la práctica), y otras que revisan los tipos de las funciones, la inicialización de las propiedades de las clases y el <code>this</code>. Durante casi diez años, <code>strict</code> estuvo apagado por defecto, para no romper los proyectos que llegaban desde JavaScript. TypeScript 6.0, de marzo de 2026, lo encendió por defecto, porque casi todos los proyectos nuevos lo pedían, y TypeScript 7 mantuvo ese cambio. Si un proyecto viejo pone <code>"strict": false</code> en su <code>tsconfig.json</code>, es una decisión explícita.</p><p>El proyecto del curso va un poco más allá. Su <code>tsconfig.base.json</code>, además de <code>strict</code>, enciende <code>noUncheckedIndexedAccess</code>, con la que <code>tareas[0]</code> tiene tipo <code>Tarea | undefined</code> (el arreglo podría estar vacío), y <code>exactOptionalPropertyTypes</code>, que el capítulo 4 usa con las propiedades opcionales. Qué hace cada opción de <code>tsconfig.json</code> y cuáles conviene encender es el capítulo 8.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Mira la inferencia y <code>strictNullChecks</code> en el TypeScript Playground</h3></div><p>El TypeScript Playground es el compilador de TypeScript en el navegador, gratuito y sin registro. Vas a ver los tipos que infiere, apagar <code>strictNullChecks</code> y mirar el JavaScript que queda. Abre https://www.typescriptlang.org/play, borra el ejemplo y pega este código:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">type Tarea = { id: number; titulo: string; hecha: boolean };</span>
+<span class="ln">const tareas: Tarea[] = [</span>
+<span class="ln">  { id: 1, titulo: 'Comprar pan', hecha: false },</span>
+<span class="ln">  { id: 2, titulo: 'Pagar la luz', hecha: true },</span>
+<span class="ln">];</span>
+<span class="ln">let titulo = 'Comprar pan';</span>
+<span class="ln">const fijo = 'Comprar pan';</span>
+<span class="ln">const pendientes = tareas.filter((t) =&gt; !t.hecha);</span>
+<span class="ln">const encontrada = tareas.find((t) =&gt; t.id === 9);</span>
+<span class="ln">console.log(encontrada.titulo);</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps"><li><span>Pasa el ratón sobre <code>titulo</code>, sobre <code>fijo</code>, sobre <code>pendientes</code> y sobre el <code>t</code> del <code>filter</code>, y anota el tipo que muestra cada uno.</span></li><li><span>Pasa el ratón sobre <code>encontrada</code> y mira el subrayado rojo de la última línea y la pestaña <b>Errors</b>.</span></li><li><span>Abre el menú <b>TS Config</b>, busca <code>strictNullChecks</code>, desmárcalo y vuelve a mirar el tipo de <code>encontrada</code> y la última línea.</span></li><li><span>Vuelve a marcar <code>strictNullChecks</code>, cambia la última línea por <code>console.log(encontrada?.titulo ?? '(sin tarea)');</code> y abre la pestaña <b>.JS</b>.</span></li></ol><p><b>Qué observar:</b> <code>titulo</code> es <code>string</code>, <code>fijo</code> es <code>"Comprar pan"</code> (un tipo literal, porque es <code>const</code>), <code>pendientes</code> es <code>Tarea[]</code> y <code>t</code> es <code>Tarea</code>, aunque solo anotaste el arreglo. <code>encontrada</code> es <code>Tarea | undefined</code> y la última línea da el error <code>TS18048</code>, el mismo de la práctica anterior. Sin <code>strictNullChecks</code>, <code>encontrada</code> pasa a ser <code>Tarea</code> y el error desaparece, aunque la tarea 9 no existe: el programa fallaría al ejecutar. En la pestaña <code>.JS</code> el código es el mismo sin <code>type Tarea</code> ni las anotaciones. Si la versión del Playground es otra que la del proyecto, los tipos y los códigos de error de este ejemplo son los mismos.</p></div><div class="caso"><b>Un caso real</b><p>En 2019, el equipo de Visual Studio Code contó cómo encendió <code>strictNullChecks</code> en el código del editor: unos 1.800 archivos TypeScript y más de medio millón de líneas, que con la opción encendida daban unos 4.500 errores. En lugar de detener el trabajo para arreglarlos todos en una rama aparte, crearon un segundo archivo de configuración, <code>tsconfig.strictNullChecks.json</code>, que empezó vacío, y fueron agregando archivos de a uno, empezando por los que no importaban otros archivos, arreglando sus errores y subiéndolos a la rama principal. Un paso de la integración continua compilaba ese archivo en cada cambio, para que un archivo ya convertido no volviera atrás. Lo motivaron los errores por un <code>undefined</code> inesperado que arreglaban cada mes: los vieron no como fallas sueltas sino como síntomas de un mismo riesgo, que una opción del compilador podía cerrar entera. El capítulo 9 usa la misma estrategia para migrar un proyecto de JavaScript.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p>Un tipo dice qué cabe en cada casilla: primitivos (<code>number</code>, <code>string</code>, <code>boolean</code>), arreglos de un solo tipo, tuplas de largo fijo y objetos con sus propiedades. <code>any</code> apaga la revisión y se contagia; <code>unknown</code> acepta cualquier valor pero obliga a comprobarlo antes de usarlo, y <code>never</code> es el tipo sin valores, el de una función que siempre lanza. La inferencia calcula casi todos los tipos a partir de los valores, del retorno y del contexto, con la diferencia de que <code>const</code> guarda el tipo literal y <code>let</code> lo ensancha. Las sobrecargas dan un retorno distinto según el argumento, y el modo estricto, encendido por defecto desde TypeScript 6.0, convierte el <code>undefined</code> olvidado en un error antes de ejecutar. <b>Anotar en los bordes y dejar que el compilador infiera el resto.</b></p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué diferencia hay entre lo que hace <code>tsc</code> y lo que hace Node 22.18 con un archivo <code>.ts</code>?</summary><p><code>tsc</code> revisa los tipos y reporta los errores (y, si se lo pides, produce JavaScript sin tipos). Node quita los tipos y ejecuta el archivo sin revisarlos: un archivo con errores de tipo se ejecuta igual.</p></details><details><summary>¿Qué tipo infiere el compilador para <code>let x = 'Comprar pan'</code> y para <code>const x = 'Comprar pan'</code>, y por qué son distintos?</summary><p><code>string</code> y <code>"Comprar pan"</code>. Una constante no puede cambiar, así que su tipo puede ser el literal exacto; una variable <code>let</code> puede recibir otro texto, y el compilador ensancha el tipo al primitivo.</p></details><details><summary>¿Por qué <code>JSON.parse(texto)</code> se puede asignar a una variable <code>number</code> sin error, y qué conviene hacer en su lugar?</summary><p>Porque <code>JSON.parse</code> devuelve <code>any</code>, que se puede asignar a cualquier tipo sin revisión. Conviene guardarlo como <code>unknown</code> y comprobar su forma antes de usarlo, como hace <code>leerTareas</code>.</p></details><details><summary>¿Dónde conviene escribir anotaciones y dónde no?</summary><p>En los bordes: los parámetros (TypeScript no los infiere de las llamadas), los retornos de las funciones exportadas y los datos que vienen de fuera, como <code>unknown</code>. Dentro de las funciones, la inferencia basta.</p></details><details><summary>En una llamada a una función sobrecargada, ¿cómo elige el compilador la firma?</summary><p>Prueba las firmas públicas en orden, de arriba abajo, y usa la primera que encaja. La firma de la implementación no es visible para quien llama. Si ninguna encaja, da <code>TS2769</code> con el error de la última.</p></details><details><summary>¿Qué cambia <code>strictNullChecks</code> en el tipo de <code>tareas.find(...)</code>?</summary><p>Con la opción, el tipo es <code>Tarea | undefined</code> y usarlo sin comprobar es un error (<code>TS18048</code>). Sin la opción, <code>undefined</code> cabe en <code>Tarea</code>, el tipo es <code>Tarea</code> y el error aparece recién al ejecutar.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué hace el operador <code>satisfies</code>, de TypeScript 4.9, y en qué se diferencia de anotar el tipo de una variable?<small>Pista: busca «TypeScript 4.9 satisfies operator».</small></li><li>¿Por qué JavaScript tiene dos valores para «no hay nada», <code>null</code> y <code>undefined</code>, y en qué casos produce cada uno el propio lenguaje?<small>Pista: busca «null vs undefined JavaScript history Brendan Eich».</small></li><li>¿Qué es la propuesta de TC39 para escribir anotaciones de tipo en JavaScript (<i>Type Annotations</i>) y en qué etapa está?<small>Pista: busca «tc39 proposal-type-annotations».</small></li><li>¿Qué es un tipo <code>bigint</code> y por qué <code>number</code> no alcanza para enteros muy grandes?<small>Pista: busca «Number.MAX_SAFE_INTEGER BigInt MDN».</small></li><li>¿Qué otras revisiones enciende <code>strict</code> además de <code>strictNullChecks</code> y <code>noImplicitAny</code>, y qué atrapa cada una?<small>Pista: mira la opción <code>strict</code> en la referencia de <code>tsconfig</code> del sitio de TypeScript.</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html" target="_blank" rel="noopener">Everyday Types <small>el manual oficial: primitivos, arreglos, <code>any</code>, anotaciones, funciones y objetos, en inglés</small></a><a class="vid" href="https://www.typescriptlang.org/docs/handbook/type-inference.html" target="_blank" rel="noopener">Type Inference <small>cómo infiere el compilador, el mejor tipo común y el tipado contextual, en inglés</small></a><a class="vid" href="https://www.typescriptlang.org/docs/handbook/2/functions.html" target="_blank" rel="noopener">More on Functions <small>tipos de función, parámetros opcionales, sobrecargas y cuándo evitarlas, en inglés</small></a><a class="vid" href="https://code.visualstudio.com/blogs/2019/05/23/strict-null" target="_blank" rel="noopener">Strict null checking Visual Studio Code <small>el caso real del capítulo, contado por el equipo del editor, en inglés</small></a><a class="vid" href="https://www.infoq.com/presentations/Null-References-The-Billion-Dollar-Mistake-Tony-Hoare/" target="_blank" rel="noopener">Null References: The Billion Dollar Mistake <small>la charla de Tony Hoare de 2009, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  'use strict';
+  var raiz=document.querySelector('[id="03-lab-2"]');
+  var $=function(s){return raiz.querySelector(s);};
+  var esc=function(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');};
+  var JSONS=['{"id":1,"titulo":"Comprar pan","hecha":false}','{"id":1,"title":"Comprar pan","done":false}','"Comprar pan"','null','[]'];
+  /* Cada operación: el código TypeScript, el error de tsc si dato es unknown (null si compila)
+     y la función que corre en el navegador (el mismo JavaScript para any y para unknown). */
+  var OPS=[
+    {ts:"dato.titulo.toUpperCase()", err:[18046,"'dato' is of type 'unknown'."], f:function(dato){return dato.titulo.toUpperCase();}},
+    {ts:"dato.hecha = true", err:[18046,"'dato' is of type 'unknown'."], f:function(dato){dato.hecha=true;return dato;}, muestra:true},
+    {ts:"dato()", err:[18046,"'dato' is of type 'unknown'."], f:function(dato){return dato();}},
+    {ts:"const n: number = dato", err:[2322,"Type 'unknown' is not assignable to type 'number'."], f:function(dato){var n=dato;return n;}, asigna:true},
+    {ts:"dato + 1", err:[18046,"'dato' is of type 'unknown'."], f:function(dato){return dato+1;}},
+    {ts:"String(dato)", err:null, f:function(dato){return String(dato);}},
+    {ts:"if (typeof dato === 'string') dato.toUpperCase()", err:null, f:function(dato){if(typeof dato==='string')return dato.toUpperCase();return undefined;}, guarda:true},
+    {ts:"if (typeof dato === 'object' && dato !== null && 'titulo' in dato) String(dato.titulo).toUpperCase()", err:null, f:function(dato){if(typeof dato==='object'&&dato!==null&&'titulo' in dato)return String(dato.titulo).toUpperCase();return undefined;}, guarda:true}
+  ];
+  var op=0;
+  var cont=$('#ts3b-ops');
+  OPS.forEach(function(o,i){var b=document.createElement('button');b.type='button';b.textContent=o.ts;b.setAttribute('aria-pressed',i===op?'true':'false');
+    b.addEventListener('click',function(){op=i;Array.prototype.forEach.call(cont.children,function(x,j){x.setAttribute('aria-pressed',j===i?'true':'false');});pintar();});cont.appendChild(b);});
+  function ver(v){if(v===undefined)return 'undefined';if(typeof v==='string')return "'"+v+"'";try{return JSON.stringify(v);}catch(e){return String(v);}}
+  function pintar(){
+    var o=OPS[op], j=JSONS[+$('#ts3b-json').value];
+    $('#ts3b-cod').innerHTML='<span class="ts3b-ctx">const texto = \''+esc(j)+'\';\nconst dato: ▢ = JSON.parse(texto);   // ▢ es any o unknown (la tabla compara las dos)</span>\n'+esc(o.ts)+';';
+    var filaU=o.err?'<span class="ts3b-no">No</span><span class="ts3b-msg">error TS'+o.err[0]+': '+esc(o.err[1])+'</span>':'<span class="ts3b-si">Sí</span>';
+    $('#ts3b-filas').innerHTML='<tr><td><code>const dato: any</code></td><td><span class="ts3b-si">Sí</span> <span class="hint">(no revisa nada)</span></td></tr>'+
+      '<tr><td><code>const dato: unknown</code></td><td>'+filaU+'</td></tr>';
+    var dato=JSON.parse(j), r, cayo=null;
+    try{r=o.f(dato);}catch(e){cayo=e;}
+    var run=$('#ts3b-run'), txt='<span><b>Al ejecutar</b> (el mismo JavaScript para las dos declaraciones, porque los tipos se borran):</span>';
+    if(cayo){run.className='ts3b-run cae';txt+='<span class="ts3b-res">'+esc(cayo.name+': '+cayo.message)+'</span>';}
+    else{
+      var raro=o.asigna && typeof r!=='number';
+      run.className='ts3b-run'+(raro?' raro':'');
+      if(o.asigna) txt+='<span class="ts3b-res">no falla: n vale '+esc(ver(r))+'</span>'+(raro?'<span>…en una variable que el código cree <code>number</code>.</span>':'');
+      else if(o.muestra) txt+='<span class="ts3b-res">no falla: dato queda '+esc(ver(r))+'</span>';
+      else if(o.guarda && r===undefined) txt+='<span class="ts3b-res">no entra al if: no pasa nada</span>';
+      else txt+='<span class="ts3b-res">devuelve '+esc(ver(r))+'</span>';
+    }
+    run.innerHTML=txt;
+    var out;
+    if(o.err && cayo) out='<b>Aquí <code>unknown</code> te salva.</b> Con <code>any</code>, <code>tsc</code> acepta la línea y el error aparece recién al ejecutar. Con <code>unknown</code>, el compilador la rechaza antes, porque todavía no comprobaste qué es <code>dato</code>.';
+    else if(o.err && o.asigna) out='<b>Un error silencioso.</b> La asignación no falla al ejecutar, pero <code>n</code> puede terminar con algo que no es un número, y el error aparecerá más adelante, lejos de aquí. Con <code>unknown</code>, <code>tsc</code> no te deja asignarlo sin comprobar.';
+    else if(o.err) out='<b>Funcionó con este JSON, pero <code>tsc</code> no puede saberlo.</b> Con <code>unknown</code> rechaza la línea porque <code>dato</code> podría ser cualquier cosa. Cambia el JSON y mira si sigue funcionando.';
+    else if(o.guarda) out='<b>Compila con las dos.</b> La línea primero pregunta con <code>typeof</code> (y con <code>in</code>), y dentro del <code>if</code> el compilador ya sabe de qué tipo es <code>dato</code>. Es la forma de usar un <code>unknown</code>: comprobar y después usar. El estrechamiento es el capítulo 5.';
+    else out='<b>Compila con las dos.</b> <code>String()</code> acepta cualquier valor, así que no hace falta saber qué es <code>dato</code>.';
+    $('#ts3b-out').innerHTML=out;
+  }
+  $('#ts3b-json').addEventListener('change',pintar);
+  $('#ts3b-json').value='1';
+  pintar();
+})();
+</script>
+<script>
+(function(){
+  'use strict';
+/*VERIFICADOR-INICIO*/
+var VER3 = (function(){
+  // Cada valor: su código, el tipo que infiere let, el que infiere const y, si admite «as const», ese tipo.
+  // forma: cómo se compara con una anotación (prim, arrlit, obj, union, arr, any, fn).
+  var VALORES = [
+    {k:'num', src:"1", let:'number', cons:'1', ac:'1', forma:'prim', base:'number'},
+    {k:'str', src:"'Comprar pan'", let:'string', cons:'"Comprar pan"', ac:'"Comprar pan"', forma:'prim', base:'string'},
+    {k:'bool', src:"true", let:'boolean', cons:'true', ac:'true', forma:'prim', base:'boolean'},
+    {k:'arr', src:"[1, 2, 3]", let:'number[]', cons:'number[]', ac:'readonly [1, 2, 3]', forma:'arrlit', elems:['number','number','number'], texto:'number[]', textoAc:'readonly [1, 2, 3]'},
+    {k:'mix', src:"[1, 'Comprar pan']", let:'(string | number)[]', cons:'(string | number)[]', ac:'readonly [1, "Comprar pan"]', forma:'arrlit', elems:['number','string'], texto:'(string | number)[]', textoAc:'readonly [1, "Comprar pan"]'},
+    {k:'obj', src:"{ id: 1, titulo: 'Comprar pan', hecha: false }", let:'{ id: number; titulo: string; hecha: boolean; }', cons:'{ id: number; titulo: string; hecha: boolean; }', ac:'{ readonly id: 1; readonly titulo: "Comprar pan"; readonly hecha: false; }', forma:'obj', texto:'{ id: number; titulo: string; hecha: boolean; }', textoAc:"{ readonly id: 1; readonly titulo: 'Comprar pan'; readonly hecha: false; }"},
+    {k:'find', src:"tareas.find((t) => t.id === 1)", let:'Tarea | undefined', cons:'Tarea | undefined', forma:'union', texto:'Tarea | undefined'},
+    {k:'map', src:"tareas.map((t) => t.titulo)", let:'string[]', cons:'string[]', forma:'arr', elem:'string', texto:'string[]'},
+    {k:'filter', src:"tareas.filter((t) => !t.hecha)", let:'Tarea[]', cons:'Tarea[]', forma:'arr', elem:'Tarea', texto:'Tarea[]'},
+    {k:'json', src:"JSON.parse(texto)", let:'any', cons:'any', forma:'any'},
+    {k:'fn', src:"(t: Tarea) => t.hecha", let:'(t: Tarea) => boolean', cons:'(t: Tarea) => boolean', forma:'fn', texto:'(t: Tarea) => boolean'}
+  ];
+  var ANOTACIONES = ['', 'number', 'string', 'boolean', 'Tarea', 'Tarea[]', 'string[]', 'unknown', 'any'];
+  function no(a, b){ return "Type '"+a+"' is not assignable to type '"+b+"'."; }
+  // Devuelve la lista de errores de «let x: anotacion = valor [as const]».
+  function verificar(v, anotacion, asConst){
+    var a = anotacion, E = [];
+    if(!a || a==='unknown' || a==='any' || v.forma==='any') return E;
+    var prim = (a==='number'||a==='string'||a==='boolean');
+    var elemA = a==='Tarea[]' ? 'Tarea' : a==='string[]' ? 'string' : null;
+    var texto = asConst && v.textoAc ? v.textoAc : v.texto;
+    if(v.forma==='prim'){ if(v.base!==a) E.push({codigo:2322, msg:no(v.base, a)}); return E; }
+    if(v.forma==='arrlit'){
+      if(elemA){ v.elems.forEach(function(e, i){ if(e!==elemA) E.push({codigo:2322, msg:no(e, elemA), elemento:i}); }); return E; }
+      if(a==='Tarea' && !asConst) return [{codigo:2739, msg:"Type '"+texto+"' is missing the following properties from type 'Tarea': id, titulo, hecha"}];
+      return [{codigo:2322, msg:no(texto, a)}];
+    }
+    if(v.forma==='obj'){
+      if(a==='Tarea') return E;
+      if(elemA) return [{codigo:2353, msg:"Object literal may only specify known properties, and 'id' does not exist in type '"+a+"'.", propiedad:'id'}];
+      return [{codigo:2322, msg:no(texto, a)}];
+    }
+    if(v.forma==='union') return [{codigo:2322, msg:no(texto, a)+"\n  "+no('undefined', a)}];
+    if(v.forma==='arr'){
+      if(elemA===v.elem) return E;
+      if(elemA) return [{codigo:2322, msg:no(texto, a)+"\n  "+no(v.elem, elemA)}];
+      if(a==='Tarea') return [{codigo:2739, msg:"Type '"+texto+"' is missing the following properties from type 'Tarea': id, titulo, hecha"}];
+      return [{codigo:2322, msg:no(texto, a)}];
+    }
+    return [{codigo:2322, msg:no(texto, a)}];
+  }
+  // Lo que muestra el editor al pasar el ratón sobre la variable.
+  function tipoMostrado(v, palabra, anotacion, asConst){
+    if(anotacion) return anotacion;
+    if(asConst && v.ac) return v.ac;
+    return palabra==='const' ? v.cons : v.let;
+  }
+  return {VALORES:VALORES, ANOTACIONES:ANOTACIONES, verificar:verificar, tipoMostrado:tipoMostrado};
+})();
+/*VERIFICADOR-FIN*/
+  var raiz=document.querySelector('[id="03-lab-1"]');
+  var $=function(s){return raiz.querySelector(s);};
+  var V=VER3;
+  var esc=function(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');};
+  var selV=$('#ts3a-val'), selA=$('#ts3a-ann'), selP=$('#ts3a-pal'), ac=$('#ts3a-ac');
+  V.VALORES.forEach(function(v,i){var o=document.createElement('option');o.value=String(i);o.textContent=v.src;selV.appendChild(o);});
+  V.ANOTACIONES.forEach(function(a){var o=document.createElement('option');o.value=a;o.textContent=a?': '+a:'(sin anotación)';selA.appendChild(o);});
+  selV.value='1';
+  function explicar(v,pal,ann,asC,errs){
+    var inferido=V.tipoMostrado(v,pal,'',asC);
+    if(errs.length){
+      if(v.forma==='union') return '<b>No compila.</b> <code>find</code> puede no encontrar nada, así que su tipo es <code>Tarea | undefined</code>. Una variable anotada como <code>'+esc(ann)+'</code> no admite <code>undefined</code>: el compilador te obliga a decidir qué pasa si la tarea no existe. Es <code>strictNullChecks</code>.';
+      if(v.forma==='arrlit' && (ann==='Tarea[]'||ann==='string[]')) return '<b>No compila.</b> En un arreglo escrito ahí mismo, el compilador revisa cada elemento por separado y marca solo los que no encajan en <code>'+esc(ann)+'</code>: en el editor verías un subrayado por elemento.';
+      if(v.forma==='obj' && (ann==='Tarea[]'||ann==='string[]')) return '<b>No compila.</b> Un objeto escrito ahí mismo se revisa propiedad por propiedad, y un arreglo no tiene una propiedad <code>id</code>: es la verificación de propiedades de más del capítulo 4.';
+      if(v.forma==='arr' && (ann==='Tarea[]'||ann==='string[]')) return '<b>No compila.</b> Los dos son arreglos, pero de elementos distintos: el mensaje tiene una segunda línea, con más sangría, que dice qué elemento no encaja en cuál.';
+      return '<b>No compila.</b> El tipo del valor no cabe en la anotación <code>'+esc(ann)+'</code>. Fíjate en que el mensaje nombra el tipo del valor (<code>'+esc(errs[0].msg.split("'")[1])+'</code>), no el valor escrito.';
+    }
+    if(v.forma==='any') return ann ? '<b>Compila, pero no por buenas razones.</b> <code>JSON.parse</code> devuelve <code>any</code>, y un <code>any</code> se puede asignar a cualquier anotación sin revisión: <code>tsc</code> te cree que el texto tiene la forma de <code>'+esc(ann)+'</code>. Prueba anotar <code>unknown</code> y piensa qué tendrías que comprobar después.' : '<b>Compila.</b> El tipo es <code>any</code>: desde aquí, el compilador deja de revisar todo lo que hagas con <code>x</code>.';
+    if(ann==='unknown') return '<b>Compila.</b> Cualquier valor cabe en <code>unknown</code>. Lo difícil viene después: para usar <code>x</code> tendrás que comprobar qué es.';
+    if(ann==='any') return '<b>Compila.</b> Anotar <code>any</code> borra lo que el compilador sabía del valor: el editor ya no muestra <code>'+esc(inferido)+'</code>, sino <code>any</code>.';
+    if(ann) return '<b>Compila.</b> '+(inferido===ann?'La anotación dice lo mismo que el compilador habría inferido solo, así que aquí no agrega información.':'Sin anotación, el tipo sería <code>'+esc(inferido)+'</code>, que cabe en <code>'+esc(ann)+'</code>. Con la anotación, el editor muestra <code>'+esc(ann)+'</code>: el tipo de una variable anotada es su anotación.');
+    if(asC) return '<b>Compila.</b> Con <code>as const</code> nada se ensancha: los valores quedan literales y, en arreglos y objetos, todo pasa a ser <code>readonly</code>.';
+    if(v.forma==='prim') return pal==='const' ? '<b>Compila.</b> Con <code>const</code>, el valor no puede cambiar, así que el tipo es el literal exacto: <code>'+esc(v.cons)+'</code>. Cambia a <code>let</code> y mira cómo se ensancha.' : '<b>Compila.</b> Con <code>let</code>, el compilador ensancha el literal a <code>'+esc(v.let)+'</code>, para que después puedas asignarle otro valor del mismo tipo. Cambia a <code>const</code>.';
+    if(v.forma==='obj'||v.forma==='arrlit') return '<b>Compila.</b> '+(pal==='const'?'Aunque uses <code>const</code>, ':'')+'las propiedades y los elementos se pueden cambiar, así que se ensanchan'+(pal==='const'?' igual que con <code>let</code>':'')+(v.k==='mix'?'; y como el arreglo mezcla números y textos, cada elemento es <code>string | number</code>':'')+'. Prueba <code>as const</code>.';
+    if(v.forma==='union') return '<b>Compila.</b> El tipo viene de la firma de <code>find</code> en la biblioteca estándar: puede devolver una <code>Tarea</code> o nada. Prueba anotar <code>Tarea</code>.';
+    if(v.forma==='fn') return '<b>Compila.</b> El parámetro está anotado y el retorno se infiere de <code>t.hecha</code>: una función de <code>Tarea</code> en <code>boolean</code>.';
+    return '<b>Compila.</b> Nadie anotó el <code>t</code> del <i>callback</i>: es una <code>Tarea</code> por el contexto (<code>tareas</code> es <code>Tarea[]</code>), y el resultado sale de la firma del método: <code>'+esc(v.let)+'</code>.';
+  }
+  function pintar(){
+    var v=V.VALORES[+selV.value], pal=selP.value, ann=selA.value;
+    var puede=!!v.ac; ac.disabled=!puede; $('#ts3a-acl').classList.toggle('off',!puede);
+    var asC=puede && ac.checked;
+    var errs=V.verificar(v,ann,asC);
+    var ctx='<span class="ts3a-ctx">type Tarea = { id: number; titulo: string; hecha: boolean };\ndeclare const tareas: Tarea[];\ndeclare const texto: string;\n\n</span>';
+    var valor=esc(v.src)+(asC?' as const':'');
+    $('#ts3a-cod').innerHTML=ctx+pal+' <span class="ts3a-x">x</span>'+(ann?': '+esc(ann):'')+' = '+(errs.length?'<span class="ts3a-err">'+valor+'</span>':valor)+';';
+    $('#ts3a-hover').innerHTML=pal+' <b>x</b>: '+esc(V.tipoMostrado(v,pal,ann,asC));
+    var t=$('#ts3a-tsc');
+    if(errs.length){t.className='ts3a-sal mal';t.textContent=errs.map(function(e){return (e.elemento!==undefined?'(en el elemento '+e.elemento+') ':e.propiedad?'(en la propiedad '+e.propiedad+') ':'')+'error TS'+e.codigo+': '+e.msg;}).join('\n');}
+    else{t.className='ts3a-sal bien';t.textContent='Sin errores.';}
+    $('#ts3a-js').textContent=pal+' x = '+v.src.replace('(t: Tarea)','(t)')+';';
+    $('#ts3a-out').innerHTML=explicar(v,pal,ann,asC,errs);
+  }
+  [selV,selA,selP,ac].forEach(function(el){el.addEventListener('change',pintar);});
+  pintar();
+})();
+</script>
+</body>
+</html>

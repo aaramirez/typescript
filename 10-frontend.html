@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>En el frontend · TypeScript · TypeScript</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Por qué JavaScript necesitó tipos, cómo funciona el sistema de tipos de TypeScript y cómo ganó en el frontend y en el backend, con laboratorios donde el compilador responde mientras escribes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="frontend">
+<header class="topbar"><a class="brand" href="index.html">Type<b>Script</b></a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 10 DE 12</span><h1>TypeScript en el frontend</h1><p class="lede">En el frontend, TypeScript ganó por la puerta de los frameworks: Angular lo eligió en 2015 y lo publicó con él en 2016, React se quedó en JavaScript pero recibió tipos de la comunidad, y Vue se reescribió en TypeScript para su versión 3. Este capítulo recorre los tres con la misma fila de la lista de tareas, muestra cómo cada uno convierte las props en un contrato que el compilador revisa, y baja al nivel de abajo de todos ellos: los tipos del DOM y de los eventos, donde vive la mitad de los errores de una interfaz.</p></header>
+<section><h2>Angular, que lo adopta en 2016 junto con los decoradores</h2><div class="prose"><p>Una interfaz se arma con <b>componentes</b> (<i>components</i>): piezas que reciben datos y dibujan una parte de la pantalla. En la lista de tareas, el componente más chico es la fila: recibe una tarea, dibuja su casilla y su título, y avisa cuando alguien la marca. El componente que la usa (la lista) tiene que pasarle una tarea completa y una función a la que avisar. Si le pasa un id como texto, u olvida la función, la fila falla, pero solo cuando alguien la ve en pantalla. Con tipos, ese acuerdo entre la lista y la fila se escribe una vez y el compilador lo revisa en cada uso.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en un enchufe. El fabricante de la lámpara y el de la pared nunca se conocieron, pero la lámpara funciona en cualquier casa porque los dos respetaron la misma norma: tantas patas, de tal forma, a tal distancia. Si alguien fabrica una lámpara con tres patas, no entra, y lo sabes en la tienda, no cuando la enchufas. Las props tipadas de un componente son esa norma: el que lo usa y el que lo escribió no tienen que hablar, y un uso que no encaja se nota antes de ejecutar.</p></div><div class="prose"><p>El primer framework grande que apostó por esa idea fue <b>Angular</b>, de Google. Su primera versión, AngularJS (2010), era JavaScript puro, y su sucesor se reescribió desde cero. Para escribirlo, el equipo de Angular empezó a diseñar en 2014 su propia extensión de JavaScript, <b>AtScript</b>, que agregaba tipos y <b>anotaciones</b> (<i>annotations</i>) para describir los componentes. En marzo de 2015, en la conferencia ng-conf, Google y Microsoft anunciaron que AtScript no seguiría: sus ideas entraban en TypeScript, que en la versión 1.5 incorporó los <b>decoradores</b> (<i>decorators</i>), funciones que se aplican a una clase o a una propiedad con la sintaxis <code>@nombre</code> y le agregan comportamiento o información. Angular 2, escrito en TypeScript, se publicó el 14 de septiembre de 2016. Fue la primera vez que un framework de primera línea recomendaba escribir las aplicaciones en TypeScript, y para muchos equipos fue su entrada al lenguaje (el capítulo 2 cuenta esa historia desde el lado de TypeScript).</p></div><figure class="fig fig-esquema" id="10-diagrama-1"><div class="lienzo"><svg viewBox="0 0 820 300" style="min-width:700px" role="img" aria-label="Línea de tiempo de TypeScript en el frontend, de 2014 a 2024. Arriba, los hitos de los frameworks: AtScript de Angular en 2014, Angular 2 escrito en TypeScript en septiembre de 2016, Vue 3 reescrito en TypeScript en septiembre de 2020, script setup estable en Vue 3.2 en agosto de 2021 y las entradas con señales de Angular 17.1 en 2024. Abajo, los hitos del compilador: TypeScript 1.5 con decoradores y TypeScript 1.6 con JSX en 2015, y TypeScript 5.0 con los decoradores del estándar en marzo de 2023. Una nota recuerda que React se escribe en JavaScript con Flow y sus tipos vienen de DefinitelyTyped.">
+<text x="20" y="22" class="t t-xs t-b t-m">TYPESCRIPT EN EL FRONTEND, 2014-2024</text>
+<path d="M40 150H800" class="ln" style="stroke-width:2"/>
+<g class="t t-xs t-m"><text x="60" y="170" text-anchor="middle">2014</text><text x="160" y="170" text-anchor="middle">2015</text><text x="260" y="170" text-anchor="middle">2016</text><text x="360" y="170" text-anchor="middle">2017</text><text x="440" y="170" text-anchor="middle">2019</text><text x="520" y="170" text-anchor="middle">2020</text><text x="590" y="170" text-anchor="middle">2021</text><text x="670" y="170" text-anchor="middle">2023</text><text x="750" y="170" text-anchor="middle">2024</text></g>
+<text x="20" y="48" class="t t-xs t-b k-apl">FRAMEWORKS</text>
+<circle cx="60" cy="150" r="6" class="c-apl"/><path d="M60 144V108" class="s-apl" style="stroke-width:1.2"/>
+<rect x="20" y="62" width="104" height="46" rx="6" class="c-apl"/><text x="72" y="82" text-anchor="middle" class="t t-s t-b">AtScript</text><text x="72" y="98" text-anchor="middle" class="t t-xs">ANGULAR</text>
+<circle cx="268" cy="150" r="6" class="c-apl"/><path d="M268 144V108" class="s-apl" style="stroke-width:1.2"/>
+<rect x="206" y="62" width="124" height="46" rx="6" class="c-apl"/><text x="268" y="82" text-anchor="middle" class="t t-s t-b">Angular 2</text><text x="268" y="98" text-anchor="middle" class="t t-xs">SEPT. 2016, EN TS</text>
+<circle cx="528" cy="150" r="6" class="c-apl"/><path d="M528 144V108" class="s-apl" style="stroke-width:1.2"/>
+<rect x="458" y="62" width="112" height="46" rx="6" class="c-apl"/><text x="514" y="82" text-anchor="middle" class="t t-s t-b">Vue 3</text><text x="514" y="98" text-anchor="middle" class="t t-xs">SEPT. 2020, EN TS</text>
+<circle cx="596" cy="150" r="6" class="c-apl"/><path d="M596 144V128H640V108" class="s-apl" style="stroke-width:1.2;fill:none"/>
+<rect x="580" y="62" width="112" height="46" rx="6" class="c-apl"/><text x="636" y="82" text-anchor="middle" class="t t-s t-b">Vue 3.2</text><text x="636" y="98" text-anchor="middle" class="t t-xs">SCRIPT SETUP</text>
+<circle cx="750" cy="150" r="6" class="c-apl"/><path d="M750 144V108" class="s-apl" style="stroke-width:1.2"/>
+<rect x="702" y="62" width="108" height="46" rx="6" class="c-apl"/><text x="756" y="82" text-anchor="middle" class="t t-s t-b">Angular 17.1</text><text x="756" y="98" text-anchor="middle" class="t t-xs">INPUT.REQUIRED</text>
+<text x="20" y="200" class="t t-xs t-b k-red">COMPILADOR</text>
+<circle cx="140" cy="150" r="6" class="c-red"/><path d="M140 156V212" class="s-red" style="stroke-width:1.2"/>
+<rect x="76" y="212" width="112" height="46" rx="6" class="c-red"/><text x="132" y="232" text-anchor="middle" class="t t-s t-b">TS 1.5</text><text x="132" y="248" text-anchor="middle" class="t t-xs">DECORADORES</text>
+<circle cx="182" cy="150" r="6" class="c-red"/><path d="M182 156V190H254V212" class="s-red" style="stroke-width:1.2;fill:none"/>
+<rect x="198" y="212" width="112" height="46" rx="6" class="c-red"/><text x="254" y="232" text-anchor="middle" class="t t-s t-b">TS 1.6</text><text x="254" y="248" text-anchor="middle" class="t t-xs">JSX Y .TSX</text>
+<circle cx="700" cy="150" r="6" class="c-red"/><path d="M700 156V212" class="s-red" style="stroke-width:1.2"/>
+<rect x="600" y="212" width="144" height="46" rx="6" class="c-red"/><text x="672" y="232" text-anchor="middle" class="t t-s t-b">TS 5.0</text><text x="672" y="248" text-anchor="middle" class="t t-xs">DECORADORES ESTÁNDAR</text>
+<text x="20" y="288" class="t t-s t-m">React no está escrito en TypeScript: sus tipos vienen de @types/react (DefinitelyTyped).</text>
+<text x="800" y="22" text-anchor="end" class="t t-xs t-m">ESCALA NO PROPORCIONAL: SE SALTAN 2018 Y 2022</text>
+</svg></div><figcaption><b>TypeScript en el frontend, 2014-2024.</b> Arriba, en rosa, los hitos de los frameworks: AtScript (2014), Angular 2 escrito en TypeScript (septiembre de 2016), Vue 3 reescrito en TypeScript (septiembre de 2020), <code>&lt;script setup&gt;</code> estable en Vue 3.2 (agosto de 2021) y las entradas con <code>input.required</code> de Angular 17.1 (2024). Abajo, en azul, los del compilador: los decoradores de TypeScript 1.5 y el soporte de JSX de TypeScript 1.6 (2015), y los decoradores del estándar de JavaScript en TypeScript 5.0 (marzo de 2023). La nota de abajo recuerda que React no está escrito en TypeScript: sus tipos vienen de la comunidad.</figcaption></figure><div class="prose"><p>Así se ve la fila de la lista con el estilo clásico de Angular, el de los decoradores <code>@Input</code> y <code>@Output</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import { Component, EventEmitter, Input, Output } from "@angular/core";</span>
+<span class="ln">import type { Tarea } from "./tarea";</span>
+<span class="ln"></span>
+<span class="ln">@Component({</span>
+<span class="ln">  selector: "app-fila-tarea",</span>
+<span class="ln">  template: `</span>
+<span class="ln">    &lt;li [class.hecha]="tarea.hecha"&gt;</span>
+<span class="ln">      &lt;input type="checkbox" [checked]="tarea.hecha" (change)="alternar.emit(tarea.id)" /&gt;</span>
+<span class="ln">      {{ tarea.titulo }}</span>
+<span class="ln">    &lt;/li&gt;</span>
+<span class="ln">  `,</span>
+<span class="ln">})</span>
+<span class="ln">export class FilaTareaComponent {</span>
+<span class="ln">  @Input({ required: true }) tarea!: Tarea;</span>
+<span class="ln">  @Input() resaltada = false;</span>
+<span class="ln">  @Output() alternar = new EventEmitter&lt;number&gt;();</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El decorador <code>@Component</code> convierte una clase común en un componente y le asocia una plantilla. <code>@Input</code> marca las propiedades que llegan desde afuera, y <code>@Output</code> los eventos que el componente emite hacia quien lo usa. Fíjate en el <code>!</code> de <code>tarea!: Tarea</code>: es la <b>aserción de asignación definitiva</b> (<i>definite assignment assertion</i>), que le dice al compilador «esta propiedad tendrá valor aunque el constructor no la asigne». Sin ella, la bandera <code>strictPropertyInitialization</code> del capítulo 9 daría <code>TS2564</code>, porque quien asigna <code>tarea</code> es Angular, no el constructor.</p><p>Desde Angular 17.1 (enero de 2024) hay otra forma, basada en <b>señales</b> (<i>signals</i>), valores que avisan cuando cambian, que se volvió la recomendada y resuelve ese detalle sin <code>!</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export class FilaTareaComponent {</span>
+<span class="ln">  tarea = input.required&lt;Tarea&gt;();     // una señal de solo lectura: se lee con tarea()</span>
+<span class="ln">  resaltada = input(false);            // boolean, inferido del valor por defecto</span>
+<span class="ln">  alternar = output&lt;number&gt;();         // Angular 17.3</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>input.required&lt;Tarea&gt;()</code> es una función genérica como las del capítulo 6: el tipo de la entrada sale del parámetro de tipo, y <code>input(false)</code> infiere <code>boolean</code> del valor inicial. Ya no hay decorador en la propiedad ni aserción: el tipo está en la expresión.</p><p>Hay un detalle técnico con los decoradores. Los que Angular usa son los <b>experimentales</b> de TypeScript, los de la versión 1.5, que se activan con la opción <code>experimentalDecorators</code>. Años después, el comité que define JavaScript aprobó otra versión de los decoradores, con reglas distintas, y TypeScript 5.0 (marzo de 2023) la implementó sin necesidad de ninguna opción. Las dos conviven: los proyectos de Angular siguen con los experimentales, que su compilador procesa al construir la aplicación. El capítulo 11 vuelve a los decoradores con NestJS, que heredó de Angular la misma forma de escribir los servicios del servidor.</p><p>El otro aporte de Angular es que revisa también las plantillas. Una plantilla es texto dentro de una cadena, y para <code>tsc</code> es solo eso: texto. El compilador de Angular, en cambio, con la opción <code>strictTemplates</code> (que los proyectos nuevos traen encendida), traduce cada plantilla a código TypeScript que nadie ve y se lo pasa al verificador de tipos. Así, <code>&lt;app-fila-tarea [tarea]="'Comprar pan'" /&gt;</code> da un error de compilación: un texto no es una <code>Tarea</code>. Y si una entrada <code>required</code> no se pasa, también. Cómo se organizan los componentes de Angular a fondo (módulos, servicios, enrutador) es tema de <a href="https://aaramirez.github.io/frontend/temario.html" target="_blank" rel="noopener">Frontend</a>.</p></div></section>
+<section><h2>React con TypeScript: props, estado, eventos y hooks tipados</h2><div class="prose"><p><b>React</b> (<i>React</i>) llegó a TypeScript por otro camino. La biblioteca la escribe Meta en JavaScript con Flow, su propio verificador de tipos, y nunca se reescribió en TypeScript. Los tipos que usa casi todo el mundo vienen del paquete <code>@types/react</code>, que mantiene la comunidad en <b>DefinitelyTyped</b> (<i>DefinitelyTyped</i>), el gran repositorio de declaraciones <code>.d.ts</code> que presentó el capítulo 8. Del lado del compilador, TypeScript 1.6 (2015) agregó soporte para <b>JSX</b> (<i>JavaScript XML</i>), la sintaxis de etiquetas dentro del código que usa React, y la extensión <code>.tsx</code> para los archivos que la contienen. La opción <code>jsx</code> del <code>tsconfig.json</code> dice qué hacer con esas etiquetas; en un proyecto de React actual suele valer <code>"react-jsx"</code>. Cómo funciona React por dentro (el DOM virtual, la reconciliación, los hooks) está en <a href="https://aaramirez.github.io/aplicaciones-web/12-react.html" target="_blank" rel="noopener">Aplicaciones web, cap. 12</a>; aquí importa qué le agregan los tipos.</p><p>Lo primero son las <b>props</b> (<i>properties</i>, propiedades): los datos que un componente recibe de su padre. En TypeScript son un tipo como cualquier otro, y el componente es una función que recibe un objeto de ese tipo:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">interface Tarea {</span>
+<span class="ln">  id: number;</span>
+<span class="ln">  titulo: string;</span>
+<span class="ln">  hecha: boolean;</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">interface PropsFilaTarea {</span>
+<span class="ln">  tarea: Tarea;</span>
+<span class="ln">  onAlternar: (id: number) =&gt; void;</span>
+<span class="ln">  resaltada?: boolean;</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">function FilaTarea({ tarea, onAlternar, resaltada = false }: PropsFilaTarea) {</span>
+<span class="ln">  return (</span>
+<span class="ln">    &lt;li className={resaltada ? "resaltada" : ""}&gt;</span>
+<span class="ln">      &lt;input type="checkbox" checked={tarea.hecha} onChange={() =&gt; onAlternar(tarea.id)} /&gt;</span>
+<span class="ln">      {tarea.titulo}</span>
+<span class="ln">    &lt;/li&gt;</span>
+<span class="ln">  );</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Cada vez que alguien escribe <code>&lt;FilaTarea ... /&gt;</code>, <code>tsc</code> compara los atributos con <code>PropsFilaTarea</code>, con las mismas reglas de compatibilidad estructural del capítulo 4. Algunos resultados son los esperados: un id de texto da <code>TS2322: Type 'string' is not assignable to type 'number'.</code>, olvidar <code>onAlternar</code> da <code>Property 'onAlternar' is missing in type '{ tarea: Tarea; }' but required in type 'PropsFilaTarea'.</code> y un atributo que no existe da <code>Property 'prioridad' does not exist on type 'IntrinsicAttributes &amp; PropsFilaTarea'.</code> (<code>IntrinsicAttributes</code> son los atributos que React acepta en cualquier componente, como <code>key</code>). Otros sorprenden: <code>onAlternar={() =&gt; console.log("clic")}</code>, una función sin parámetros, <b>sí</b> encaja en <code>(id: number) =&gt; void</code>, porque el componente puede pasarle un id a una función que lo ignora. Y con <code>exactOptionalPropertyTypes</code>, que el proyecto del curso tiene encendida, <code>resaltada={undefined}</code> no encaja en <code>resaltada?: boolean</code>: «opcional» quiere decir «puede faltar», no «puede valer <code>undefined</code>».</p></div><figure class="fig fig-flujo" id="10-diagrama-2"><div class="lienzo"><svg viewBox="0 0 820 360" style="min-width:680px" role="img" aria-label="El contrato de un componente, como diagrama de secuencia. Participantes: el componente padre Lista, el compilador tsc y el componente hijo FilaTarea. Uno: Lista pasa las props tarea y resaltada. Dos: tsc compara esas props con la interfaz PropsFilaTarea antes de ejecutar nada. Tres: si encajan, FilaTarea recibe props de solo lectura con tipos exactos. Cuatro: cuando el usuario marca la casilla, FilaTarea llama a onAlternar con un id numérico. Cinco: tsc ya comprobó que la función que pasó el padre acepta un number. Seis: Lista cambia su estado y vuelve a dibujar. A la derecha, la interfaz PropsFilaTarea con sus tres props.">
+<defs><marker id="c10d2-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker><marker id="c10d2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-apl)"/></marker><marker id="c10d2-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-tra)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m">EL CONTRATO DE UN COMPONENTE: LOS DATOS BAJAN, LOS AVISOS SUBEN</text>
+<rect x="20" y="36" width="130" height="42" rx="8" class="caja"/><text x="85" y="56" text-anchor="middle" class="t t-s t-b">Lista</text><text x="85" y="71" text-anchor="middle" class="t t-xs t-m">PADRE</text>
+<rect x="215" y="36" width="130" height="42" rx="8" class="c-tra"/><text x="280" y="62" text-anchor="middle" class="t t-s t-b k-tra">tsc</text>
+<rect x="410" y="36" width="130" height="42" rx="8" class="caja"/><text x="475" y="56" text-anchor="middle" class="t t-s t-b">FilaTarea</text><text x="475" y="71" text-anchor="middle" class="t t-xs t-m">HIJO</text>
+<path d="M85 78V340M280 78V340M475 78V340" class="vida"/>
+<text x="182" y="104" text-anchor="middle" class="t t-s">① tarea, resaltada</text>
+<path d="M87 112H276" class="s-red" style="stroke-width:1.8;fill:none" marker-end="url(#c10d2-r)"/>
+<rect x="190" y="126" width="180" height="40" rx="6" class="c-tra"/>
+<text x="280" y="143" text-anchor="middle" class="t t-s">② ¿encajan en</text>
+<text x="280" y="158" text-anchor="middle" class="t t-s t-mono">PropsFilaTarea?</text>
+<text x="378" y="186" text-anchor="middle" class="t t-s">③ props exactas</text>
+<path d="M282 194H471" class="s-red" style="stroke-width:1.8;fill:none" marker-end="url(#c10d2-r)"/>
+<text x="378" y="224" text-anchor="middle" class="t t-s">④ <tspan class="t-mono">onAlternar(1)</tspan></text>
+<path d="M473 232H284" class="s-apl" style="stroke-width:1.8;fill:none" marker-end="url(#c10d2-a)"/>
+<text x="182" y="262" text-anchor="middle" class="t t-s">⑤ ya se comprobó:</text>
+<text x="182" y="277" text-anchor="middle" class="t t-s">acepta un number</text>
+<path d="M278 286H89" class="s-apl" style="stroke-width:1.8;fill:none" marker-end="url(#c10d2-a)"/>
+<text x="182" y="318" text-anchor="middle" class="t t-s">⑥ estado nuevo y</text>
+<text x="182" y="333" text-anchor="middle" class="t t-s">se vuelve a dibujar</text>
+<path d="M85 300C40 300 40 336 80 336" class="ln ln-d" marker-end="url(#c10d2-t)"/>
+<rect x="580" y="96" width="228" height="134" rx="10" class="c-red"/>
+<text x="594" y="118" class="t t-s t-b t-mono k-red">interface PropsFilaTarea {</text>
+<text x="610" y="142" class="t t-s t-mono">tarea: Tarea;</text>
+<text x="610" y="164" class="t t-s t-mono">onAlternar:</text>
+<text x="626" y="182" class="t t-s t-mono">(id: number) =&gt; void;</text>
+<text x="610" y="204" class="t t-s t-mono">resaltada?: boolean;</text>
+<text x="594" y="222" class="t t-s t-b t-mono k-red">}</text>
+<text x="580" y="262" class="t t-s"><tspan class="k-red t-b">Azul</tspan>: datos que bajan por props.</text>
+<text x="580" y="282" class="t t-s"><tspan class="k-apl t-b">Rosa</tspan>: avisos que suben por funciones.</text>
+<text x="580" y="302" class="t t-s">Los dos pasan por la misma interfaz,</text>
+<text x="580" y="318" class="t t-s">revisada antes de ejecutar.</text>
+</svg></div><figcaption><b>El contrato de un componente: los datos bajan, los avisos suben.</b> Tres participantes: la lista (el padre), <code>tsc</code> y la fila (el hijo). ① La lista pasa <code>tarea</code> y <code>resaltada</code>. ② <code>tsc</code> las compara con <code>PropsFilaTarea</code> antes de ejecutar. ③ La fila recibe props con tipos exactos. ④ Cuando el usuario marca la casilla, la fila llama a <code>onAlternar(1)</code>. ⑤ <code>tsc</code> ya comprobó que la función del padre acepta un <code>number</code>. ⑥ La lista cambia su estado y vuelve a dibujar. A la derecha, la interfaz que revisa los dos sentidos.</figcaption></figure><div class="lab" id="10-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Un componente con props mal tipadas y lo que atrapa el compilador</h3></div><p class="hint">Arma un uso de <code>&lt;FilaTarea /&gt;</code> eligiendo el valor de cada prop en las listas: una tarea bien formada, un id de texto, una tarea sin <code>hecha</code>, una función con el parámetro equivocado, una prop que falta o un atributo de más. Las fichas de arriba dicen qué parte del contrato encaja y cuál no, el código marca las líneas con error y abajo aparece lo que respondería <code>tsc</code>, con su código. Prueba dos errores a la vez: ¿cuántos mensajes da? Después deja solo una prop faltante y un atributo de más: ¿qué informa primero? Y prueba la función sin parámetros y <code>resaltada={undefined}</code>, los dos casos que sorprenden.</p><style>
+[id="10-lab-1"] .c10l1-cod{margin:0;font:400 .78rem/1.5 var(--f-mono);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 0;overflow-x:auto}
+[id="10-lab-1"] .c10l1-cod div{display:grid;grid-template-columns:2.6em max-content;white-space:pre;padding-right:10px;border-left:3px solid transparent}
+[id="10-lab-1"] .c10l1-cod div span:first-child{color:var(--muted);text-align:right;padding-right:10px;user-select:none}
+[id="10-lab-1"] .c10l1-cod div.c10l1-err{background:var(--warm-soft);border-left-color:var(--warm)}
+[id="10-lab-1"] .c10l1-cod div.c10l1-uso span:last-child{color:var(--accent)}
+[id="10-lab-1"] .c10l1-contrato{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px}
+[id="10-lab-1"] .c10l1-ficha{border:1.5px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--paper);font:500 .8rem var(--f-display);display:grid;gap:2px}
+[id="10-lab-1"] .c10l1-ficha code{font-size:.82rem;overflow-wrap:anywhere}
+[id="10-lab-1"] .c10l1-ficha b{font:700 .78rem var(--f-display)}
+[id="10-lab-1"] .c10l1-ficha.c10l1-bien{border-color:var(--good);background:var(--good-soft)}
+[id="10-lab-1"] .c10l1-ficha.c10l1-bien b{color:var(--good)}
+[id="10-lab-1"] .c10l1-ficha.c10l1-mal{border-color:var(--warm);background:var(--warm-soft)}
+[id="10-lab-1"] .c10l1-ficha.c10l1-mal b{color:var(--warm)}
+[id="10-lab-1"] .c10l1-ficha.c10l1-nada b{color:var(--muted)}
+[id="10-lab-1"] .c10l1-cab{font:600 .8rem var(--f-display);color:var(--muted);margin:0 0 6px}
+[id="10-lab-1"] .readout span{white-space:pre-wrap}
+</style>
+<p class="hint">Verificador simplificado de este laboratorio; el de verdad es <code>tsc</code>. Para el componente <code>FilaTarea</code> y los valores de estas listas da los mismos errores que <code>tsc</code> 7.0.2 sobre un archivo <code>.tsx</code> (con el modo estricto y <code>exactOptionalPropertyTypes</code> del proyecto del curso), con su línea, su columna y su código.</p>
+<div class="opciones">
+  <label>tarea (obligatoria)
+    <select id="c10l1-tarea" aria-label="Valor de la prop tarea">
+      <option value="0">(no la pases)</option>
+      <option value="1" selected>{tarea}, una variable Tarea</option>
+      <option value="2">{{ id: 4, titulo, hecha }}</option>
+      <option value="3">{{ id: "4", … }}, id como texto</option>
+      <option value="4">{{ id: 4, titulo }}, sin hecha</option>
+      <option value="5">{{ …, prioridad: "alta" }}, un campo de más</option>
+    </select>
+  </label>
+  <label>onAlternar (obligatoria)
+    <select id="c10l1-alt" aria-label="Valor de la prop onAlternar">
+      <option value="0">(no la pases)</option>
+      <option value="1" selected>{marcar}, recibe un number</option>
+      <option value="2">{(id) =&gt; marcar(id)}</option>
+      <option value="3">{() =&gt; …}, sin parámetros</option>
+      <option value="4">{(id: string) =&gt; …}</option>
+      <option value="5">"marcar", un texto</option>
+    </select>
+  </label>
+  <label>resaltada (opcional)
+    <select id="c10l1-res" aria-label="Valor de la prop resaltada">
+      <option value="0" selected>(no la pases)</option>
+      <option value="1">resaltada, sin valor (true)</option>
+      <option value="2">resaltada="sí"</option>
+      <option value="3">resaltada={undefined}</option>
+    </select>
+  </label>
+  <label>Atributo de más
+    <select id="c10l1-ext" aria-label="Atributo que no está en las props">
+      <option value="0" selected>ninguno</option>
+      <option value="1">prioridad="alta"</option>
+    </select>
+  </label>
+</div>
+<div class="btns" role="group" aria-label="Casos listos">
+  <button type="button" data-caso="1100">Uso correcto</button>
+  <button type="button" data-caso="3400">Dos props con el tipo equivocado</button>
+  <button type="button" data-caso="0100">Falta una prop</button>
+  <button type="button" data-caso="1130">El caso raro: {undefined}</button>
+</div>
+<div>
+  <p class="c10l1-cab">El contrato de <code>PropsFilaTarea</code>, prop por prop</p>
+  <div class="c10l1-contrato" id="c10l1-contrato" aria-live="polite"></div>
+</div>
+<div>
+  <p class="c10l1-cab">fila.tsx: el componente y su uso (en azul, lo que eliges arriba)</p>
+  <div class="c10l1-cod" id="c10l1-cod" role="region" aria-label="Código del componente y de su uso" tabindex="0"></div>
+</div>
+<div class="readout" id="c10l1-out" aria-live="polite"></div></div><div class="prose"><p>Lo segundo es el <b>estado</b> (<i>state</i>). <code>useState</code> es genérico: infiere el tipo del valor inicial, y casi siempre basta. <code>useState(false)</code> da un <code>boolean</code> y <code>useState("")</code>, un <code>string</code>. El problema aparece con los valores vacíos. <code>useState([])</code> infiere <code>never[]</code>, un arreglo donde no cabe nada, y <code>useState(null)</code> infiere <code>null</code>, un estado que nunca podrá tener otro valor. En esos casos se pasa el tipo explícito:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const [tareas, setTareas] = useState&lt;Tarea[]&gt;([]);</span>
+<span class="ln">const [elegida, setElegida] = useState&lt;Tarea | null&gt;(null);</span>
+<span class="ln">const [estado, setEstado] = useState&lt;"cargando" | "exito" | "error"&gt;("cargando");</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Para un estado con varias transiciones, <code>useReducer</code> con una unión discriminada (capítulo 5) es la forma más segura. Cada acción tiene un <code>tipo</code> distinto y sus propios datos, y dentro del <code>switch</code> el compilador sabe qué campos tiene cada caso:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">type Accion =</span>
+<span class="ln">  | { tipo: "agregar"; titulo: string }</span>
+<span class="ln">  | { tipo: "alternar"; id: number }</span>
+<span class="ln">  | { tipo: "borrar"; id: number };</span>
+<span class="ln"></span>
+<span class="ln">function reductor(tareas: Tarea[], accion: Accion): Tarea[] {</span>
+<span class="ln">  switch (accion.tipo) {</span>
+<span class="ln">    case "agregar":</span>
+<span class="ln">      return [...tareas, { id: tareas.length + 1, titulo: accion.titulo, hecha: false }];</span>
+<span class="ln">    case "alternar":</span>
+<span class="ln">      return tareas.map((t) =&gt; (t.id === accion.id ? { ...t, hecha: !t.hecha } : t));</span>
+<span class="ln">    case "borrar":</span>
+<span class="ln">      return tareas.filter((t) =&gt; t.id !== accion.id);</span>
+<span class="ln">  }</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">const [tareas, despachar] = useReducer(reductor, []);</span>
+<span class="ln">despachar({ tipo: "agregar", titulo: "Regar las plantas" });   // bien</span>
+<span class="ln">despachar({ tipo: "agregar", id: 4 });                          // error: falta titulo</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Lo tercero son los <b>eventos</b> (<i>events</i>). React envuelve los eventos del navegador en los suyos, y <code>@types/react</code> les da tipos genéricos que llevan el elemento: <code>React.ChangeEvent&lt;HTMLInputElement&gt;</code> para un campo, <code>React.FormEvent&lt;HTMLFormElement&gt;</code> para un formulario. Si el manejador se escribe en el mismo atributo (<code>onChange={(e) =&gt; setTitulo(e.target.value)}</code>), no hace falta escribir nada: el tipo de <code>e</code> se infiere del atributo. Solo cuando el manejador es una función aparte hay que anotarlo:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">function alEscribir(e: React.ChangeEvent&lt;HTMLInputElement&gt;) {</span>
+<span class="ln">  setTitulo(e.target.value);   // en React, e.target ya es el &lt;input&gt;</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Y lo cuarto, las <b>referencias</b> (<i>refs</i>) al DOM. <code>useRef&lt;HTMLInputElement&gt;(null)</code> crea una caja que React llenará con el <code>&lt;input&gt;</code> al dibujarlo; hasta entonces vale <code>null</code>, y por eso el uso lleva <code>?.</code>: <code>campo.current?.focus()</code>. Los hooks propios (<code>useTareas()</code>) son funciones comunes, y su tipo de retorno se infiere o se declara como el de cualquier función. Patrones más avanzados (componentes genéricos, <code>children</code> con <code>React.ReactNode</code>, contexto tipado) están en <a href="https://aaramirez.github.io/frontend/temario.html" target="_blank" rel="noopener">Frontend</a>.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Las props mal tipadas de <code>FilaTarea</code>, con el <code>tsc</code> del proyecto</h3></div><p>Vas a ver con el compilador real los casos del laboratorio, sin instalar React: el archivo trae al principio una declaración mínima de los tipos de JSX. Abre una terminal en la carpeta <code>tareas-ts</code> del proyecto de ejemplo (la que preparaste en la primera práctica del capítulo 1, con <code>npm install</code>).</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx tsc -p cap10-frontend/tsx</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node --test tests/cap10.test.mjs</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Abre <code>cap10-frontend/tsx/fila-tarea-error.tsx</code> y lee el componente, el uso correcto de la línea 41 y los tres usos con error.</span></li><li><span>Compara cada error de <code>tsc</code> con su uso: en qué línea y en qué columna lo marca.</span></li><li><span>Abre <code>cap10-frontend/tsx/tsconfig.json</code> y busca la opción <code>jsx</code>.</span></li><li><span>En el laboratorio, reproduce el uso <code>mal1</code> (id como texto y una función que espera un <code>string</code>) y compara los mensajes.</span></li></ol><p><b>Qué observar:</b> <code>tsc</code> da cuatro errores, todos <code>TS2322</code>, y ninguno en la línea 41, aunque ahí <code>onAlternar</code> es una función sin parámetros. En <code>mal1</code> hay dos errores en atributos distintos, cada uno en su línea. En <code>mal2</code> (falta <code>onAlternar</code>) y <code>mal3</code> (sobra <code>prioridad</code>) el error es del conjunto de atributos, y el mensaje habla de <code>IntrinsicAttributes &amp; PropsFilaTarea</code>. Los mensajes son los mismos del laboratorio. Las tres pruebas pasan.</p></div></section>
+<section><h2>Vue 3, reescrito en TypeScript</h2><div class="prose"><p><b>Vue</b> (<i>Vue</i>) recorrió el camino completo. Vue 2 estaba escrito en JavaScript con Flow y tenía tipos para quien los quisiera, pero inferirlos desde su forma de escribir componentes, un objeto con <code>data</code>, <code>methods</code> y <code>computed</code> (la <b>API de opciones</b>, <i>Options API</i>), era difícil. Para la versión 3, Evan You y su equipo reescribieron todo desde cero en TypeScript, y diseñaron una forma nueva de escribir componentes pensada para que la inferencia funcione: la <b>API de composición</b> (<i>Composition API</i>). Vue 3, apodado «One Piece», se publicó el 18 de septiembre de 2020.</p><p>Un componente de Vue vive en un <b>componente de un solo archivo</b> (<i>single-file component</i>), con extensión <code>.vue</code>, que junta la lógica, la plantilla y el estilo. Desde Vue 3.2 (agosto de 2021), la forma recomendada de escribir la lógica es <code>&lt;script setup&gt;</code>, y con <code>lang="ts"</code> es TypeScript:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">&lt;script setup lang="ts"&gt;</span>
+<span class="ln">import type { Tarea } from "./tipos";</span>
+<span class="ln"></span>
+<span class="ln">const { tarea, resaltada = false } = defineProps&lt;{</span>
+<span class="ln">  tarea: Tarea;</span>
+<span class="ln">  resaltada?: boolean;</span>
+<span class="ln">}&gt;();</span>
+<span class="ln"></span>
+<span class="ln">const emit = defineEmits&lt;{</span>
+<span class="ln">  alternar: [id: number];</span>
+<span class="ln">}&gt;();</span>
+<span class="ln">&lt;/script&gt;</span>
+<span class="ln"></span>
+<span class="ln">&lt;template&gt;</span>
+<span class="ln">  &lt;li :class="{ hecha: tarea.hecha, resaltada }"&gt;</span>
+<span class="ln">    &lt;input type="checkbox" :checked="tarea.hecha" @change="emit('alternar', tarea.id)" /&gt;</span>
+<span class="ln">    {{ tarea.titulo }}</span>
+<span class="ln">  &lt;/li&gt;</span>
+<span class="ln">&lt;/template&gt;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>defineProps</code> y <code>defineEmits</code> no se importan: son <b>macros del compilador</b> (<i>compiler macros</i>), funciones que el compilador de Vue reconoce y reemplaza. Reciben solo un parámetro de tipo, y de ese tipo Vue saca dos cosas: los tipos para el editor y la declaración de props que necesita al ejecutar. Es lo opuesto a lo habitual: aquí el tipo de TypeScript es la fuente, y el código que valida las props al ejecutar se genera desde él. Darle valores por defecto desestructurando, como <code>resaltada = false</code>, funciona desde Vue 3.5; antes se usaba <code>withDefaults</code>. <code>defineEmits</code> declara los eventos como tuplas con nombre: <code>alternar: [id: number]</code> dice que el evento lleva un número, y <code>emit('alternar', 'x')</code> es un error.</p><p>Quien usa el componente escribe <code>&lt;FilaTarea :tarea="t" @alternar="marcar" /&gt;</code>. El problema es el mismo de Angular: la plantilla no es TypeScript, y <code>tsc</code> no la entiende. La solución también se parece. La extensión oficial de los editores, <b>Vue - Official</b> (antes llamada Volar), y su herramienta de línea de comandos, <b>vue-tsc</b>, traducen cada plantilla a un TypeScript virtual y se lo pasan al verificador. Así, <code>:tarea="{ id: '4', titulo: 'Regar las plantas', hecha: false }"</code> da el mismo error de tipo que en React. Hay una diferencia de diseño: un atributo que no está entre las props, como <code>prioridad="alta"</code>, en Vue no es un error por omisión; se pasa al elemento raíz del componente como un atributo HTML más (<i>fallthrough attributes</i>, atributos que caen al elemento raíz). En un proyecto creado con Vite, el paso de construcción suele correr <code>vue-tsc</code> antes de empaquetar, para que un error de tipos detenga la publicación.</p></div><figure class="fig fig-esquema" id="10-diagrama-3"><div class="lienzo"><svg viewBox="0 0 820 340" style="min-width:700px" role="img" aria-label="Tres frameworks, una misma revisión. Tres columnas. React: un archivo .tsx con JSX lo revisa tsc directamente, porque JSX es sintaxis que TypeScript entiende. Vue: un archivo .vue con plantilla y script setup lang ts lo revisa vue-tsc, que traduce la plantilla a TypeScript virtual y le pasa todo a TypeScript; en el editor lo hace la extensión Vue Official, antes Volar. Angular: una clase con el decorador Component y su plantilla las revisa el compilador de Angular, que con strictTemplates convierte la plantilla en código TypeScript que nadie ve. Abajo, las tres columnas terminan en el mismo verificador de tipos de TypeScript.">
+<defs><marker id="c10d3-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m">TRES FRAMEWORKS, UNA MISMA REVISIÓN</text>
+<text x="140" y="50" text-anchor="middle" class="t t-b">React</text>
+<text x="410" y="50" text-anchor="middle" class="t t-b">Vue 3</text>
+<text x="680" y="50" text-anchor="middle" class="t t-b">Angular</text>
+<rect x="30" y="62" width="220" height="74" rx="8" class="c-apl"/>
+<text x="140" y="84" text-anchor="middle" class="t t-s t-b t-mono">FilaTarea.tsx</text>
+<text x="140" y="104" text-anchor="middle" class="t t-s">JSX dentro del TypeScript</text>
+<text x="140" y="122" text-anchor="middle" class="t t-s t-mono">&lt;FilaTarea tarea={t} /&gt;</text>
+<rect x="300" y="62" width="220" height="74" rx="8" class="c-apl"/>
+<text x="410" y="84" text-anchor="middle" class="t t-s t-b t-mono">FilaTarea.vue</text>
+<text x="410" y="104" text-anchor="middle" class="t t-s t-mono">&lt;script setup lang="ts"&gt;</text>
+<text x="410" y="122" text-anchor="middle" class="t t-s">y &lt;template&gt; aparte</text>
+<rect x="570" y="62" width="220" height="74" rx="8" class="c-apl"/>
+<text x="680" y="84" text-anchor="middle" class="t t-s t-b t-mono">fila-tarea.component.ts</text>
+<text x="680" y="104" text-anchor="middle" class="t t-s t-mono">@Component({ template })</text>
+<text x="680" y="122" text-anchor="middle" class="t t-s t-mono">tarea = input.required&lt;Tarea&gt;()</text>
+<path d="M140 138V172" class="ln" marker-end="url(#c10d3-m)"/><path d="M410 138V172" class="ln" marker-end="url(#c10d3-m)"/><path d="M680 138V172" class="ln" marker-end="url(#c10d3-m)"/>
+<rect x="30" y="176" width="220" height="62" rx="8" class="caja"/>
+<text x="140" y="198" text-anchor="middle" class="t t-s t-b">tsc directo</text>
+<text x="140" y="216" text-anchor="middle" class="t t-s">TypeScript entiende JSX</text>
+<text x="140" y="230" text-anchor="middle" class="t t-s">desde la versión 1.6</text>
+<rect x="300" y="176" width="220" height="62" rx="8" class="caja"/>
+<text x="410" y="198" text-anchor="middle" class="t t-s t-b">vue-tsc · Vue - Official</text>
+<text x="410" y="216" text-anchor="middle" class="t t-s">traduce la plantilla a un</text>
+<text x="410" y="230" text-anchor="middle" class="t t-s">TypeScript virtual</text>
+<rect x="570" y="176" width="220" height="62" rx="8" class="caja"/>
+<text x="680" y="198" text-anchor="middle" class="t t-s t-b">compilador de Angular</text>
+<text x="680" y="216" text-anchor="middle" class="t t-s">con strictTemplates, la plantilla</text>
+<text x="680" y="230" text-anchor="middle" class="t t-s">se vuelve código que se revisa</text>
+<path d="M140 240L380 284" class="ln" marker-end="url(#c10d3-m)"/><path d="M410 240V280" class="ln" marker-end="url(#c10d3-m)"/><path d="M680 240L440 284" class="ln" marker-end="url(#c10d3-m)"/>
+<rect x="250" y="286" width="320" height="42" rx="10" class="c-tra"/>
+<text x="410" y="304" text-anchor="middle" class="t t-s t-b k-tra">el verificador de tipos de TypeScript</text>
+<text x="410" y="320" text-anchor="middle" class="t t-s">mismos tipos, mismas reglas estructurales</text>
+</svg></div><figcaption><b>Tres frameworks, una misma revisión.</b> Tres columnas con la misma fila. En React, un <code>.tsx</code> con JSX que <code>tsc</code> revisa directamente, porque TypeScript entiende JSX desde la versión 1.6. En Vue, un <code>.vue</code> con <code>&lt;script setup lang="ts"&gt;</code> y una plantilla aparte, que <code>vue-tsc</code> (y la extensión Vue - Official en el editor) traduce a un TypeScript virtual. En Angular, una clase con <code>@Component</code> y una plantilla en una cadena, que el compilador de Angular, con <code>strictTemplates</code>, convierte en código que se revisa. Las tres columnas terminan en el mismo verificador de tipos de TypeScript.</figcaption></figure><div class="prose"><p>Lo que muestra la figura es la idea más útil del capítulo: los tres frameworks escriben distinto, pero el contrato de la fila es el mismo tipo (<code>Tarea</code>, una función o un evento con un <code>number</code>, un <code>boolean</code> opcional), y quien lo revisa al final es el mismo verificador. Por eso un equipo puede compartir <code>tipos.ts</code> entre un panel en Angular y una aplicación en Vue, y por eso el capítulo 12 puede llevar ese mismo tipo hasta el servidor. Cuál de los tres elegir, y cómo se maneja el estado en cada uno, se discute en <a href="https://aaramirez.github.io/frontend/temario.html" target="_blank" rel="noopener">Frontend</a>.</p></div><div class="ml"><b>En la práctica</b><p><b>Cambiar una prop sin romper a nadie.</b> Un equipo mantiene una biblioteca de componentes que usan otros cinco equipos, entre ellos la fila de tareas. Quieren cambiar <code>resaltada?: boolean</code> por <code>nivel?: "normal" | "alto"</code>. Si la quitan de golpe, <code>tsc</code> marca cada uso en los cinco proyectos el día que actualizan la biblioteca: es mejor que descubrirlo en producción, pero rompe el trabajo de todos a la vez. Lo hacen en dos versiones. En la primera agregan <code>nivel</code> y marcan <code>resaltada</code> con el comentario JSDoc <code>/** @deprecated usa nivel */</code>: el editor la tacha en cada uso y <code>tsc</code> no da error. En la segunda, meses después, la quitan, y <code>tsc</code> les muestra a los rezagados exactamente qué líneas cambiar. Las props tipadas convierten el cambio de una interfaz compartida en una lista de tareas, en lugar de una búsqueda de texto con miedo.</p></div></section>
+<section><h2>Tipar el DOM y los eventos</h2><div class="prose"><p>Debajo de cualquier framework está el <b>DOM</b> (<i>Document Object Model</i>, modelo de objetos del documento), el árbol de objetos con que el navegador representa la página. React, Vue y Angular lo esconden casi siempre, pero un campo que hay que enfocar, un evento del teclado o un componente sin framework terminan tocándolo directamente. Cómo funciona el DOM (crear nodos, delegar eventos, el costo de cada cambio) está en <a href="https://aaramirez.github.io/aplicaciones-web/05-manipular-el-dom.html" target="_blank" rel="noopener">Aplicaciones web, cap. 5</a>. Aquí importa cómo lo describe TypeScript.</p><p>Los tipos del DOM vienen con el compilador, en el archivo <code>lib.dom.d.ts</code>, y se activan con <code>"lib": ["dom"]</code> en el <code>tsconfig.json</code> (el proyecto del curso la tiene). Nadie los escribe a mano: el equipo de TypeScript los genera a partir de las especificaciones de la web con una herramienta de código abierto, y por eso cambian cuando cambia el estándar. Describen cada elemento como una interfaz dentro de una jerarquía: un <code>HTMLInputElement</code> es un <code>HTMLElement</code>, que es un <code>Element</code>, que es un <code>Node</code>, que es un <code>EventTarget</code>. Cada nivel agrega propiedades: <code>value</code> y <code>checked</code> existen recién en <code>HTMLInputElement</code>.</p></div><figure class="fig fig-esquema" id="10-diagrama-4"><div class="lienzo"><svg viewBox="0 0 820 360" style="min-width:680px" role="img" aria-label="Los tipos del DOM. A la izquierda, la jerarquía de interfaces de lib.dom.d.ts: EventTarget, de ahí Node, de ahí Element, de ahí HTMLElement y, como hijos de HTMLElement, HTMLInputElement con value y checked, HTMLFormElement con elements y HTMLUListElement. A la derecha, tres búsquedas y el tipo que devuelve cada una: getElementById de lista devuelve HTMLElement o null; querySelector de input, con nombre de etiqueta, devuelve HTMLInputElement o null; querySelector con el selector numeral nueva solo sabe que es Element o null, y un Element no tiene value. Abajo, tres formas de llegar al tipo exacto: el parámetro de tipo, instanceof y la aserción as.">
+<defs><marker id="c10d4-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m">LOS TIPOS DEL DOM (lib.dom.d.ts)</text>
+<rect x="110" y="40" width="150" height="32" rx="6" class="caja"/><text x="185" y="61" text-anchor="middle" class="t t-s t-mono">EventTarget</text>
+<rect x="110" y="88" width="150" height="32" rx="6" class="caja"/><text x="185" y="109" text-anchor="middle" class="t t-s t-mono">Node</text>
+<rect x="110" y="136" width="150" height="32" rx="6" class="caja"/><text x="185" y="157" text-anchor="middle" class="t t-s t-mono">Element</text>
+<rect x="110" y="184" width="150" height="32" rx="6" class="c-red"/><text x="185" y="205" text-anchor="middle" class="t t-s t-mono k-red">HTMLElement</text>
+<path d="M185 87V75" class="ln" marker-end="url(#c10d4-m)"/><path d="M185 135V123" class="ln" marker-end="url(#c10d4-m)"/><path d="M185 183V171" class="ln" marker-end="url(#c10d4-m)"/>
+<rect x="20" y="246" width="128" height="46" rx="6" class="c-enl"/><text x="84" y="265" text-anchor="middle" class="t t-xs t-mono k-enl">HTMLInputElement</text><text x="84" y="282" text-anchor="middle" class="t t-xs t-mono">value, checked</text>
+<rect x="156" y="246" width="118" height="46" rx="6" class="c-enl"/><text x="215" y="265" text-anchor="middle" class="t t-xs t-mono k-enl">HTMLFormElement</text><text x="215" y="282" text-anchor="middle" class="t t-xs t-mono">elements</text>
+<rect x="282" y="246" width="124" height="46" rx="6" class="c-enl"/><text x="344" y="265" text-anchor="middle" class="t t-xs t-mono k-enl">HTMLUListElement</text><text x="344" y="282" text-anchor="middle" class="t t-xs t-mono">(una lista ul)</text>
+<path d="M84 244L170 218" class="ln" marker-end="url(#c10d4-m)"/><path d="M215 244L195 218" class="ln" marker-end="url(#c10d4-m)"/><path d="M344 244L220 218" class="ln" marker-end="url(#c10d4-m)"/>
+<text x="20" y="320" class="t t-s t-m">Cada flecha apunta al tipo del que hereda:</text>
+<text x="20" y="336" class="t t-s t-m">un HTMLInputElement también es un Element.</text>
+<text x="440" y="50" class="t t-xs t-b t-m">QUÉ DEVUELVE CADA BÚSQUEDA</text>
+<rect x="440" y="62" width="368" height="56" rx="8" class="caja"/>
+<text x="452" y="84" class="t t-s t-mono">getElementById("lista")</text>
+<text x="452" y="104" class="t t-s">→ <tspan class="t-mono k-red">HTMLElement | null</tspan></text>
+<rect x="440" y="126" width="368" height="56" rx="8" class="c-enl"/>
+<text x="452" y="148" class="t t-s t-mono">querySelector("input")</text>
+<text x="452" y="168" class="t t-s">→ <tspan class="t-mono k-enl">HTMLInputElement | null</tspan>  (por la etiqueta)</text>
+<rect x="440" y="190" width="368" height="56" rx="8" class="c-fis"/>
+<text x="452" y="212" class="t t-s t-mono">querySelector("#nueva")</text>
+<text x="452" y="232" class="t t-s">→ <tspan class="t-mono k-fis">Element | null</tspan>  (un Element no tiene value)</text>
+<text x="440" y="274" class="t t-xs t-b t-m">TRES FORMAS DE LLEGAR AL TIPO EXACTO</text>
+<text x="440" y="296" class="t t-s t-mono">querySelector&lt;HTMLInputElement&gt;("#nueva")</text>
+<text x="440" y="316" class="t t-s t-mono">if (campo instanceof HTMLInputElement) …</text>
+<text x="440" y="336" class="t t-s t-mono">campo as HTMLInputElement   <tspan class="t-m">(sin revisar)</tspan></text>
+</svg></div><figcaption><b>Los tipos del DOM.</b> A la izquierda, la jerarquía de <code>lib.dom.d.ts</code>, de <code>EventTarget</code> hasta <code>HTMLElement</code> (azul) y tres de sus hijos (verde): <code>HTMLInputElement</code> con <code>value</code> y <code>checked</code>, <code>HTMLFormElement</code> y <code>HTMLUListElement</code>. Cada flecha apunta al tipo del que hereda. A la derecha, tres búsquedas: <code>getElementById</code> devuelve <code>HTMLElement | null</code>; <code>querySelector("input")</code>, por el nombre de la etiqueta, <code>HTMLInputElement | null</code>; <code>querySelector("#nueva")</code> solo sabe que es un <code>Element | null</code> (ámbar), que no tiene <code>value</code>. Abajo, tres formas de llegar al tipo exacto.</figcaption></figure><div class="prose"><p>De ahí salen los tres errores más comunes al tipar una página, los que trae <code>cap10-frontend/dom-error.ts</code>:</p><ol class="steps"><li><span><b>Lo que se busca puede no existir.</b> <code>document.getElementById("lista")</code> devuelve <code>HTMLElement | null</code>, porque nada garantiza que la página tenga ese id. Usarlo directo da <code>TS18047: 'lista' is possibly 'null'.</code>. Se corrige comprobando (<code>if (!lista) throw ...</code>), con el estrechamiento del capítulo 5.</span></li><li><span><b>Un selector CSS no dice qué etiqueta es.</b> <code>querySelector</code> sabe el tipo cuando le pasas el nombre de una etiqueta: <code>querySelector("input")</code> es <code>HTMLInputElement | null</code>, <code>querySelector("form")</code> es <code>HTMLFormElement | null</code>. Con cualquier otro selector, como <code>"#nueva"</code>, solo sabe que es un <code>Element</code>, y <code>campo.value</code> da <code>TS2339: Property 'value' does not exist on type 'Element'.</code>. Hay tres salidas. El parámetro de tipo, <code>querySelector&lt;HTMLInputElement&gt;("#nueva")</code>, le dice al compilador qué esperar, pero no lo comprueba. <code>instanceof HTMLInputElement</code> lo comprueba de verdad al ejecutar y además estrecha el tipo. Y la aserción <code>as HTMLInputElement</code> obliga al compilador a creerte; si te equivocas, el error vuelve a ser de ejecución. En código que toca páginas que no controlas, <code>instanceof</code> es la única que no miente.</span></li><li><span><b><code>evento.target</code> no es lo que crees.</b> En un manejador, <code>evento.target</code> es <code>EventTarget | null</code>: el objeto que originó el evento, que puede ser cualquier hijo del elemento que escucha, o algo que ni siquiera es un elemento. <code>evento.target.checked</code> da dos errores, <code>TS18047</code> (puede ser <code>null</code>) y <code>TS2339</code> (un <code>EventTarget</code> no tiene <code>checked</code>). En la delegación de eventos, la forma correcta es <code>if (evento.target instanceof HTMLInputElement)</code>. Esto contrasta con React, donde <code>e.target</code> de un <code>ChangeEvent&lt;HTMLInputElement&gt;</code> ya es el campo, porque React sabe en qué elemento pusiste el manejador.</span></li></ol><p>El tipo del objeto del evento sale del nombre del evento. <code>addEventListener</code> está declarado con un <b>mapa de eventos</b> (<i>event map</i>), una interfaz que asocia cada nombre con su tipo: <code>"keydown"</code> con <code>KeyboardEvent</code>, <code>"submit"</code> con <code>SubmitEvent</code>, <code>"input"</code> con <code>InputEvent</code>. Cuando escribes <code>campo.addEventListener("keydown", (evento) =&gt; ...)</code>, el compilador busca <code>"keydown"</code> en el mapa y le da a <code>evento</code> el tipo <code>KeyboardEvent</code>, así que <code>evento.key</code> es un <code>string</code> sin que anotes nada. Es el tipo indexado y el genérico con <code>keyof</code> del capítulo 7, usados en la biblioteca estándar. Por eso un nombre mal escrito también se nota: <code>"keydwon"</code> no está en el mapa, y el evento queda como un <code>Event</code> genérico sin <code>key</code>.</p></div><figure class="fig fig-flujo" id="10-diagrama-5"><div class="lienzo"><svg viewBox="0 0 820 340" style="min-width:680px" role="img" aria-label="Cómo sabe tsc el tipo de un evento. Uno: el código llama a campo.addEventListener con el nombre keydown. Dos: tsc busca keydown en el mapa de eventos HTMLElementEventMap. Tres: el mapa dice KeyboardEvent. Cuatro: el parámetro evento de la función queda tipado como KeyboardEvent, y evento.key es un string. A la derecha, otros nombres del mapa: click da PointerEvent, submit da SubmitEvent, input da InputEvent y change da Event. Abajo, la diferencia entre currentTarget, el elemento que tiene el manejador, y target, el que originó el evento, que puede ser cualquier hijo; en los tipos del DOM los dos son EventTarget o null.">
+<defs><marker id="c10d5-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-tra)"/></marker><marker id="c10d5-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m">DEL NOMBRE DEL EVENTO AL TIPO DEL EVENTO</text>
+<rect x="20" y="36" width="150" height="42" rx="8" class="caja"/><text x="95" y="62" text-anchor="middle" class="t t-s t-b">tu código</text>
+<rect x="215" y="36" width="150" height="42" rx="8" class="c-tra"/><text x="290" y="62" text-anchor="middle" class="t t-s t-b k-tra">tsc</text>
+<rect x="410" y="36" width="170" height="42" rx="8" class="c-red"/><text x="495" y="56" text-anchor="middle" class="t t-s t-b k-red">HTMLElementEventMap</text><text x="495" y="71" text-anchor="middle" class="t t-xs">EN LIB.DOM.D.TS</text>
+<path d="M95 78V250M290 78V250M495 78V250" class="vida"/>
+<text x="192" y="104" text-anchor="middle" class="t t-s">① addEventListener(<tspan class="t-mono">"keydown"</tspan>, …)</text>
+<path d="M97 112H286" class="s-tra" style="stroke-width:1.8;fill:none" marker-end="url(#c10d5-t)"/>
+<text x="392" y="140" text-anchor="middle" class="t t-s">② busca <tspan class="t-mono">["keydown"]</tspan></text>
+<path d="M292 148H491" class="s-red" style="stroke-width:1.8;fill:none" marker-end="url(#c10d5-r)"/>
+<text x="392" y="176" text-anchor="middle" class="t t-s">③ <tspan class="t-mono">KeyboardEvent</tspan></text>
+<path d="M493 184H294" class="s-red" style="stroke-width:1.8;fill:none" marker-end="url(#c10d5-r)"/>
+<text x="192" y="212" text-anchor="middle" class="t t-s">④ <tspan class="t-mono">evento: KeyboardEvent</tspan></text>
+<path d="M288 220H99" class="s-tra" style="stroke-width:1.8;fill:none" marker-end="url(#c10d5-t)"/>
+<text x="20" y="242" class="t t-s t-m">evento.key es string</text>
+<rect x="610" y="36" width="198" height="214" rx="10" class="c-red"/>
+<text x="624" y="58" class="t t-s t-b k-red">Otras entradas del mapa</text>
+<text x="624" y="84" class="t t-s t-mono">"keydown" → KeyboardEvent</text>
+<text x="624" y="106" class="t t-s t-mono">"click"   → PointerEvent</text>
+<text x="624" y="128" class="t t-s t-mono">"submit"  → SubmitEvent</text>
+<text x="624" y="150" class="t t-s t-mono">"input"   → InputEvent</text>
+<text x="624" y="172" class="t t-s t-mono">"change"  → Event</text>
+<text x="624" y="200" class="t t-s">Un nombre que no está</text>
+<text x="624" y="216" class="t t-s">en el mapa da un Event</text>
+<text x="624" y="232" class="t t-s">genérico.</text>
+<rect x="20" y="268" width="788" height="58" rx="10" class="caja"/>
+<text x="36" y="290" class="t t-s"><tspan class="t-mono t-b">evento.currentTarget</tspan>: el elemento que tiene el manejador (la lista).</text>
+<text x="36" y="312" class="t t-s"><tspan class="t-mono t-b">evento.target</tspan>: el que originó el evento, que puede ser cualquier hijo. En lib.dom.d.ts los dos son <tspan class="t-mono">EventTarget | null</tspan>.</text>
+</svg></div><figcaption><b>Del nombre del evento al tipo del evento.</b> ① Tu código llama a <code>addEventListener("keydown", …)</code>. ② <code>tsc</code> busca <code>"keydown"</code> en <code>HTMLElementEventMap</code>, dentro de <code>lib.dom.d.ts</code>. ③ El mapa responde <code>KeyboardEvent</code>. ④ El parámetro <code>evento</code> queda tipado, y <code>evento.key</code> es un <code>string</code>. A la derecha, otras entradas del mapa: <code>"click"</code> da <code>PointerEvent</code>, <code>"submit"</code> da <code>SubmitEvent</code>, <code>"input"</code> da <code>InputEvent</code> y <code>"change"</code>, un <code>Event</code>. Abajo, la diferencia entre <code>currentTarget</code> y <code>target</code>.</figcaption></figure><div class="prose"><p><code>cap10-frontend/pantalla.ts</code> reúne todo en una lista de tareas sin framework: busca el formulario por etiqueta, la lista con un parámetro de tipo y el campo con <code>instanceof</code>, comprueba que nada sea <code>null</code> una sola vez al principio, y deja que <code>"submit"</code> y <code>"keydown"</code> den el tipo de cada evento. <code>fila.ts</code> tiene el mismo componente <code>FilaTarea</code> de las secciones anteriores, escrito como una función que recibe <code>PropsFilaTarea</code> y devuelve un <code>HTMLLIElement</code>. El contrato es el mismo; solo cambia quién dibuja.</p><p>Si una aplicación usa sus propios eventos, el mapa se puede extender. Un <code>CustomEvent&lt;{ id: number }&gt;</code> lleva datos tipados en <code>detail</code>, y declarar <code>"tarea-alternada": CustomEvent&lt;{ id: number }&gt;</code> dentro de <code>interface HTMLElementEventMap</code> (con la <b>fusión de declaraciones</b>, <i>declaration merging</i>, que permite agregar miembros a una interfaz ya declarada) hace que <code>addEventListener("tarea-alternada", ...)</code> reciba el tipo correcto en todo el proyecto.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Pasa el ratón sobre el DOM en el TypeScript Playground</h3></div><p>Vas a ver los tipos del DOM sin instalar nada, en el <a href="https://www.typescriptlang.org/play" target="_blank" rel="noopener">TypeScript Playground</a>, el editor oficial en línea, gratis y sin registro, que trae <code>lib.dom.d.ts</code> cargado. Borra el ejemplo y pega este código:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const lista = document.getElementById("lista");</span>
+<span class="ln">const campo = document.querySelector("input");</span>
+<span class="ln">const nueva = document.querySelector("#nueva");</span>
+<span class="ln">const formulario = document.querySelector("form");</span>
+<span class="ln"></span>
+<span class="ln">formulario?.addEventListener("submit", (evento) =&gt; {</span>
+<span class="ln">  evento.preventDefault();</span>
+<span class="ln">});</span>
+<span class="ln"></span>
+<span class="ln">campo?.addEventListener("keydown", (evento) =&gt; {</span>
+<span class="ln">  console.log(evento.key);</span>
+<span class="ln">});</span>
+<span class="ln"></span>
+<span class="ln">document.addEventListener("change", (evento) =&gt; {</span>
+<span class="ln">  console.log(evento.target);</span>
+<span class="ln">});</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps"><li><span>Pasa el ratón sobre <code>lista</code>, <code>campo</code>, <code>nueva</code> y <code>formulario</code> y anota el tipo de cada uno.</span></li><li><span>Pasa el ratón sobre cada <code>evento</code> y sobre <code>evento.target</code>.</span></li><li><span>Agrega una línea al final: <code>console.log(nueva.value);</code>. Mira los errores en el editor y en la pestaña <i>Errors</i>.</span></li><li><span>Cámbiala por <code>if (nueva instanceof HTMLInputElement) console.log(nueva.value);</code> y vuelve a pasar el ratón sobre <code>nueva</code> dentro del <code>if</code>.</span></li><li><span>Abre la pestaña <code>.JS</code>.</span></li></ol><p><b>Qué observar:</b> <code>lista</code> es <code>HTMLElement | null</code>, <code>campo</code> es <code>HTMLInputElement | null</code> y <code>formulario</code> es <code>HTMLFormElement | null</code>, pero <code>nueva</code> es solo <code>Element | null</code>, porque el selector no dice la etiqueta. Los eventos son <code>SubmitEvent</code>, <code>KeyboardEvent</code> y <code>Event</code>, y <code>evento.target</code> es <code>EventTarget | null</code>. La línea del paso 3 da dos errores, el de <code>null</code> (<code>TS18047</code>) y <code>Property 'value' does not exist on type 'Element'</code> (<code>TS2339</code>); dentro del <code>if</code> con <code>instanceof</code>, <code>nueva</code> es <code>HTMLInputElement</code> y el error desaparece. En <code>.JS</code> los tipos ya no están, pero el <code>instanceof</code> sí: es lo único de los tres arreglos que existe al ejecutar.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Los cinco errores del DOM y su corrección</h3></div><p>Vas a revisar con <code>tsc</code> la carpeta del capítulo, en la misma terminal abierta en <code>tareas-ts</code>.</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx tsc -p cap10-frontend</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Lee <code>cap10-frontend/dom-error.ts</code> y, para cada error de <code>tsc</code>, ubica la línea.</span></li><li><span>Abre <code>cap10-frontend/pantalla.ts</code> y busca cómo se corrige cada caso: la comprobación de <code>null</code>, <code>querySelector&lt;HTMLUListElement&gt;</code>, <code>instanceof HTMLInputElement</code> y los manejadores de <code>"submit"</code> y <code>"keydown"</code>.</span></li><li><span>Fíjate en qué archivos de la carpeta no aparecen en la salida.</span></li></ol><p><b>Qué observar:</b> solo <code>dom-error.ts</code> tiene errores, cinco: <code>TS18047</code> en <code>lista</code>, <code>TS2339</code> por <code>value</code> en un <code>Element</code>, <code>TS18047</code> y <code>TS2339</code> en <code>evento.target.checked</code>, y <code>TS2339: Property 'key' does not exist on type 'PointerEvent'.</code> en un manejador de <code>"click"</code>, porque un clic no tiene tecla. <code>tipos.ts</code>, <code>fila.ts</code> y <code>pantalla.ts</code> pasan el modo estricto completo, sin <code>any</code> ni aserciones <code>as</code>.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Componentes con contrato.</b> Un componente es una función con un tipo de entrada, y sus props son una interfaz que <code>tsc</code> compara con cada uso, con las reglas estructurales de siempre. Angular adoptó TypeScript en 2016 con los decoradores (<code>@Component</code>, <code>@Input</code>) y hoy declara entradas con señales genéricas (<code>input.required&lt;Tarea&gt;()</code>); React recibe sus tipos de DefinitelyTyped y tipa props, estado (<code>useState&lt;Tarea[]&gt;</code>), acciones (uniones discriminadas en <code>useReducer</code>), eventos y referencias; Vue 3, reescrito en TypeScript, saca sus props del parámetro de tipo de <code>defineProps</code>. Angular y Vue traducen sus plantillas a TypeScript para que el mismo verificador las revise. Debajo de todos, <code>lib.dom.d.ts</code> describe el DOM: lo que se busca puede ser <code>null</code>, un selector CSS solo promete un <code>Element</code>, <code>evento.target</code> es un <code>EventTarget | null</code> y el nombre del evento decide su tipo. <code>instanceof</code> es la forma de estrechar que además funciona al ejecutar.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué Angular necesita el <code>!</code> en <code>@Input() tarea!: Tarea</code> y no lo necesita con <code>tarea = input.required&lt;Tarea&gt;()</code>?</summary><p>Con el decorador, la propiedad no recibe valor en el constructor (la asigna Angular después), y <code>strictPropertyInitialization</code> daría <code>TS2564</code>; el <code>!</code> le asegura al compilador que tendrá valor. Con <code>input.required</code>, la propiedad se inicializa con una señal, así que no hay nada sin asignar.</p></details><details><summary><code>useState([])</code> y <code>useState&lt;Tarea[]&gt;([])</code>: ¿qué tipo tiene el estado en cada caso?</summary><p>En el primero, <code>never[]</code>, porque el compilador infiere el tipo del arreglo vacío y no cabe ningún elemento; en el segundo, <code>Tarea[]</code>, porque el parámetro de tipo lo dice explícitamente.</p></details><details><summary>¿Por qué <code>onAlternar={() =&gt; console.log("clic")}</code> no da error si la prop es <code>(id: number) =&gt; void</code>?</summary><p>Porque una función con menos parámetros es compatible: el componente la llamará con un id que ella puede ignorar. Lo que no encaja es una función que espera algo que el componente no le dará, como un <code>string</code>.</p></details><details><summary>¿Qué hacen <code>vue-tsc</code> y el <code>strictTemplates</code> de Angular que <code>tsc</code> solo no puede hacer?</summary><p>Revisar las plantillas. Para <code>tsc</code>, una plantilla es texto (un archivo <code>.vue</code> o una cadena); estas herramientas la traducen a código TypeScript que nadie ve y se lo pasan al verificador de tipos, así que un valor mal tipado en la plantilla da un error de compilación.</p></details><details><summary>¿Qué devuelve <code>document.querySelector("#nueva")</code> y cómo se llega a un <code>HTMLInputElement</code> de forma segura?</summary><p>Devuelve <code>Element | null</code>, porque un selector CSS no dice la etiqueta. La forma segura es <code>if (campo instanceof HTMLInputElement)</code>, que se comprueba al ejecutar y estrecha el tipo; el parámetro de tipo y <code>as</code> solo le dicen al compilador qué creer.</p></details><details><summary>¿Cómo sabe <code>tsc</code> que el <code>evento</code> de <code>addEventListener("keydown", ...)</code> es un <code>KeyboardEvent</code>?</summary><p>Porque <code>addEventListener</code> se declara con un mapa de eventos (<code>HTMLElementEventMap</code>) que asocia cada nombre con su tipo; el compilador busca <code>"keydown"</code> en el mapa y le da ese tipo al parámetro.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es Web IDL y cómo se generan las definiciones de <code>lib.dom.d.ts</code> a partir de las especificaciones de la web?<small>Pista: busca el repositorio «TypeScript-DOM-lib-generator».</small></li><li>¿Qué diferencia hay entre la compilación anticipada (<i>ahead-of-time</i>, AOT) de Angular y la compilación en el navegador (<i>just-in-time</i>, JIT)?</li><li>¿Qué eran <code>emitDecoratorMetadata</code> y la biblioteca <code>reflect-metadata</code>, y por qué los inyectores de dependencias los usaban para saber qué pasarle a un constructor?</li><li>¿Cómo se declaran los Web Components en <code>HTMLElementTagNameMap</code> para que <code>querySelector("mi-fila")</code> devuelva el tipo correcto?<small>Pista: busca «HTMLElementTagNameMap custom element TypeScript».</small></li><li>¿Cómo usa Svelte TypeScript en sus componentes y qué revisa la herramienta <code>svelte-check</code>?</li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://react.dev/learn/typescript" target="_blank" rel="noopener">Using TypeScript <small>la guía oficial de React para props, hooks y eventos tipados, en inglés</small></a><a class="vid" href="https://vuejs.org/guide/typescript/composition-api.html" target="_blank" rel="noopener">TypeScript with Composition API <small><code>defineProps</code>, <code>defineEmits</code> y los demás tipos de Vue 3, en inglés</small></a><a class="vid" href="https://angular.dev/guide/signals/inputs" target="_blank" rel="noopener">Accepting data with input properties <small>las entradas de Angular con señales, en inglés</small></a><a class="vid" href="https://www.typescriptlang.org/docs/handbook/dom-manipulation.html" target="_blank" rel="noopener">DOM Manipulation <small>el DOM visto desde los tipos de TypeScript, en inglés</small></a><a class="vid" href="https://www.typescriptlang.org/docs/handbook/jsx.html" target="_blank" rel="noopener">JSX <small>cómo revisa TypeScript las etiquetas JSX y la opción <code>jsx</code>, en inglés</small></a><a class="vid" href="https://blog.vuejs.org/posts/vue-3-one-piece" target="_blank" rel="noopener">Announcing Vue 3.0 "One Piece" <small>el anuncio de Vue 3 y su reescritura en TypeScript, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="10-lab-1"]');
+  const $=s=>raiz.querySelector(s);
+/* Verificador simplificado del laboratorio 10-lab-1 (el de verdad es tsc).
+   Cubre solo las props de FilaTarea y los valores de las listas del laboratorio. */
+  const CABEZA=['interface Tarea {','  id: number;','  titulo: string;','  hecha: boolean;','}','','interface PropsFilaTarea {','  tarea: Tarea;','  onAlternar: (id: number) => void;','  resaltada?: boolean;','}','','function FilaTarea(props: PropsFilaTarea) {','  return <li>{props.tarea.titulo}</li>;','}','','const tarea: Tarea = { id: 1, titulo: "Comprar pan", hecha: false };','function marcar(id: number): void {','  console.log(id);','}',''];
+  /* Cada opción: el atributo escrito, el tipo que tsc le infiere y, si no encaja, su error propio [columna, código, mensaje]. */
+  const OPC={
+    tarea:[null,
+      {a:'tarea={tarea}',t:'Tarea'},
+      {a:'tarea={{ id: 4, titulo: "Regar las plantas", hecha: false }}',t:'{ id: number; titulo: string; hecha: false; }'},
+      {a:'tarea={{ id: "4", titulo: "Regar las plantas", hecha: false }}',e:[14,'TS2322',"Type 'string' is not assignable to type 'number'."]},
+      {a:'tarea={{ id: 4, titulo: "Regar las plantas" }}',e:[5,'TS2741',"Property 'hecha' is missing in type '{ id: number; titulo: string; }' but required in type 'Tarea'."]},
+      {a:'tarea={{ id: 4, titulo: "Regar las plantas", hecha: false, prioridad: "alta" }}',e:[64,'TS2353',"Object literal may only specify known properties, and 'prioridad' does not exist in type 'Tarea'."]}],
+    alt:[null,
+      {a:'onAlternar={marcar}',t:'(id: number) => void'},
+      {a:'onAlternar={(id) => marcar(id)}',t:'(id: number) => void'},
+      {a:'onAlternar={() => console.log("clic")}',t:'() => void'},
+      {a:'onAlternar={(id: string) => marcar(Number(id))}',e:[5,'TS2322',"Type '(id: string) => void' is not assignable to type '(id: number) => void'.\n  Types of parameters 'id' and 'id' are incompatible.\n    Type 'number' is not assignable to type 'string'."]},
+      {a:'onAlternar="marcar"',e:[5,'TS2322',"Type 'string' is not assignable to type '(id: number) => void'."]}],
+    res:[null,
+      {a:'resaltada',t:'true'},
+      {a:'resaltada="sí"',e:[5,'TS2322',"Type 'string' is not assignable to type 'boolean'."]},
+      {a:'resaltada={undefined}',t:'undefined'}],
+    ext:[null,{a:'prioridad="alta"',t:'string'}]
+  };
+  const NOMBRES={tarea:'tarea',alt:'onAlternar',res:'resaltada',ext:'prioridad'};
+  function verificar(o){
+    const L=CABEZA.slice();L.push('export const fila = (','  <FilaTarea');
+    const usados=[];
+    ['tarea','alt','res','ext'].forEach(k=>{const x=OPC[k][o[k]];if(x){L.push('    '+x.a);usados.push({k,x,linea:L.length});}});
+    L.push('  />',');');
+    const lineaTag=CABEZA.length+2;
+    const E=[];
+    usados.forEach(u=>{if(u.x.e)E.push([u.linea,u.x.e[0],u.x.e[1],u.x.e[2]]);});
+    if(E.length)return {lineas:L,errores:E};
+    const obj='{'+(usados.length?' '+usados.map(u=>NOMBRES[u.k]+': '+u.x.t+';').join(' ')+' ':'')+'}';
+    const destino="'IntrinsicAttributes & PropsFilaTarea'";
+    const faltan=[];if(!o.tarea)faltan.push('tarea');if(!o.alt)faltan.push('onAlternar');
+    const ext=usados.find(u=>u.k==='ext');
+    const indefinida=o.res===3;
+    const exacto=" with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.";
+    let detalle=null;
+    if(ext)detalle="Property 'prioridad' does not exist on type "+destino+".";
+    else if(faltan.length===2)detalle="Type '"+obj+"' is missing the following properties from type 'PropsFilaTarea': tarea, onAlternar";
+    else if(faltan.length===1)detalle="Property '"+faltan[0]+"' is missing in type '"+obj+"' but required in type 'PropsFilaTarea'.";
+    const linea=ext?ext.linea:lineaTag,col=ext?5:4;
+    if(indefinida){
+      if(!detalle)detalle="Type '"+obj+"' is not assignable to type 'PropsFilaTarea'"+exacto+"\n    Types of property 'resaltada' are incompatible.\n      Type 'undefined' is not assignable to type 'boolean'.";
+      E.push([linea,col,'TS2375',"Type '"+obj+"' is not assignable to type "+destino+exacto+"\n  "+detalle]);
+    }else if(detalle){
+      E.push([linea,col,'TS2322',"Type '"+obj+"' is not assignable to type "+destino+".\n  "+detalle]);
+    }
+    return {lineas:L,errores:E};
+  }
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const SEL={tarea:'#c10l1-tarea',alt:'#c10l1-alt',res:'#c10l1-res',ext:'#c10l1-ext'};
+  /* Qué significa cada caso, en palabras. */
+  const NOTA={
+    tarea:['Falta tarea: el componente no tiene qué dibujar.','','','El id de una Tarea es number, y "4" es un texto.','Una Tarea necesita hecha; el objeto no la trae.','Un objeto literal con un campo que Tarea no tiene: la verificación de propiedades de más.'],
+    alt:['Falta onAlternar: la casilla no tendría a quién avisar.','','','Una función con menos parámetros sí encaja: el componente le pasará un id que ella ignora.','El componente llamará onAlternar con un number; una función que espera un texto no sirve.','Se esperaba una función y llegó un texto.'],
+    res:['','','resaltada es boolean; "sí" es un texto.','Con exactOptionalPropertyTypes, «opcional» quiere decir «puede faltar», no «puede valer undefined».'],
+    ext:['','prioridad no está en PropsFilaTarea.']
+  };
+  function leer(){const o={};for(const k in SEL)o[k]=+$(SEL[k]).value;return o;}
+  function dibujar(){
+    const o=leer();const v=verificar(o);
+    const conErr=new Set(v.errores.map(e=>e[0]));
+    const desdeUso=CABEZA.length+2;
+    $('#c10l1-cod').innerHTML=v.lineas.map((l,i)=>{const n=i+1;const cl=conErr.has(n)?' class="c10l1-err"':(n>desdeUso&&n<v.lineas.length-1?' class="c10l1-uso"':'');return '<div'+cl+'><span>'+n+'</span><span>'+(esc(l)||' ')+'</span></div>';}).join('');
+    /* Fichas del contrato: bien, mal o sin pasar. */
+    const fichas=[['tarea','tarea','Tarea',false],['alt','onAlternar','(id: number) => void',false],['res','resaltada?','boolean',true],['ext','prioridad','no existe',true]];
+    let errs=v.errores.length;
+    $('#c10l1-contrato').innerHTML=fichas.map(([k,nombre,tipo,opcional])=>{
+      const x=OPC[k][o[k]];let cl='c10l1-nada',est;
+      if(!x){est=opcional?'no se pasa: está bien':'falta';cl=opcional?'c10l1-nada':'c10l1-mal';}
+      else if(x.e||(k==='ext')||(k==='res'&&o.res===3)){cl='c10l1-mal';est='no encaja';}
+      else{cl='c10l1-bien';est='encaja';}
+      return '<div class="c10l1-ficha '+cl+'"><code>'+esc(nombre)+': '+esc(tipo)+'</code><b>'+est+'</b></div>';}).join('');
+    let h='<span>npx tsc  →  <b class="big">'+errs+(errs===1?' error':' errores')+'</b></span>';
+    v.errores.forEach(e=>{h+='<span class="warn">fila.tsx('+e[0]+','+e[1]+'): error '+e[2]+': '+esc(e[3])+'</span>';});
+    const notas=[];for(const k in SEL){const n=NOTA[k][o[k]];if(n)notas.push(n);}
+    if(!errs)h+='<span class="ok">Sin errores: el uso cumple el contrato de PropsFilaTarea.</span>';
+    else if(v.errores.every(e=>e[3].indexOf('IntrinsicAttributes')<0)&&(!o.tarea||!o.alt||o.ext||o.res===3))h+='<span>tsc informa primero los atributos con el tipo equivocado; lo que falta o sobra en el conjunto lo dirá cuando esos se corrijan.</span>';
+    const conjunto=((!o.tarea||!o.alt)?1:0)+(o.ext?1:0)+(o.res===3?1:0);
+    if(errs&&conjunto>1&&v.errores.every(e=>e[3].indexOf('IntrinsicAttributes')>=0))h+='<span>Hay más de un problema en el conjunto de atributos, pero tsc informa uno solo; el siguiente aparecerá cuando corrijas este.</span>';
+    notas.forEach(n=>{h+='<span>· '+esc(n)+'</span>';});
+    $('#c10l1-out').innerHTML=h;
+  }
+  for(const k in SEL)$(SEL[k]).addEventListener('change',dibujar);
+  raiz.querySelectorAll('[data-caso]').forEach(b=>b.addEventListener('click',()=>{const d=b.dataset.caso.split('');['tarea','alt','res','ext'].forEach((k,i)=>{$(SEL[k]).value=d[i];});dibujar();}));
+  dibujar();
+})();
+</script>
+</body>
+</html>
