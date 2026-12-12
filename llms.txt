@@ -1,0 +1,35 @@
+# TypeScript
+
+> Por qué JavaScript necesitó tipos, cómo funciona el sistema de tipos de TypeScript y cómo ganó en el frontend y en el backend, con laboratorios donde el compilador responde mientras escribes.
+
+Curso visual e interactivo de Alexander A. Ramírez M., con licencia CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/deed.es). Sitio: https://aaramirez.github.io/typescript/
+
+Cada página tiene su versión en Markdown (el mismo nombre con .md). El curso entero en un solo archivo: https://aaramirez.github.io/typescript/curso-completo.md
+
+## Tabla de contenido
+
+- [Tabla de contenido](https://aaramirez.github.io/typescript/temario.md)
+
+## Parte 1 · Por qué tipos
+
+- [01. El problema](https://aaramirez.github.io/typescript/01-el-problema.md)
+- [02. Historia](https://aaramirez.github.io/typescript/02-historia.md)
+
+## Parte 2 · El sistema de tipos
+
+- [03. Tipos básicos](https://aaramirez.github.io/typescript/03-tipos-basicos.md)
+- [04. Tipado estructural](https://aaramirez.github.io/typescript/04-tipado-estructural.md)
+- [05. Uniones y estrechamiento](https://aaramirez.github.io/typescript/05-uniones.md)
+- [06. Genéricos](https://aaramirez.github.io/typescript/06-genericos.md)
+- [07. Tipos avanzados](https://aaramirez.github.io/typescript/07-tipos-avanzados.md)
+
+## Parte 3 · En el proyecto
+
+- [08. Configuración y herramientas](https://aaramirez.github.io/typescript/08-herramientas.md)
+- [09. Migrar desde JavaScript](https://aaramirez.github.io/typescript/09-migrar.md)
+
+## Parte 4 · De punta a punta
+
+- [10. En el frontend](https://aaramirez.github.io/typescript/10-frontend.md)
+- [11. En el backend](https://aaramirez.github.io/typescript/11-backend.md)
+- [12. Tipos de punta a punta](https://aaramirez.github.io/typescript/12-punta-a-punta.md)
